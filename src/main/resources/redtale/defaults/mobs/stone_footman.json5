@@ -19,4 +19,5 @@
   skills: [
     { skill: "redtale_project:gale_slash", cooldown_ticks: 160, chance: 0.25 },
   ],
+  drops: "stone_footman",
 }

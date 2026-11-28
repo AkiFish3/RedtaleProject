@@ -22,4 +22,5 @@
     { skill: "redtale_project:arc_bolt", cooldown_ticks: 120, chance: 0.4 },
     { skill: "redtale_project:ember_burst", cooldown_ticks: 260, chance: 0.2 },
   ],
+  drops: "bone_summoner",
 }

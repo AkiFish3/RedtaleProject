@@ -18,4 +18,5 @@
   skills: [
     { skill: "redtale_project:arc_bolt", cooldown_ticks: 100, chance: 0.3 },
   ],
+  drops: "frost_archer",
 }

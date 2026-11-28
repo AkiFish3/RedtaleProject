@@ -3267,3 +3267,32 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 3. 掉落第二张卡（`iron_horn_charger` / `gale_harrier`，池 C89）等 T-0138 合流后派。
 4. M7 真机进服、Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C86（`applies_to` 通配）默认维持现状。
 
+
+## R144 · 2026-11-29 07:3x~08:0x · 验 T-0138（掉落 1→4，三怪真产出首证）+ 撞上「live 配置漂移」第二次致误判 + 派 T-0139（掉落 4→6）
+
+- **卡板**：T-0138 `[DONE]` → **`[VERIFIED]`**（3/3，S8 零偏差）。① 六把离线尺逐字过：`check_mobs` **13 文件/0**、`check_drop_rolls` **4 份/11 处 rolls/0**、`check_drop_values` **4 份/11 min/11 max/0**、`check_items` **31/0**、`check_defaults` **67·67·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **8 条**（3 `??` + 3 ` M` mobs + `ConfigStore` + 卡板）、numstat Java `3 0`、三怪各 `1 0`、`grep drops` 各 1、gem 计数 0/1/1、禁词 0。③ 逐字：三份新表与卡面代码块 `diff` **零差异**（**8/9/9 行**；卡面写「每份 7 行」是 S7 文案漂移，S8 指出，认账不打回，R144-e）。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（jar **705910 B**，较 R143 的 704959 增 951 B；`unzip -l` 确认 `defaults/drops/` **4 条**）；`Done (2.373s)` → `reload` **68→71 份**、启动行 `4 张掉落表`、`validate` `18 件 / 2 池 / 12 定义 / 2 套装 · 问题 0`；停服优雅（`All dimensions are saved` + `RCON Listener stopped`，25567/25577 无 LISTEN）。
+- **真发现 ①（R144-b，差点误判成 S8 错）——live 配置漂移第二次发作**：首读 `redtale drop list` 得 **4 张表 · 被引用 1 张**，三张新表全报「未被引用」。源码/静态全绿、三只怪 jar 内确有 `drops:` 行 ⇒ 不是 S8 的错。根因 = `ConfigStore.ensureDefaults():148` 的 `Files.exists → continue`：**新文件**（三张表）自动补种成功，**改过的旧文件**（三只 `mobs/*.json5`）永远到不了 live。`diff live vs jar` 逐只**恰差那 1 行**。手工把三行同步进 live 后复 `reload`：**被引用 4/4**（`灰岩步卒` / `霜羽弓手` / `枯骨唤者` / `炽焰守卫` 各 1）。→ R139-a 的「内容卡两类」第二次实证：**改已有文件的内容卡，VERIFIED 之后必须由 S7 手工同步 live，否则内容永远不到线上服**。
+- **真产出首证（卡面「不核」段归 S7）**：`/redtale mob spawn` 造怪 → `/kill` → 数 `@e[type=item]`。`stone_footman`×6 → **9 件**（`data get` 抽读到 `iron_nugget` count **2**，落在 `[1,2]` 内）；`frost_archer`×4 → `bone` / `arrow`（count 3、4 均落在 `[1,2]` / `[1,4]`）；`bone_summoner`×4 → `bone`（count 1、2）/ `rotten_flesh`（count 1、2）。抽样 **12 件**全部落在表内，无越界件数；`gem_*` 各 6~8% 未命中属正常（不记缺口）。清场：`kill @e[type=item]` 20 件 + `execute if entity` 双 `Test failed`。
+- **真发现 ②（R144-c）`:--dir` 语义是「drops 目录本身」，传 defaults 根会出假绿**：`check_drop_rolls.py --dir build/drops8` 打出「6 张 · **0 处 rolls** · 0 条问题」——它把 6 份顶层配置（`attack_speed` / `crit` / `damage` / `display` / `progression` / `spawn`）当掉落表读，因无 `drops[]` 全部跳过 ⇒ **EXIT=0 但一个 rolls 都没核**。R143 修复的 `len(rows)` 只保证「份数」是真的，**「份数对不对」仍要靠人看 `-v` 的 rolls 计数**。本卡验收命令因此显式写 `--dir …/defaults/drops`。
+- **派 T-0139**（在制品 **1/3**）：`drops/{iron_horn_charger,gale_harrier}.json5` 两表 + 两只怪各 1 行 `drops:` + `ConfigStore` **恰 +2 行**。**动机（数出来的缺口）**：T-0138 合流后 `drops/` 4 份、8 只怪里 6 只接线，剩 `charger` / `flyer` 两只零产出（`gloom_moth` 按 C71 书面依据留空）。掉落线本卡后 **6/8 收口**。
+- **派前整份副本预验**（`build/drops8/`，已删）：`check_mobs` **15 文件/0**、`check_drop_rolls --dir …/drops -v` **6 张 · 17 处 rolls**/0、`check_drop_values` **6 张 · 17 min · 17 max**/0、`check_items` **31/0**、`check_name_coercions` 0。
+- 七门禁全 0：`check_all` 75/75、`check_tasks` **139 张卡 · 在制品 1 · 问题 0**、`check_ownership` 0、`check_docs` **160 份/… 引用/0 提示/0 问题**、`check_rounds` 0、`check_contracts` **121 条/0**、`check_checkall` 0。
+- 环境：构建 1 次（锁取删 24s）、测试服 **1 启 1 停**、**正式服未触碰**（25565/25575 全程无监听，仍等 Aki 手动 `E:/server/run.bat`）；夹具 `build/drops8/` 已删；测试实体与掉落物已清空；live 侧三只 mob 文件留 `.r143.bak` 备份（`E:/server-test/config/redtale_project/mobs/`）。
+- 收尾：`docs/ROUND-R144-DROPSLIVE.md`、PLAN §13 R144 + §13.147、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0138 VERIFIED + T-0139 OPEN + 池 C88 收口/C89 →T-0139/C90 新开）、`docs/CONTRACTS.md` §4.121、协作板 §3。
+
+### §13.147 R144 的五条口径（改已有文件必同步 live / 份数是时点快照 / `--dir` 认目录本身 / 真产出用 `kill @e[type=item]` 数 / 裸名）
+
+| 编号 | 口径 |
+|---|---|
+| R144-a | **「改已有默认文件」的内容卡，VERIFIED 之后必须由 S7 手工同步 live**（R139-a 的第二份证据）：`ConfigStore.ensureDefaults():148` 只补缺不覆盖 ⇒ 新增文件自动到位、改过的旧文件永远留在旧版。判据：`diff <live> <jar 源>` 恰差卡面那几行。**这一步不是可选的**，跳过就会出现「reload 份数对、内容不生效」——我本轮差点因此把 S8 打成 BOUNCED。 |
+| R144-b | **reload 的份数是「文件数」，不是「引用数」**：`71 份` 只能证明三张表落盘，`drop list` 的「被引用 N 张」才是接线证据。凡「A 引用了 B」的验收，**必须读那个 B 侧的引用计数**，不能只看 A 侧加载成功。 |
+| R144-c | **`check_drop_*` 的 `--dir` 要传 `…/defaults/drops` 本身**：传 `defaults/` 根会把 6 份顶层配置当掉落表，打出「6 张 · 0 处 rolls · 0 条问题」的假绿（EXIT=0 但零覆盖）。`-v` 的 rolls/min/max 计数是唯一能识破它的读数。 |
+| R144-d | **真产出的数法**：`/redtale mob spawn <id> <x> <y> <z>` → `/kill @e[type=<原型>]` → `execute if entity @e[type=item]` 计数 → `data get entity @e[type=item,limit=1,sort=random]` 抽件数。**掉落物不依赖实体 tick**（`die()` 里 `spawnAtLocation`，`/kill` 直接走），所以无玩家也能验；这与 R143-a「装备属性必须有玩家」是两条不同的边界。清场必须 `kill @e[type=item]`，否则污染下一轮计数。 |
+| R144-e | **裸名纪律第六十二次**：`drops/iron_horn_charger.json5`、`check_drop_rolls.py`、`Done (2.373s)`；jar 用 `build/libs/redtale_project-0.1.0.jar`，日志不写盘符绝对路径。卡面行数又写错（「每份 7 行」实为 8/9/9），S8 指出、S7 认账，**文案漂移不算打回**（第二次同型，此后内容卡一律不写行数）。 |
+
+下一步（R145）：
+
+1. **验 T-0139**（掉落 4 → 6）：静态三条 → 构建 → 测试服 `reload` **71 → 73 份**、`drop list` **4 → 6 张且 6 张全被引用**；**验完必须手工把两行 `drops:` 同步进 live 的两只 mob 文件**（R144-a），再复 reload 一次确认引用 6/6。
+2. **D-02 欠账**：三组件行为面 + 装备属性面均需**有玩家**（R143-a）；`rt-test` 客户端进服仍卡在 GUI 不可自动化。等 Aki 桌面或授权一人进服。
+3. M7 真机进服、Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C86 默认维持现状；池 C90（live 漂移观测面）已有第二份证据但判据只能 INFO，暂不派。
