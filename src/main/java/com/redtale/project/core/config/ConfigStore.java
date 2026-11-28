@@ -81,6 +81,9 @@ public final class ConfigStore {
             // 没有它们，生成的 L0 数据包目录是空的，V3 之后全部无从验起
             "enchantments/super_sharpness.json5",
             "enchantments/soul_reap.json5",
+            "enchantments/titan_grip.json5",
+            "enchantments/heavy_impact.json5",
+            "enchantments/ember_bite.json5",
             // 附魔脚本化的执行体（M4）：soul_reap 的 script id 是 enchants/soul_reap，
             // 没有这份文件 post_attack 会走「脚本不存在」分支（只 WARN 一次）
             "scripts/enchants_soul_reap.json5",

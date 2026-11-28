@@ -157,7 +157,7 @@ def main():
     problems = check_rolls(rows)
     for msg in problems:
         print("[问题] %s" % msg)
-    print("共 1 份掉落掷骰次数口径对账表 · %d 条问题" % len(problems))
+    print("共 %d 份掉落掷骰次数口径对账表 · %d 条问题" % (len(rows), len(problems)))
     return 1 if problems else 0
 
 

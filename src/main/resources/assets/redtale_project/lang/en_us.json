@@ -68,8 +68,6 @@
   "death.attack.redtale_skill_magical": "%1$s was consumed by Redtale magic",
   "death.attack.redtale_skill_physical": "%1$s was cut down by a Redtale skill",
   "death.attack.redtale_verification_strike": "%1$s was struck down by a Redtale verification strike",
-  "enchantment.redtale_project.soul_reap": "Soul Reap",
-  "enchantment.redtale_project.super_sharpness": "Super Sharpness",
   "entity.redtale_project.ambient": "Ambient",
   "entity.redtale_project.caster": "Caster",
   "entity.redtale_project.charger": "Charger",
@@ -91,5 +89,10 @@
   "item.redtale_project.shield": "Shield",
   "item.redtale_project.spear": "Spear",
   "item.redtale_project.staff": "Staff",
-  "item.redtale_project.sword": "Sword"
+  "item.redtale_project.sword": "Sword",
+  "enchantment.redtale_project.ember_bite": "Ember Bite",
+  "enchantment.redtale_project.heavy_impact": "Heavy Impact",
+  "enchantment.redtale_project.soul_reap": "Soul Reap",
+  "enchantment.redtale_project.super_sharpness": "Super Sharpness",
+  "enchantment.redtale_project.titan_grip": "Titan Grip"
 }

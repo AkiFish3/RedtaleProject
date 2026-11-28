@@ -3235,8 +3235,35 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R142-d | **真机计数是时点快照**（R137-a 第二次兑现）：`reload 65 份` / `18 件装备内容` / `6 处外部引用`都会随内容增长。卡面写期望值时带轮次，事后数字变了不算打回 —— 本轮的 `weapon_attr_ref` 引用 3→6 就是内容增长而非回归。 |
 | R142-e | **裸名纪律第六十次**：只写裸名（`EnchantmentGenerator.java` / `gen_enchant_lang.py` / `titan_grip.json5`）；原版 jar 用 `<版本>-extra.jar` 通配描述，不写绝对路径。 |
 
-下一步（R143）：
+## R143 · 2026-11-29 01:2x~01:4x · 验 T-0137（附魔 2→5，组件面 4 种）+ 修两把掉落尺硬编码计数（对账网第 61 例）+ 派 T-0138（掉落内容 1→4）
 
-1. **验 T-0137**（附魔 2 → 5）：静态三条 → 构建 → 测试服 `reload` **65 → 68 份**、`validate` 五份附魔；真机判据待定（`/redtale` 无附魔列表命令时，用 datapack 目录 `data/redtale_project/enchantment/` 五份 + 日志零解析错误替代，并记欠账「组件运行期效果未验」）。
-2. **M7 真机进服**：`rt-test` → 直接连接 `127.0.0.1:25567`，需 Aki 在线或桌面可交互；`quickPlayMultiplayer` 不再尝试（R132 已证被忽略）。
-3. Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C86（`applies_to` 通配）默认维持现状。
+- **卡板**：T-0137 `[DONE]` → **`[VERIFIED]`**（3/3，S8 零偏差不打回）。① 十一条离线尺逐字过：`check_enchants` **5 文件/0**、`check_enchant_exclusive` **5 份/0**、`args_sync`/`cost_forms`/`slot_forms`/`definition_ints` 各 0、`check_lang` 2/0、`check_lang_dupes` 2/0、`check_gen_prefix` 0、`check_numeric` 4/0、`check_defaults` **64·64·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **8 条**（3 `??` + `ConfigStore` + 2 lang + 卡板）、numstat `3 0`、两 lang 各 3 个新键、三份 `scripted` 各 0、禁词 0。③ 逐字：三份与卡面代码块 `diff` **零差异**（24 / 23 / 29 行）——S8 指出卡面写「每份 23 行」属**文案漂移**成立，不打回（R143-f）。
+- **真机（构建 + 测试服 2 启 2 停）**：构建 EXIT=0（jar **704959 B**，较 R142 的 702963 增 1996 B 全来自三份 JSON5）；`Done (2.362s)` → `reload` **65→68 份**、`validate` `18 件 / 2 池 / 12 定义 / 2 套装 · 问题 0`、`enchant list` **6 条**（5 条新老 + `frost_edge`，后者是 R24 演练落盘残留，R26 起既有口径，非本轮缺陷）。停服后 25567/25577 无 LISTEN。
+- **真发现 ①（R143-b，最要命）附魔注册表在启动期固化**：第一次启动（`console_r143.log`）里 `world/datapacks/.../enchantment/titan_grip.json` 已由 reload 写出，但同一会话 `item replace … enchantments={levels:{"redtale_project:titan_grip":2}}` 报 `Malformed 'minecraft:enchantments' component: Failed to get element redtale_project:titan_grip` —— **datapack registry 在 server start 前 baked**，本会话新写的附魔不在注册表里。原版 `minecraft:protection` 同语法**成功**（证伪「组件语法错」）。第二次启动后才可解析。**结论：D32 的「写 JSON5 → reload → 生效」对附魔必须多一步重启**，此边界 R24 V11 演练已记录过（R21-c），本轮首次在验收链上被撞到。
+- **真发现 ②（R143-a）无玩家服上「装备类附魔行为」不可验**：重启后 `titan_grip II` 胸甲贴上身，`attribute … minecraft:generic.max_health get` 仍 **20.0**（应 24.0）；**原版对照** `respiration III` 头盔 → `generic.oxygen_bonus` 同样 **0.0**，父级 `Brain` = `{memories: {}}` ⇒ **无玩家时区块不 entity-tick，`detectEquipmentUpdates` 不跑、AI 不攻击**。故本卡「三组件运行期生效」记**未验证**（欠账 D-02），且**不是**我们的附魔失效（夹具对照同 0.0）。
+- **真发现 ③（R143-c，对账网第 61 例）两把尺的份额写死**：`check_drop_rolls.py:160` 与 `check_drop_values.py:151` 打印 `共 1 份 …` 是**字面量**，而 `-v` 显示真实扫描 `4 张掉落表 · 11 处 rolls`（副本实测）。多表上线后读数会骗人。已改 `len(rows)`，副本 **4 份/4 份**、真实 **1 份/1 份**、`--dir NO_SUCH` 仍 1 条不抛栈。
+- **派 T-0138**（在制品 **1/3**）：`drops/{stone_footman,frost_archer,bone_summoner}.json5` 三张掉落表 + 三只怪各追加 1 行 `drops:` + `ConfigStore` **恰 +3 行**。**动机（数出来的缺口）**：`ls drops/` = **1 份**、`grep "drops" mobs/*.json5` 只有 `ember_guard` 一只接线 → 8 只默认怪里 **7 只打死零产出**；`gloom_moth` 属 C71 明确「drops 留空」故排除，剩 5 只缺口本卡先补 3 只（`melee` / `ranged` / `summoner` 三原型各一）。
+- **派前整份副本预验**（`build/drops7/`，已删）：`check_mobs` **13 文件/0**、`check_drop_rolls -v` **4 表 · 11 处 rolls**/0、`check_drop_values -v` **4 表 · 11 min · 11 max**/0、`check_items` **31/0**、`check_name_coercions` 0。
+- **两条候选证伪（不派重复卡）**：① 「宝石线零内容」——现查误判，宝石是 `items/gem_ruby.json5` / `gem_sapphire.json5`（`gem` 段 + `Socketer`），`gems/` 目录本就不存在；② `items.rarity` / `exclusive_set` 等 T-0142 已收的形态洞不再重开。
+- 七门禁全 0：`check_all` 75/75、`check_tasks` **138 张卡 · 在制品 1 · 问题 0**、`check_ownership` 0、`check_docs` **159 份/644 引用/0 提示/0 问题**、`check_rounds` 0、`check_contracts` **120 条/0 提示/0 问题**、`check_checkall` 0。
+- 环境：构建 1 次（锁取删 25s）、测试服 **2 启 2 停**（`Done (2.362s)` / `Done (2.363s)`，两次 `stop` 均优雅、无 LISTEN）、**正式服未触碰**（25565 全程无监听，仍等 Aki 手动拉）、夹具 `build/drops7/` 与 `build/t137v/` 已删、无锁残留；测试实体 `t137*` 已 `kill` 清理，`time set midnight` 已改（世界时间非内容）。
+- 收尾：`docs/ROUND-R143-DROPS.md`、PLAN §13 R143 + §13.146、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0137 VERIFIED + T-0138 OPEN + 池 C88/C89）、`docs/CONTRACTS.md` §4.120、协作板 §3。
+
+### §13.146 R143 的六条口径（注册表启动固化 / 夹具先做原版对照 / 份额一律 len / 缺口靠数+找依据 / 一卡七文件上限 / 裸名）
+
+| 编号 | 口径 |
+|---|---|
+| R143-a | **无玩家服上「装备给实体加属性」不可验，且夹具必须先做原版对照**：`titan_grip II` 读 20.0 看着像我们的附魔坏了，但原版 `respiration III` 同样 0.0、`Brain={memories:{}}` ⇒ 区块不 entity-tick。**任何「我们的内容不生效」的判断，之前必须有一条原版同型对照跑出同一个 0**；否则记的是夹具失效，不是内容失效。 |
+| R143-b | **附魔是启动期 baked registry**（R21-c 的运行期重演）：`reload` 能把 JSON 写到 `world/datapacks/`，但**本会话注册表里没有**，`/enchant` 与物品组件都会报 `Failed to get element`。验收链固定为「写 JSON5 → reload（落盘）→ **重启** → 用 `/enchant` 或组件解析验证」；卡面写「reload 后生效」一律算错。 |
+| R143-c | **份额必须是 `len()`，不能是字面量**（R137-c 的第二次）：`check_drop_rolls` / `check_drop_values` 写死「共 1 份」，`-v` 才报真实 4 份。凡输出里带「共 N 份/个」的尺，**只看 `-v` 或先确认它取 len**；读数骗人比缺尺更危险。 |
+| R143-d | **内容缺口靠 `ls` + `grep` 数，且「刻意留空」要能指到依据**：`drops/` 1 份、7 只怪无 `drops` 是数出来的；`gloom_moth` 留空不算缺口，因为 C71 卡面写了「drops 留空」——**没有书面依据的留空一律按缺口算**。 |
+| R143-e | **内容卡的文件数上限≈7**：3 新 + 3 接线 + 1 清单 = 7 是本轮上限，再多就拆卡；`check_defaults` 读的是 `ConfigStore.java` 源码，所以**预验副本必须连源码清单一起算**，只拷 `defaults/` 会漏掉清单漂移。 |
+| R143-f | **裸名纪律第六十一次**：只写裸名（`drops/stone_footman.json5`、`check_drop_rolls.py`、`titan_grip`）；原版 jar 用 `<版本>-extra.jar` 通配，日志用 `console_r143*.log` 不写盘符绝对路径。卡面行数写错（「每份 23 行」实为 24/23/29）由 S8 指出、S7 认账，**文案漂移不算打回**。 |
+
+下一步（R144）：
+
+1. **验 T-0138**（掉落 1 → 4）：静态三条 → 构建 → 测试服 `reload` **68 → 71 份**、`drop list` 1 → 4、`mob check` 三只怪 `drops` 引用非悬空。
+2. **D-02 欠账**：三组件（`attributes` / `knockback` / `post_attack`）运行期行为需**有玩家**才能验；`rt-test` 客户端进服仍卡在 GUI 不可自动化（R132/R136）。等 Aki 桌面可交互或授权一人进服。
+3. 掉落第二张卡（`iron_horn_charger` / `gale_harrier`，池 C89）等 T-0138 合流后派。
+4. M7 真机进服、Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C86（`applies_to` 通配）默认维持现状。
+

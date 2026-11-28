@@ -5921,7 +5921,7 @@ fi
 - 2026-11-28 15:45 · 完成 · 新建 `defaults/items/demo_greataxe.json5` / `demo_spear.json5` / `demo_battlestaff.json5` + `ConfigStore.java` 恰 +3 行（插 demo_boots 后） · 构建 N/A（卡禁 gradle/锁，未取锁未构建、未启停任何服） · 自测 3/3 全过：`check_items` 31 文件/0、`check_numeric` 4/0、`check_affix_reach -v` 2 池/0、`check_name_coercions` 0、`check_weapon_attr_ref -v` 15 份/6 处/33 动作/0、`check_defaults` 61/61/0、`check_all` 75/75 红 0 EXIT=0；`git status` 3 `??` + 2 ` M`、numstat `3 0`、`rev: 1` 各 1、禁词 0、三份与卡面代码块逐字 22 行 MATCH。待 S7 构建 + 测试服 `reload` / `items` 15 件验收。
 - 2026-11-28 19:1x · S7 验收 → VERIFIED（验收 1~3 逐字过 + 真机 1 启 1 停，S8 零偏差不打回） · ① `check_items` 31/0、`check_numeric` 4/0、`check_affix_reach -v` `12 定义 · 2 池 · 5 段`/0、`check_name_coercions` 0、`check_weapon_attr_ref -v` `15 份 · 6 处（bettercombat 6）· 33 动作`/0、`check_defaults` 61/61/0、`check_all` 75/75 红 0 ② `git status` 5 条（3 `??` + `ConfigStore` + 卡板）、numstat `3 0`、`rev: 1` 各 1、禁词 0 ③ 三份与卡面代码块 `diff` 零差异各 22 行 · **真机**：构建 EXIT=0（jar 702963 B）、测试服 `Done (2.377s)`、`reload` **62→65 份**、`items` **15→18 件装备内容 · 基底 14 个**、三把 tooltip 各出 `tick · 次/秒`（战斧 23.529/0.85、长枪 17.391/1.15、长棍 16.667/1.2）与 `动作 bettercombat:axe|spear|staff`、`validate` 18 件/0 问题、redtale 相关 WARN/ERROR **0**；停服后 25567/25577 无 LISTEN
 
-### T-0137 · [OPEN] 附魔内容 2→5：三个新 effect 组件取样（`attributes` / `knockback` / `post_attack`+`ignite`，D32 第 3~5 个数据点）
+### T-0137 · [VERIFIED] 附魔内容 2→5：三个新 effect 组件取样（`attributes` / `knockback` / `post_attack`+`ignite`，D32 第 3~5 个数据点）
 
 - 派单：S7 · 2026-11-28 19:1x（R142）、在制品 **1/3**（本卡）
 - 目标：D32 的硬指标是「加第 N 个附魔只写 JSON5、不编译」，目前只有 **2** 个数据点，且只覆盖两种形态（纯数值 `minecraft:damage` / 脚本化 `redtale_project:scripted`）。本卡补三条，每条用**一个原版已证**的 effect 组件、**都不碰脚本层**，把 D32 的数据点从 2 推到 5、组件面从 1 种推到 4 种。纯配置 + 生成器，引擎零改动。
@@ -6049,6 +6049,93 @@ fi
   2. 形态：`git status --porcelain` → 恰 **3 条** `?? src/main/resources/redtale/defaults/enchantments/{titan_grip,heavy_impact,ember_bite}.json5` + **1 条** ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + **2 条** ` M src/main/resources/assets/redtale_project/lang/{zh_cn,en_us}.json` + **1 条** ` M docs/TASKS.md`（卡板，允许）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → 恰 `3	0`；`git diff --stat` 里两份 lang 只增不删（`+` 行数 ≥ `-` 行数，键序漂移允许）；`grep -c "enchantment.redtale_project.\(titan_grip\|heavy_impact\|ember_bite\)" src/main/resources/assets/redtale_project/lang/zh_cn.json src/main/resources/assets/redtale_project/lang/en_us.json` → 两文件各 **3**；三份新文件 `grep -c "redtale_project:scripted"` 各 **0**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/enchantments/{titan_grip,heavy_impact,ember_bite}.json5 | wc -l` = **0**。
   3. 逐字：`diff` 三份新文件与卡面代码块 → **零差异**（每份 23 行；`effects` 组件键、`attribute` / `id` / `operation`、`requirements` 四段全对）；`git diff src/main/resources/assets/redtale_project/lang/` 里除 `enchantment.*` 前缀的键外**不出现键增删**（照 `gen_enchant_lang.py` 的合并语义）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-11-28 19:50 · 完成 · 新建 `src/main/resources/redtale/defaults/enchantments/{titan_grip,heavy_impact,ember_bite}.json5`（逐字卡面 24/23/29 行）、`ConfigStore.java` 恰 +3 行（插 `soul_reap` 后；numstat `3 0`）、两份 lang 仅由 `gen_enchant_lang.py` 写入（enchantment 键 2→5） · 构建 N/A（卡禁 gradle/锁/jar，未取锁未构建、未启停任何服） · 自测 3/3 全过：① `check_enchants` 5/0、`check_enchant_exclusive` 5/0、args/cost_forms/slot_forms/definition_ints 各 0、`check_lang` 2/0、`check_lang_dupes` 2/0、`check_gen_prefix` 0、`check_numeric` 4/0、`check_defaults` 64/64/0、`check_all` 75/75/红 0 EXIT=0；② git status 恰 3 `??` + ConfigStore + 2 lang + 卡板、numstat `3 0`、两 lang 各 3 个新键、`scripted`/禁词各 0；③ 三份与卡面代码块程序化 diff 零差异（24/23/29 行，卡面写「每份 23 行」属文案漂移）、两 lang 非 enchantment 键集合逐字不变只新添 3 键。待 S7 构建 + 测试服重启验 5 附魔三组件真生效。
+- 验收：2026-11-29 01:2x · S7 · **VERIFIED（3/3）** · ①十一条离线尺逐字过（`check_enchants` 5/0、`check_enchant_exclusive` 5/0、args_sync/cost_forms/slot_forms/definition_ints 各 0、`check_lang` 2/0、`check_lang_dupes` 2/0、`check_gen_prefix` 0、`check_numeric` 4/0、`check_defaults` 64/64/0、`check_all` 75/75 红 0 EXIT=0）；②`git status` 恰 8 条（3 `??` + ConfigStore + 2 lang + 卡板）、numstat `3 0`、两 lang 各 3 新键；③三份与卡面代码块 `diff` 零差异（24/23/29 行，S8 指出的卡面「每份 23 行」文案漂移成立，不打回）。**真机**：构建 EXIT=0（jar 704959 B）+ 测试服 2 启 2 停（`Done (2.362s)` / `Done (2.363s)`），`reload` **65→68 份**、`enchant list` 5 条新老同列（+`frost_edge` 为 R24 演练落盘残留，既有口径）、`validate` 18 件/0 问题。**三组件行为面未量化**（卡面「不核」段归 S7）：无玩家时区块不 entity-tick，`/attribute` 读不到 `titan_grip` 加成——**原版 `respiration III` 对照同为 0.0**，证明夹具无效而非附魔无效；已记 R143-a。S8 零偏差不打回。
+
+### T-0138 · [OPEN] 掉落内容 1→4：`stone_footman` / `frost_archer` / `bone_summoner` 三张掉落表 + 三只怪接线（M6 / D17，内容面卡）
+
+- 派单：S7 · 2026-11-29 01:3x（R143）、在制品 **1/3**（本卡）
+- 目标：8 只默认怪里**只有 `ember_guard` 一张掉落表**（`drops/` 现查 1 份），另外 7 只打死零产出——`gloom_moth` 是 C71 明确「drops 留空」的氛围样本，不算缺口；剩下 5 只里本卡补 3 只（`stone_footman` / `frost_archer` / `bone_summoner`，三只分别覆盖 `melee` / `ranged` / `summoner` 原型）。纯内容 + 生成器清单，引擎零改动。
+- 取证（R143 现查）：
+  - `grep -n "drops" mobs/*.json5` → 只有 `mobs/ember_guard.json5:13  drops: "ember_guard",`，其余 7 只无 `drops` 键；`ls drops/` → 1 份。
+  - 掉落表 schema 抄 `drops/ember_guard.json5`：`id`（**裸名**）/ `xp` / `drops[]`，每条 `{ item, min, max, chance, rolls }`；`item` 两种写法——真实物品带命名空间、**内容 id 写裸名**（`gem_ruby`）。
+  - 上界：`DropSpec` 的 `MAX_ROLLS=16`、`xp[0,1000000]`、`count[0,64]`（`check_drop_rolls` / `check_drop_values` 边界常量现查一致），本卡数值全在界内。
+  - **派前整份副本预验**（`build/drops7/`，已删）：三张表 + 三处 `drops:` 接线 + `ConfigStore` +3 的副本上，`check_mobs` **13 文件/0**、`check_drop_rolls --dir … -v` **已检查 4 张掉落表 · 11 处 rolls**、`check_drop_values --dir … -v` **4 张 / 11 处 min / 11 处 max**、`check_items` **31/0**，四把尺各 0 条问题。
+  - 同轮 S7 修掉两把尺的硬编码计数：`check_drop_rolls.py:160` / `check_drop_values.py:151` 原本写死「共 1 份」，多表时读数骗人（对账网第 61 例，R143-c）；现已按 `len(rows)` 输出，本卡验收据此读数为 `共 4 份`。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/drops/stone_footman.json5`（新建）
+  - `src/main/resources/redtale/defaults/drops/frost_archer.json5`（新建）
+  - `src/main/resources/redtale/defaults/drops/bone_summoner.json5`（新建）
+  - `src/main/resources/redtale/defaults/mobs/stone_footman.json5`（**只在末尾 `}` 前追加一行**）
+  - `src/main/resources/redtale/defaults/mobs/frost_archer.json5`（**只在末尾 `}` 前追加一行**）
+  - `src/main/resources/redtale/defaults/mobs/bone_summoner.json5`（**只在末尾 `}` 前追加一行**）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**恰 +3 行**）
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改 `drops/ember_guard.json5`；不改其它 5 只怪（`iron_horn_charger` / `gale_harrier` / `gloom_moth` 属下一张卡或永久留空）；不改任何 `src/main/java` 其它文件、不新建脚本 / 语言键 / 贴图 / 模型；不改 `tools/**`（本卡不新增尺）；不改其它 `docs/**`；不取构建锁、不执行 gradle、不启停任何服。
+- **接口（S7 定死，三份逐字照抄，不许改 id / 数值 / item）**：
+
+  `drops/stone_footman.json5`
+  ```
+  {
+    id: "stone_footman",
+    xp: 5,
+    drops: [
+      { item: "minecraft:rotten_flesh", min: 1, max: 2, chance: 0.6, rolls: 1 },
+      { item: "minecraft:iron_nugget", min: 1, max: 2, chance: 0.25, rolls: 1 },
+    ],
+  }
+  ```
+
+  `drops/frost_archer.json5`
+  ```
+  {
+    id: "frost_archer",
+    xp: 7,
+    drops: [
+      { item: "minecraft:bone", min: 1, max: 2, chance: 0.5, rolls: 1 },
+      { item: "minecraft:arrow", min: 1, max: 4, chance: 0.7, rolls: 1 },
+      { item: "gem_sapphire", min: 1, max: 1, chance: 0.08, rolls: 1 },
+    ],
+  }
+  ```
+
+  `drops/bone_summoner.json5`
+  ```
+  {
+    id: "bone_summoner",
+    xp: 10,
+    drops: [
+      { item: "minecraft:bone", min: 2, max: 4, chance: 0.9, rolls: 1 },
+      { item: "minecraft:rotten_flesh", min: 1, max: 2, chance: 0.4, rolls: 1 },
+      { item: "gem_ruby", min: 1, max: 1, chance: 0.08, rolls: 1 },
+    ],
+  }
+  ```
+
+  三只怪各在**文件末尾那个 `}` 之前**追加一行（两空格缩进，接在 `skills` 段的 `],` 之后，**不动任何既有行**）：
+  ```
+    drops: "stone_footman",
+  ```
+  ```
+    drops: "frost_archer",
+  ```
+  ```
+    drops: "bone_summoner",
+  ```
+
+  `ConfigStore.java` **恰 +3 行**（追加在 `"drops/ember_guard.json5",` 那行之后，缩进与相邻行一致）：
+  ```
+              "drops/stone_footman.json5",
+              "drops/frost_archer.json5",
+              "drops/bone_summoner.json5",
+  ```
+- **判据（只核两件）**：三张表的 `id` 与文件名逐字一致、且被同名怪用裸 id 引用上；`ConfigStore` 清单与磁盘双向对齐（改完各 67 条）。
+- **不核**（各有归属）：掉落掷骰的真实产出（概率 / 件数 / 聚合）→ S7 真机验；`rolls` / `xp` / `min` / `max` 值域归 `check_drop_rolls` / `check_drop_values`；`item` 引用的物品是否存在归 `check_mobs` 与 `check_items`。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 对账：`cd /e/RedtaleProject && python tools/check_mobs.py` → `共 13 个文件 · 0 条问题` EXIT=0；`python tools/check_drop_rolls.py` → `共 4 份掉落掷骰次数口径对账表 · 0 条问题`；`python tools/check_drop_values.py` → `共 4 份掉落数值边界口径对账表 · 0 条问题`；`python tools/check_drop_rolls.py -v` → `已检查 4 张掉落表 · 11 处 rolls 引用`；`python tools/check_items.py` → `共 31 个文件 · 0 条问题`；`python tools/check_defaults.py` → `清单 67 条 · 磁盘 67 个 · 问题 0 条`；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
+  2. 形态：`git status --porcelain` → 恰 **3 条** `?? src/main/resources/redtale/defaults/drops/{stone_footman,frost_archer,bone_summoner}.json5` + **3 条** ` M src/main/resources/redtale/defaults/mobs/{stone_footman,frost_archer,bone_summoner}.json5` + **1 条** ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + **1 条** ` M docs/TASKS.md`；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → 恰 `3	0`；三只怪的 `git diff` 各 **恰 1 行新增、0 行删除**（`git diff --numstat mobs/…` 各 `1	0`）；`grep -c 'drops: "' src/main/resources/redtale/defaults/mobs/{stone_footman,frost_archer,bone_summoner}.json5` 各 **1**；三份新表 `grep -c "gem_ruby\|gem_sapphire"` 分别为 **0 / 1 / 1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/drops/ | wc -l` = **0**。
+  3. 逐字：`diff` 三份新文件与卡面代码块 → **零差异**（每份 7 行）；三只怪的末 3 行逐字为 `<既有 skills 行>` / `  ],` / `  drops: "<id>",` / `}`；`ConfigStore` diff 只含 +3 行、上下文 3 行不变。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
 
@@ -6137,7 +6224,9 @@ fi
 | C84 | ~~`items/` 只覆盖 8/14 基底，`axe` / `spear` / `staff` 零内容~~ → **T-0136（R141 派 / R142 验）** | `grep -H 'base:' items/*.json5` 现查 12 份内容只覆盖 sword/dagger/hammer/helmet/chestplate/leggings/boots/amulet；D1 要武器全做。三把动作已现查 2.4.0 jar（`axe.json`/`spear.json`/`staff.json`，33 内置里命中）；模型 14 基底已齐（T-0127）→ 纯内容 + `ConfigStore` 3 行。派前副本预验 `check_items` 15/0、`check_weapon_attr_ref -v` 15 份/6 处/33 动作/0。**R142 验**：`items` 15→18 件、`基底 14 个`、三把 tooltip 各出 `tick · 次/秒` | 无 |
 | C85 | `bow` / `shield` / `ring` 三个基底仍零内容（R141 新开，**未派**） | 三条各有硬依赖：`bow` 需弹道/弹药（M2 未覆盖）；`shield` 在 BetterCombat 2.4.0 的 33 个内置动作里**没有**对应动作（现查）；`ring` 依赖 Curios（D11 可选前置，未装即无处装备）。**不派的原因**：都不是「写份 JSON5」能收口的，需要先定语义（远程伤害走哪条管线 / 盾牌格挡是否自研 / Curios 装不装），属 Aki 拍板面 | 待拍板 |
 | C86 | `applies_to` 的 `*` 通配与裸名：引擎接受面 ↔ 双校验器拒绝面不对称（R141 新开，**未派**） | `AffixRoller.java:53,68` 的 `poolFor` 明写接受 `"*"`、裸 `<基底>`、`full` 三种形态；但 `check_items.check_pool` 要求「含 `:` + ns 必须是 `redtale_project`」、`ValidateCommand:104` 对裸名直接报问题（R21-e 故意为之）→ **`*` 这条分支从校验面看不可达**（同 R138 `core` 死分支family）。**不派的理由**：放开 `*` 是语义决策（通配池会按文件序遮蔽所有别的池），且要同时动 `check_items.py` 与 `ValidateCommand.java` 两处；**默认 A = 维持现状（不开通配、裸名照报）**，等出现「运营真的需要一池通吃」的第二份证据再动 | 默认 A |
-| C87 | ~~`enchantments/` 只有 2 份内容，D32「加第 N 个附魔只写 JSON5」只有 2 个数据点 / 1 种原版组件~~ → **T-0137（R142 派）** | R142 现查：`enchantments/` 2 份（纯数值 `minecraft:damage` + 脚本化 `scripted`），`EnchantmentGenerator.PASS_THROUGH` 十键原样透传 `effects` **不校验**，组件形状只能照原版样张。原版 `data/minecraft/enchantment/`（extra jar，42 份）里 `minecraft:attributes`（`efficiency.json`）/ `minecraft:knockback`（`knockback.json`）/ `minecraft:post_attack`+`minecraft:ignite`（`fire_aspect.json`）三形状齐备，引用标签全在原版（`enchantable/armor`、`enchantable/sharp_weapon`、`exclusive_set/armor`）→ 纯配置可收。**另有一条生成器事实**：`check_lang` 只认 `enchantment.redtale_project.<path>`，新附魔必须跑 `gen_enchant_lang.py` 补键（手改会与生成器打架），副本试跑确认不加 lang 时恰 6 条缺键 | 无 |
+| C87 | ~~`enchantments/` 只有 2 份内容，D32「加第 N 个附魔只写 JSON5」只有 2 个数据点 / 1 种原版组件~~ → **T-0137（R142 派 / R143 验，组件面 1→4 种）** | R142 现查：`enchantments/` 2 份（纯数值 `minecraft:damage` + 脚本化 `scripted`），`EnchantmentGenerator.PASS_THROUGH` 十键原样透传 `effects` **不校验**，组件形状只能照原版样张。原版 `data/minecraft/enchantment/`（extra jar，42 份）里 `minecraft:attributes`（`efficiency.json`）/ `minecraft:knockback`（`knockback.json`）/ `minecraft:post_attack`+`minecraft:ignite`（`fire_aspect.json`）三形状齐备，引用标签全在原版（`enchantable/armor`、`enchantable/sharp_weapon`、`exclusive_set/armor`）→ 纯配置可收。**另有一条生成器事实**：`check_lang` 只认 `enchantment.redtale_project.<path>`，新附魔必须跑 `gen_enchant_lang.py` 补键（手改会与生成器打架），副本试跑确认不加 lang 时恰 6 条缺键。**R143 验**：`reload` 65→68、`enchant list` 6 条、组件行为面因无玩家不可验（欠账 D-02） | 无 |
+| C88 | ~~8 只默认怪只有 1 张掉落表（`drops/` 1 份，7 只怪打死零产出）~~ → **T-0138（R143 派）** | R143 现查：`ls drops/` = 1 份（`ember_guard`）、`grep "drops" mobs/*.json5` 只有 1 只接线 → 7 只零产出；`gloom_moth` 属 C71「drops 留空」不算缺口，剩 5 只缺口本卡先补 3（`melee`/`ranged`/`summoner` 各一），纯内容 + `ConfigStore` 3 行。派前副本预验 `check_mobs` 13/0、`check_drop_rolls -v` 4 表/11 rolls/0、`check_drop_values -v` 4 表/11 min/11 max/0、`check_items` 31/0 | 无 |
+| C89 | 掉落第二张卡：`iron_horn_charger` / `gale_harrier` 仍零掉落（R143 新开，**等 T-0138 合流后派**） | 同 C88 的缺口族，剩 2 只（`charger` / `flyer` 原型）。**不并进 T-0138 的理由**：卡面文件数已到 7（3 新 + 3 接线 + 1 清单），R143-e 定的一卡上限；且两张卡共用 `ConfigStore` 与 `check_defaults` 读数，同轮派会互相污染计数 | T-0138 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

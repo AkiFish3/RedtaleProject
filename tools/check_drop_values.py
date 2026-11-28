@@ -148,7 +148,7 @@ def main(argv=None):
     problems = check_values(rows)
     for msg in problems:
         print("[问题] " + msg)
-    print("共 1 份掉落数值边界口径对账表 · %d 条问题" % len(problems))
+    print("共 %d 份掉落数值边界口径对账表 · %d 条问题" % (len(rows), len(problems)))
     return 1 if problems else 0
 
 
