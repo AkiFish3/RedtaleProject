@@ -6140,7 +6140,7 @@ fi
 - 2026-11-29 03:56 · 完成 · 新建 `drops/{stone_footman,frost_archer,bone_summoner}.json5`（逐字卡面 8/9/9 行）、三只 `mobs` 各末尾 +1 行 `drops`、`ConfigStore.java` 恰 +3 行 · 构建 N/A（卡禁 gradle/锁/jar，未取锁未构建、未启停任何服） · 自测 3/3 全过：①`check_mobs` 13/0、`check_drop_rolls` 4 表/11 rolls/0、`check_drop_values` 4 表/11 min/11 max/0、`check_items` 31/0、`check_defaults` 67/67/0、`check_all` 75/75 红 0 EXIT=0；②git status 恰 3 `??` + 3 ` M` mobs + 1 ` M` ConfigStore + 1 ` M` TASKS、numstat Java `3 0`、mobs 各 `1 0`、grep drops 各 1、gem 计数 0/1/1、禁词 0；③三份新表与卡面代码块（剥 2 空格）逐字 MATCH、三怪末 4 行与 ConfigStore +3 行逐字一致。卡面「每份 7 行」与代码块实际 8/9/9 行的文案漂移已记录，未写 NEED-S7。待 S7 构建 + 测试服 `reload` 验三怪掉落真产出。
 - 验收：2026-11-29 07:3x · S7 · **VERIFIED（3/3）** · ①`check_mobs` 13/0、`check_drop_rolls` 4 表/11 rolls/0、`check_drop_values` 4 表/11 min/11 max/0、`check_items` 31/0、`check_defaults` 67/67/0、`check_all` 75/75 红 0 EXIT=0；②`git status` 恰 3 `??` + 3 ` M` mobs + 1 ` M` ConfigStore + 1 ` M` 卡板，numstat Java `3 0`、mobs 各 `1 0`、grep drops 各 1、gem 计数 0/1/1、禁词 0；③三份与卡面代码块 `diff` 零差异（8/9/9 行，卡面「每份 7 行」文案漂移成立、不打回）。**真机**：构建 EXIT=0（jar **705910 B**，jar 内 4 份 `defaults/drops/`）+ 测试服 1 启 1 停（`Done (2.373s)`，停后 25567/25577 无 LISTEN）。**`reload` 68→71 份 / 4 张掉落表**，但首读 `drop list` 报三张「未被引用」——根因是 live 配置漂移（`ConfigStore` 只补缺不覆盖，三只怪的 live 文件缺 `drops:` 行），S7 手工同步三行后复 reload：**被引用 4/4**。真产出首证：`stone_footman`×6 → 9 件（`iron_nugget` count 2 实测）、`frost_archer`×4 → `bone`/`arrow`、`bone_summoner`×4 → `bone`/`rotten_flesh`，抽样 12 件逐字落在表内。S8 零偏差不打回。
 
-### T-0139 · [OPEN] 掉落内容 4→6：`iron_horn_charger` / `gale_harrier` 两张掉落表 + 两处接线（M6 / D17，内容面卡，池 C89）
+### T-0139 · [VERIFIED] 掉落内容 4→6：`iron_horn_charger` / `gale_harrier` 两张掉落表 + 两处接线（M6 / D17，内容面卡，池 C89）
 
 - 派单：S7 · 2026-11-29 07:3x（R144）、在制品 **1/3**（本卡）
 - 目标：T-0138 合流后 `drops/` 有 4 份（`ember_guard` / `stone_footman` / `frost_archer` / `bone_summoner`），8 只默认怪里仍剩 **2 只** 打死零产出：`iron_horn_charger`（`charger`）与 `gale_harrier`（`flyer`）。本卡补齐这 2 只，掉落线 **6/8 收口**（`gloom_moth` 按 C71 书面依据永久留空）。纯内容 + 生成器清单，引擎零改动。
@@ -6204,6 +6204,93 @@ fi
   1. 对账：`cd /e/RedtaleProject && python tools/check_mobs.py` → `共 15 个文件 · 0 条问题` EXIT=0；`python tools/check_drop_rolls.py --dir src/main/resources/redtale/defaults/drops -v` → `已检查 6 张掉落表 · 17 处 rolls 引用`；`python tools/check_drop_rolls.py` → `共 6 份掉落掷骰次数口径对账表 · 0 条问题`；`python tools/check_drop_values.py -v` → `6 张掉落表 · 17 处 min · 17 处 max`；`python tools/check_drop_values.py` → `共 6 份掉落数值边界口径对账表 · 0 条问题`；`python tools/check_items.py` → `共 31 个文件 · 0 条问题`；`python tools/check_defaults.py` → `清单 69 条 · 磁盘 69 个 · 问题 0 条`；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
   2. 形态：`git status --porcelain` → 恰 **2 条** `?? src/main/resources/redtale/defaults/drops/{iron_horn_charger,gale_harrier}.json5` + **2 条** ` M src/main/resources/redtale/defaults/mobs/{iron_horn_charger,gale_harrier}.json5` + **1 条** ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + **1 条** ` M docs/TASKS.md`；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → 恰 `2	0`；两只怪 `git diff --numstat` 各 `1	0`；`grep -c 'drops: "' src/main/resources/redtale/defaults/mobs/{iron_horn_charger,gale_harrier}.json5` 各 **1**；`grep -c "gem_ruby\|gem_sapphire" src/main/resources/redtale/defaults/drops/{iron_horn_charger,gale_harrier}.json5` 为 **1 / 1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/drops/ | wc -l` = **0**。
   3. 逐字：`diff` 两份新文件与卡面代码块 → **零差异**（各 9 行）；两只怪末 3 行为 `  ],` / `  drops: "<id>",` / `}`，且 `git diff` 只 +1 行；`ConfigStore` diff 只含 +2 行、上下文 3 行不变。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-11-29 08:00 · 完成 · 新建 `drops/iron_horn_charger.json5` / `drops/gale_harrier.json5`（各 9 行逐字）、两只同名 mobs 各 +1 行 `drops`、`ConfigStore.java` 恰 +2 行 · 构建 N/A（卡禁 gradle/锁/jar，未取锁未构建、未启停任何服） · 自测 3/3 全过：①`check_mobs` 15/0、`check_drop_rolls --dir …/drops -v` 6 表/17 rolls/0、`check_drop_rolls` 6/0、`check_drop_values --dir …/drops -v` 6 表/6 xp/17 min/17 max/0、`check_drop_values` 6/0、`check_items` 31/0、`check_defaults` 69/69/0、`check_all` 75/75 红 0 EXIT=0；②git status 恰 2 `??` + 2 ` M` mobs + 1 ` M` ConfigStore + 1 ` M` TASKS、numstat Java `2 0`、mobs 各 `1 0`、grep drops 各 1、gem 计数 1/1、禁词 0；③两新表与卡面代码块（剥 2 空格）逐字 MATCH 9/9 行、两怪末 3 行与 git diff 逐字 +1、ConfigStore diff 仅 +2 行且上下文 3 行不变。待 S7 构建 + 测试服 `reload` 71→73 / `drop list` 4→6 验两怪掉落真产出。
+
+- 验收：2026-11-29 13:4x · S7 · **VERIFIED（3/3）** · ①`check_mobs` 15/0、`check_drop_rolls --dir …/drops -v` 6 表/17 rolls/0、`check_drop_values -v` 6 表/6 xp/17 min/17 max/0、`check_items` 31/0、`check_defaults` 69/69/0、`check_all` 75/75 红 0 EXIT=0；②`git status` 恰 2 `??` + 2 ` M` mobs + 1 ` M` ConfigStore + 1 ` M` 卡板，numstat Java `2 0`、mobs 各 `1 0`、grep drops 各 1、gem 计数 1/1、禁词 0；③两表与卡面代码块 `diff` 零差异（9/9 行）、两怪末 3 行与 `git diff` 逐字一致。**真机**：构建 EXIT=0（jar **706549 B**，jar 内 6 份 `defaults/drops/`）+ 测试服 1 启 1 停（`Done (2.362s)`，`stop` 后 25567/25577 无 LISTEN）。**`reload` 71→73 份 / 6 张掉落表**，首读 `drop list` 报两张「未被引用」（live 漂移 R144-a 第三次），S7 手工同步两行 `drops:` 后复 reload → **被引用 6/6**。真产出：`iron_horn_charger`×2 → 4 件（`leather` count 2、`leather` 1、`iron_nugget` 1、`gem_ruby` 1 件 = `content_id: gem_ruby` 的 `amulet`）；`gale_harrier`×1+4 → 6 件（`arrow` 3、`feather` 3）；合计 10 件**全部落在两表并集内、无外来物**。S8 零偏差不打回。
+
+### T-0140 · [OPEN] 技能内容 4→7：`frost_lance` / `ram_charge` / `grave_bind` 三条技能，首次给 `debuff` / `knockback` / `stun` 三个零内容原语接上配置（M5 / D17，内容面卡，池 C91）
+
+- 派单：S7 · 2026-11-29 13:5x（R145）、在制品 **1/3**（本卡）
+- 目标：`skills/` 现查 4 份，只用到 **5 个**原语（`always` / `console_log` / `damage` / `damage_aoe` / `health_below`）；`core/script/builtin/` 共 16 个原语，其中 **11 个零内容在跑**。`debuff`（R32）/ `knockback`（R33）/ `stun`（R34）三条控场减益原语自实装起**没有任何配置引用过**——实现有没有坏，内容面永远看不见。本卡三条技能各带一条 `damage`（保证 `skill probe` 的 A/B 比值判据成立）再各带一个未覆盖原语，纯内容 + 清单 3 行，引擎零改动。
+- 取证（R145 现查）：`grep -h "type:" src/main/resources/redtale/defaults/skills/*.json5 | sort | uniq -c` → 5 种（`always` / `console_log` ×4 / `damage` ×2 / `damage_aoe` ×1 / `health_below` ×1）；`ls src/main/java/com/redtale/project/core/script/builtin/` → 17 个 `.java`（16 原语 + `Builtins` 注册表）；`docs/SKILLS.md` §4 第 5 / 7 / 19 条（`knockback` / `stun` / `debuff`）均标 ✅ 已实装。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/skills/frost_lance.json5`（新建）
+  - `src/main/resources/redtale/defaults/skills/ram_charge.json5`（新建）
+  - `src/main/resources/redtale/defaults/skills/grave_bind.json5`（新建）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**恰 +3 行**）
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改 `skills/{arc_bolt,ember_burst,gale_slash,quake_slam}.json5`；不改 `items/` `mobs/` `skill_trees/`（本卡**不**把新技能接到物品或技能树上，接线是下一张卡的事）；不改任何其它 `src/main/java`；不新建脚本 / 语言键 / 贴图；不改 `tools/**`；不改其它 `docs/**`；不取构建锁、不执行 gradle、不启停任何服；**不碰 `E:/server-test/config/`**（live 同步归 S7，R144-a）。
+- **接口（S7 定死，三份逐字照抄，不许改 id / 名字 / 数值 / 原语组合）**：
+
+  三条都**不写 `mana_cost`**：`skill probe` 的施法者是 FakePlayer，法力池没有铺货，写 `mana_cost` 会让 A 组直接失败、比值判据整条废掉。
+
+  `skills/frost_lance.json5`
+  ```
+  // 技能示范 5（M5 · R145 / T-0140）：法术单体 + 减速。
+  // `debuff` 只收负面效果（MobEffectCategory.HARMFUL），正面效果请用 `buff` 原语（R32-b）。
+  {
+    id: "redtale_project:frost_lance",
+    name: "霜矛",
+    icon: "minecraft:packed_ice",
+    cooldown_ticks: 80, // 4 秒
+
+    effects: [
+      { type: "console_log", args: { text: "[skill] frost_lance by %player%" } },
+      { type: "damage", args: { amount: 9.0, damage_type: "redtale_project:skill_magical" } },
+      { type: "debuff", args: { effect: "minecraft:slowness", duration_ticks: 100, amplifier: 1 } },
+    ],
+  }
+  ```
+
+  `skills/ram_charge.json5`
+  ```
+  // 技能示范 6（M5 · R145 / T-0140）：物理单体 + 击退。
+  // `knockback` 走原版击退（吃 KNOCKBACK_RESISTANCE），`radius 0` = 只推受害者（R33）。
+  {
+    id: "redtale_project:ram_charge",
+    name: "冲撞",
+    icon: "minecraft:iron_horse_armor",
+    cooldown_ticks: 120, // 6 秒
+
+    effects: [
+      { type: "console_log", args: { text: "[skill] ram_charge by %player%" } },
+      { type: "damage", args: { amount: 6.0, damage_type: "redtale_project:skill_physical" } },
+      { type: "knockback", args: { strength: 0.6 } },
+    ],
+  }
+  ```
+
+  `skills/grave_bind.json5`
+  ```
+  // 技能示范 7（M5 · R145 / T-0140）：物理群体 + 眩晕。
+  // `stun` 是停 AI（Mob#setNoAi），不是 slowness 255（R34 的取舍）；`radius 0` = 只定住目标。
+  {
+    id: "redtale_project:grave_bind",
+    name: "缚地",
+    icon: "minecraft:soul_sand",
+    cooldown_ticks: 240, // 12 秒
+
+    effects: [
+      { type: "console_log", args: { text: "[skill] grave_bind by %player%" } },
+      { type: "damage_aoe", args: { amount: 5.0, radius: 4.0, falloff: 0.5, max_targets: 4, damage_type: "redtale_project:skill_physical" } },
+      { type: "stun", args: { duration_ticks: 60 } },
+    ],
+  }
+  ```
+
+  `ConfigStore.java` **恰 +3 行**（追加在 `"skills/arc_bolt.json5",` 那行之后，缩进与相邻行一致）：
+  ```
+              "skills/frost_lance.json5",
+              "skills/ram_charge.json5",
+              "skills/grave_bind.json5",
+  ```
+- **判据（只核三件）**：`skills/` 文件数 4→7；每条 `id` 与文件名逐字一致且带 `redtale_project:` 命名空间；`ConfigStore` 清单与磁盘双向对齐（改完各 **72** 条）。
+- **不核**（各有归属）：三条技能的真实运行期行为 → S7 用 `skill probe` 验（比值 + `跑了 N 条 effect`）；`args` 键名与值域归 `check_skill_args` / `check_numeric`；`icon` 物品存在性归显示面，本卡不核（`packed_ice` / `iron_horse_armor` / `soul_sand` 都是原版物品）。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 对账：`cd /e/RedtaleProject && python tools/check_skills.py` → `共 7 个文件 · 0 条问题` EXIT=0；`python tools/check_skill_args.py -v` → `已检查 7 份技能`；`python tools/check_numeric.py` → `共 4 个文件 · 0 条问题`；`python tools/check_ability_refs.py` → 0；`python tools/check_defaults.py` → `清单 72 条 · 磁盘 72 个 · 问题 0 条`；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
+  2. 形态：`git status --porcelain` → 恰 **3 条** `?? src/main/resources/redtale/defaults/skills/{frost_lance,ram_charge,grave_bind}.json5` + **1 条** ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + **1 条** ` M docs/TASKS.md`；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → 恰 `3	0`；三份新文件各 `grep -c 'type: "'` = **3**；`grep -c "mana_cost" src/main/resources/redtale/defaults/skills/{frost_lance,ram_charge,grave_bind}.json5` 各 **0**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/skills/ | wc -l` = **0**。
+  3. 逐字：`diff` 三份新文件与卡面代码块 → **零差异**（行数卡面不写，R144-e）；`ConfigStore` diff 只含 +3 行、上下文 3 行不变。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
@@ -6295,7 +6382,8 @@ fi
 | C86 | `applies_to` 的 `*` 通配与裸名：引擎接受面 ↔ 双校验器拒绝面不对称（R141 新开，**未派**） | `AffixRoller.java:53,68` 的 `poolFor` 明写接受 `"*"`、裸 `<基底>`、`full` 三种形态；但 `check_items.check_pool` 要求「含 `:` + ns 必须是 `redtale_project`」、`ValidateCommand:104` 对裸名直接报问题（R21-e 故意为之）→ **`*` 这条分支从校验面看不可达**（同 R138 `core` 死分支family）。**不派的理由**：放开 `*` 是语义决策（通配池会按文件序遮蔽所有别的池），且要同时动 `check_items.py` 与 `ValidateCommand.java` 两处；**默认 A = 维持现状（不开通配、裸名照报）**，等出现「运营真的需要一池通吃」的第二份证据再动 | 默认 A |
 | C87 | ~~`enchantments/` 只有 2 份内容，D32「加第 N 个附魔只写 JSON5」只有 2 个数据点 / 1 种原版组件~~ → **T-0137（R142 派 / R143 验，组件面 1→4 种）** | R142 现查：`enchantments/` 2 份（纯数值 `minecraft:damage` + 脚本化 `scripted`），`EnchantmentGenerator.PASS_THROUGH` 十键原样透传 `effects` **不校验**，组件形状只能照原版样张。原版 `data/minecraft/enchantment/`（extra jar，42 份）里 `minecraft:attributes`（`efficiency.json`）/ `minecraft:knockback`（`knockback.json`）/ `minecraft:post_attack`+`minecraft:ignite`（`fire_aspect.json`）三形状齐备，引用标签全在原版（`enchantable/armor`、`enchantable/sharp_weapon`、`exclusive_set/armor`）→ 纯配置可收。**另有一条生成器事实**：`check_lang` 只认 `enchantment.redtale_project.<path>`，新附魔必须跑 `gen_enchant_lang.py` 补键（手改会与生成器打架），副本试跑确认不加 lang 时恰 6 条缺键。**R143 验**：`reload` 65→68、`enchant list` 6 条、组件行为面因无玩家不可验（欠账 D-02） | 无 |
 | C88 | ~~8 只默认怪只有 1 张掉落表（`drops/` 1 份，7 只怪打死零产出）~~ → **T-0138（R143 派 / R144 验，掉落 1→4，真产出首证）** | R143 现查：`ls drops/` = 1 份（`ember_guard`）、`grep "drops" mobs/*.json5` 只有 1 只接线 → 7 只零产出；`gloom_moth` 属 C71「drops 留空」不算缺口，剩 5 只缺口本卡先补 3（`melee`/`ranged`/`summoner` 各一），纯内容 + `ConfigStore` 3 行。派前副本预验 `check_mobs` 13/0、`check_drop_rolls -v` 4 表/11 rolls/0、`check_drop_values -v` 4 表/11 min/11 max/0、`check_items` 31/0。**R144 验**：`reload` 68→71、`drop list` 4 张全部被引用、三怪真产出（9/`bone`+`arrow`/`bone`+`rotten_flesh`）| 无 |
-| C89 | ~~掉落第二张卡：`iron_horn_charger` / `gale_harrier` 仍零掉落~~ → **T-0139（R144 派）** | 同 C88 的缺口族，剩 2 只（`charger` / `flyer` 原型）。**不并进 T-0138 的理由**：卡面文件数已到 7（3 新 + 3 接线 + 1 清单），R143-e 定的一卡上限；且两张卡共用 `ConfigStore` 与 `check_defaults` 读数，同轮派会互相污染计数 | T-0138（已合流） |
+| C89 | ~~掉落第二张卡：`iron_horn_charger` / `gale_harrier` 仍零掉落~~ → **T-0139（R144 派 / R145 验，掉落 4→6，两怪真产出）** | 同 C88 的缺口族，剩 2 只（`charger` / `flyer` 原型）。**不并进 T-0138 的理由**：卡面文件数已到 7（3 新 + 3 接线 + 1 清单），R143-e 定的一卡上限；且两张卡共用 `ConfigStore` 与 `check_defaults` 读数，同轮派会互相污染计数。**R145 验**：`reload` 71→73、`drop list` 6 张**全被引用**、两怪真产出 10 件全在表内 | T-0139（已合流） |
+| C91 | 16 个原语里 **11 个零内容**（`skills/` 4 份只用 5 个）→ **T-0140（R145 派）** 先补 `debuff` / `knockback` / `stun` 三条。剩 `heal` / `buff` / `dash` / `projectile` / `pull` / `message` / `grant_exp` / `chance` 八条仍无配置引用 | 缺口是数出来的：`grep -h "type:" skills/*.json5 \| sort \| uniq -c` → 5 种；`ls core/script/builtin/` → 16 原语。三条一批的理由：一卡 ≤3 新文件 + 一条 `ConfigStore` +3 行 = 7 文件上限（R143-e），且 `skill probe` 一次只能对一个技能出比值。下一批优先 `heal` / `buff`（增益侧完全无内容）+ `projectile`（会生成实体、可数） | 无 |
 | C90 | 「jar 默认 ↔ 已落地 live 配置」漂移的**运行期观测面**（C82 的第二次证据已到，R144 新开，**未派**） | R139-a 说「等第二份证据」——R144 就是第二份：三份新表自动补种成功、三只怪 `drops:` 行因 `Files.exists → continue` **永远到不了** live，`drop list` 直接报「未被引用」，差点写成 BOUNCED（真因是我方漏同步，不是 S8 错）。**候选设计**：`/redtale config drift`（只读、只 INFO 不红）——`ConfigStore` 逐份比对 jar 资源字节 vs live 文件，打印「N 份与 jar 默认不同」，`--verbose` 列文件名。**仍不立即派的理由**：① 判据必须造漂移才能验，属 S7 手工夹具；② 「本地改过」是合法状态，只能 INFO，无法做成 `check_*` 红尺（`check_all` 不可移植到机器本地路径）；③ 现有口径（`docs/HOT-UPDATE.md` §5.1 + R144-b）已足够我每轮手工执行。等第三份证据或 Aki 明确要观测面再派 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。

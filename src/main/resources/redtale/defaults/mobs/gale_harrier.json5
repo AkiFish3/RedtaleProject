@@ -18,4 +18,5 @@
   skills: [
     { skill: "redtale_project:arc_bolt", cooldown_ticks: 110, chance: 0.35 },
   ],
+  drops: "gale_harrier",
 }

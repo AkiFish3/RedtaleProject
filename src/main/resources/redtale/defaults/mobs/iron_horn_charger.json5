@@ -20,4 +20,5 @@
     { skill: "redtale_project:quake_slam", cooldown_ticks: 300, chance: 0.3 },
     { skill: "redtale_project:gale_slash", cooldown_ticks: 100, chance: 0.35 },
   ],
+  drops: "iron_horn_charger",
 }

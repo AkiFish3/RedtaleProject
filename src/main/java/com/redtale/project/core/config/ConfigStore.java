@@ -115,6 +115,8 @@ public final class ConfigStore {
             "drops/stone_footman.json5",
             "drops/frost_archer.json5",
             "drops/bone_summoner.json5",
+            "drops/iron_horn_charger.json5",
+            "drops/gale_harrier.json5",
             // 刷怪替换（D26 / M6 最后一块，R47）：没有这份默认文件，spawn_rules/ 恒为空，
             // SpawnRegistry 恒 0 条 —— 「L1 解析 / L2 快照 / L3 替换」三层都没内容可验
             "spawn_rules/overworld_night_elite.json5",

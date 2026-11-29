@@ -3296,3 +3296,32 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 1. **验 T-0139**（掉落 4 → 6）：静态三条 → 构建 → 测试服 `reload` **71 → 73 份**、`drop list` **4 → 6 张且 6 张全被引用**；**验完必须手工把两行 `drops:` 同步进 live 的两只 mob 文件**（R144-a），再复 reload 一次确认引用 6/6。
 2. **D-02 欠账**：三组件行为面 + 装备属性面均需**有玩家**（R143-a）；`rt-test` 客户端进服仍卡在 GUI 不可自动化。等 Aki 桌面或授权一人进服。
 3. M7 真机进服、Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C86 默认维持现状；池 C90（live 漂移观测面）已有第二份证据但判据只能 INFO，暂不派。
+
+## R145 · 2026-11-29 13:4x~14:0x · 验 T-0139（掉落 4→6 收口）+ live 同步第二坑（行尾 CRLF）+ 派 T-0140（技能 4→7）
+
+- **卡板**：T-0139 `[DONE]` → **`[VERIFIED]`**（3/3，S8 零偏差）。① 六把离线尺逐字过：`check_mobs` **15 文件/0**、`check_drop_rolls --dir …/drops -v` **6 张 · 17 处 rolls**/0、`check_drop_rolls` 6/0、`check_drop_values -v` **6 张 · 6 xp · 17 min · 17 max**/0、`check_drop_values` 6/0、`check_items` **31/0**、`check_defaults` **69·69·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **6 条**（2 `??` drops + 2 ` M` mobs + `ConfigStore` + 卡板）；`ConfigStore` numstat `2 0`、两只怪各 `1 0`、`grep -c 'drops: "'` 各 1、`gem_ruby`/`gem_sapphire` 计数 1/1、禁词 0。③ 逐字：两表与卡面代码块 `diff` **零差异**（9/9 行）、两怪末 3 行与 `git diff` 逐字 `+1 行`。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（24s，jar **706549 B**，较 R144 的 705910 增 639 B 全来自两份 JSON5；`unzip -l` 确认 `defaults/drops/` **6 条**）；`Done (2.362s)` → `reload` **71→73 份**、启动行 `6 张掉落表`；停服优雅（`All dimensions are saved` + `RCON Listener stopped`，25567/25577 无 LISTEN）；**正式服未触碰**（25565/25575 全程无监听）。
+- **真发现 ①（R145-b）live 同步第二坑——行尾被写成 CRLF**：首轮用 `pathlib.write_text()` 直接把两行 `drops:` 写进 live 两只怪，Windows 默认换行把原本 **LF** 的文件写成 **CRLF** ⇒ `diff <live> <jar 源>` 退化成「24 行全不等」，肉眼判不出「只差 1 行」。改成 `write_bytes(txt.replace("\r\n","\n").encode("utf-8"))` 后 `diff` 报 `IDENTICAL`。**判据含义：`diff` 的粒度必须能落到「只差卡面那几行」；若整文件全不等，第一嫌疑是行尾，不是内容。**
+- **live 漂移第三次（预期内）**：首读 `drop list` = **6 张 · 条目 17 · 被引用 4 张**（两份新表「未被引用」）；静态与 jar 全绿 ⇒ 不是 S8 错。`ensureDefaults():148` 只补缺不覆盖：新表自动补种、旧怪文件的 `drops:` 行到不了 live。手工同步两行后复 `reload` → **被引用 6/6**（`掠风隼` / `铁角冲兽` 各 1）。
+- **真产出第二份证据（R145-c/d）**：杀前 `execute if entity @e[type=item]` = `Test failed`（0 件，计数从零起）→ `mob spawn`×3 + `kill` → **5 件** → 补 4 只 `gale_harrier` → **10 件**。`execute as @e[type=item] run data get entity @s Item.id` → `leather`×2 / `iron_nugget`×1 / `amulet`（`content_id: gem_ruby`）×1 / `arrow`×3 / `feather`×3，**10 件全部落在两表并集内、无外来物**；`leather` 抽读 count 2 落在 `[1,3]`。清场 `kill @e[type=item]` = `Killed 10 entities`，复读 `Test failed`。掉落线 **6/8 收口**（`gloom_moth` 按 C71 留空）。
+- **派 T-0140**（在制品 **1/3**）：`skills/{frost_lance,ram_charge,grave_bind}.json5` 三条 + `ConfigStore` **恰 +3 行**。**动机（数出来的缺口）**：`skills/` 4 份只用到 **5 个**原语（`always`/`console_log`/`damage`/`damage_aoe`/`health_below`），`core/script/builtin/` 共 16 个 ⇒ **11 个零内容**；`debuff`（R32）/ `knockback`（R33）/ `stun`（R34）三条控场减益原语自实装起**无任何配置引用**，实现坏了内容面也看不见。三条各带一条 `damage`（保证 `skill probe` 的 A/B 比值判据成立）+ 一个未覆盖原语；**一律不写 `mana_cost`**（FakePlayer 无法力池）。本卡不接 `items` / `skill_trees`（接线属下一张卡）。
+- **派前整份副本预验**（`build/skillsprev/`，已删）：`check_skills --dir` **7 文件/0**、`check_skill_args --skills -v` **7 份/0**、`check_numeric --dir` **4/0**。
+- 七门禁全 0：`check_all` 75/75、`check_tasks` **140 张卡 · 在制品 1 · 问题 0**、`check_ownership` 0、`check_docs` **160 份/647 引用/0 提示/0 问题**、`check_rounds` 0、`check_contracts` **122 条/0**、`check_checkall` 0。
+- 环境：构建 1 次（锁取删 24s）、测试服 **1 启 1 停**、**正式服未触碰**、夹具 `build/skillsprev/` 已删、测试实体与掉落物已清、forceload 已 remove、live 两只 mob 留 `.r144.bak` 备份。
+- 收尾：`docs/ROUND-R145-DROPSSIX.md`、PLAN §13 R145 + §13.148、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0139 VERIFIED + T-0140 OPEN + 池 C89 收口/C91 新开）、`docs/CONTRACTS.md` §4.122、协作板 §3。
+
+### §13.148 R145 的五条口径（行尾 LF / diff 粒度 / 计数从零起 / 内容卡带伤害才可 probe / 裸名）
+
+| 编号 | 口径 |
+|---|---|
+| R145-a | **live 同步必须写 LF**：`pathlib.write_text()` 在 Windows 下按平台换行写成 CRLF，与 jar 源（LF）全文件不等，`diff` 失去「只差几行」的判别力。固定写法 `write_bytes(txt.replace("\r\n","\n").encode("utf-8"))`，同步后 `diff` 必须 `IDENTICAL`。 |
+| R145-b | **`diff` 的粒度是判据的一部分**：内容卡验收里「逐字」一栏要的是「只差卡面那几行」；若整文件全不等，先查行尾 / BOM，别先怀疑内容。这是 R144-a 之后 live 同步的第二个坑，两次都不是 S8 的问题。 |
+| R145-c | **真产出计数必须从零起**：杀前 `execute if entity @e[type=item]` 必须是 `Test failed`。有遗留物时增量不可归因，先 `kill @e[type=item]` 再 `mob spawn`。 |
+| R145-d | **内容卡要过 `skill probe` 就必须带 `damage`**：probe 的判据是 A/B 掉血比值（物理 1.25 / 法术 1.00）+「跑了 N 条 effect」。纯增益（`heal` / `buff`）无掉血 ⇒ 比值判据失效，只能靠 `跑了 N 条 effect` 与日志；这类卡要单独设计验法，或留到有玩家时验。 |
+| R145-e | **裸名纪律第六十三次**：`drops/iron_horn_charger.json5`、`skills/frost_lance.json5`、`check_drop_rolls.py`、`Done (2.362s)`；jar 用 `build/libs/redtale_project-0.1.0.jar`，日志用 `console_r145.log` 不写盘符绝对路径。内容卡一律不写行数（R144-e 之后第二次）。 |
+
+下一步（R146）：
+
+1. **验 T-0140**（技能 4→7）：静态三条 → 构建 → `reload` **73→76 份** / `skill list` **4→7** → 三条 `skill probe`（各「跑了 **3** 条 effect」；`ram_charge` / `grave_bind` 比值 **1.25**、`frost_lance` **1.00**）→ 停服。**三份都是新文件，`ensureDefaults` 自动补种，无 live 同步步骤**。
+2. **D-02 欠账**：装备属性 / 附魔行为面仍需玩家（R143-a）；`rt-test` 客户端进服卡在 GUI 不可自动化。
+3. M7 真机进服、Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C90（live 漂移观测面）判据只能 INFO 仍不派；池 C91 下一批（`heal` / `buff` / `projectile` + 把技能接到 `items` / `skill_trees`）。
