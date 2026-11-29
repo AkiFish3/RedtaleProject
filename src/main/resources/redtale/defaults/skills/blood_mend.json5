@@ -1,0 +1,15 @@
+// 技能示范 8（M5 · R146 / T-0141）：物理单体 + 回补（`heal` 的受害者分支）。
+// `heal` 的 target 写 "target" = 回给本次受害者；damage 与 heal 同值 ⇒ 木桩净掉血 0，
+// probe 因此不打比值那一行（设计如此，不是坏了）；判据是日志里 heal 的 before 值 = 1000 - 9。
+{
+  id: "redtale_project:blood_mend",
+  name: "血债",
+  icon: "minecraft:redstone",
+  cooldown_ticks: 100, // 5 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] blood_mend by %player%" } },
+    { type: "damage", args: { amount: 9.0, damage_type: "redtale_project:skill_physical" } },
+    { type: "heal", args: { target: "target", flat: 9.0 } },
+  ],
+}

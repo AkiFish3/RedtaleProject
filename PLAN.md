@@ -3356,3 +3356,27 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R146-c | **A/B 两组是免费的二态分支探针**：probe 对同一目标连打两次，凡是「第二次进入不同分支」的实现（如 `StunEffect` 的续定 `old != null`）都会被 B 组点亮。所以内容卡带 `damage` 不只是为了比值，也为了让二态分支有内容可走。 |
 | R146-d | **`heal` 与 `damage` 同值会让 probe 净掉血 0**：`SkillCommand.probe` 只在 `dealtA > 0.0D` 时才打比值行，净 0 ⇒ 比值行静默消失。这是设计不是坏；内容卡必须写明「无比值行是预期」，否则下一轮验收会误判成回归。 |
 | R146-e | **裸名纪律第六十四次**：`skills/blood_mend.json5`、`check_arg_keys.py`、`Done (2.424s)`、`console_r146.log`；jar 用 `build/libs/redtale_project-0.1.0.jar`。内容卡一律不写行数（R144-e 起第三次）。 |
+
+## R147 · 2026-11-30 02:0x~02:2x · 验 T-0141（技能 7→10，`heal` / `buff` / `projectile` 首次真机点亮）+ 派 T-0142（技能 10→12，`dash` / `pull`）
+
+- **卡板**：T-0141 `[DONE]` → **`[VERIFIED]`**（3/3 + 真机，S8 零偏差）。① 静态逐字过：`check_skills` **10 文件/0**、`check_skill_args -v` **10 份 · 2 值域键**/0、`check_arg_keys -v` **12 份配置 · 31 处 · 16 原语**/0、`check_numeric` 4/0、`check_ability_refs` 1 份/0、`check_defaults` **75·75·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **5 条**（3 `??` skills + `ConfigStore` + 卡板）、`ConfigStore` numstat `3 0`、三份各 `type: "` = 3、`mana_cost` = 0、禁词 0。③ 逐字：三份与卡面代码块**剥 2 空格后** `diff` 零差异（15/14/14）。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（锁取删，jar **710267 B**，R146 为 708340；`unzip -l` 确认 `defaults/skills/` **10 条**）；`Done (2.389s)` → `reload` **76→79 份**；`skill list` **10 条 · 26 条 effect · 原语 11 种**（R146 为 7 / 17 / 8）；停服优雅，25565/25567/25575/25577 **全部无 LISTEN**；**正式服未触碰**（25565 全程无监听）。
+- **三条 probe 逐字命中卡面预期**：`blood_mend` 3 effect / 掉血 **0** / 比值 **0**（damage 9 与 heal 9 同值 ⇒ 按 R146-d 不打比值行，卡面派单时已预告，未误判）；`ember_ward` 3 / **6** / **7.5** → **1.25**；`shard_volley` 3 / **7** / **8.75** → **1.25**。
+- **日志级行为证据（三条原语的唯一可观测面）**：`heal · Cow 991.00 → 1000.00（+9.00，等级 1，目标 target）`（before **991.00** = 卡面 `1000 - 9`，`heal` 的受害者分支首次被内容点亮）、`buff · [Minecraft] + minecraft:absorption 200t×1`（A/B 各 1 条）、`projectile · [Minecraft] → minecraft:arrow · 速度 2.50`（A/B 各 1 条）；`grep -cE "RedtaleProject.*(WARN|ERROR)"` = **0**。验后 `kill @e[type=minecraft:arrow]` → `Killed 2 entities`，复核 `Test failed`（0 残留）。
+- **真发现 ①（R147-a）「本模组 ERROR」必须按前缀计数**：日志 4 条 ERROR **全是第三方 `RecipeManager`**（`simplyswords` ×2 / `brewinandchewin` / `minecraft:red_dye`）；裸 `grep -c "ERROR"` 得 4 会被误读成本模组回归。固定判据 `grep -cE "RedtaleProject.*(WARN|ERROR)"` → 0。
+- **真发现 ②（R147-b）`check_arg_keys` 的「份数」= `skills/` + `scripts/`**：基线 `12 份配置` 中 12 = 10 份技能 + 2 份脚本。派 T-0142 卡面首版按「+2 份技能 ⇒ 12 份 / 33 处」写错，跑**派前副本**（`build/skills11/`）测出真值 **14 份 / 37 处**（每份技能 3 个带 `args` 的原语）。→ 内容卡引用该读数必须先跑副本。
+- **真发现 ③（R147-c）R146-d 首次实盘复现**：`blood_mend` A 组 `dealtA = 0` ⇒ 比值行静默消失、输出只剩 `B 组 … 比值 0`。**这是设计不是坏**，卡面预告命中，验收链不因「比值行缺失」打回。
+- **派 T-0142**（在制品 **1/3**）：`skills/{blink_step,void_grasp}.json5` 两条 + `ConfigStore` **恰 +2 行**。**缺口是数出来的**：10 份技能用到 11 种原语，16 个原语里 **5 个零内容**；其中 `dash`（`DashEffect:107`）与 `pull`（`KnockbackEffect:171` 的 `shove`）**有 INFO 日志面**，符合 R146-b 的选型口径。剩 `message` / `grant_exp` / `chance` 转 **池 C93**（三条都缺运行期可观测面，需 S7 先补观测面，不派 S8）。`pull` 显式写 `radius: 0`（缺省 6 会让探针「推动 n/m」计数受残留实体干扰），缺省分支**故意不点亮**、理由写进文件注释。
+- **派前副本预验**（`build/skills11/`，已删）：`check_skills --dir` **12 文件/0**、`check_skill_args --skills -v` **12 份/2 值域键/0**、`check_arg_keys --skills -v` **14 份/37 处/16 原语/0**、`check_numeric` 4/0、`check_ability_refs` 0。文件数 4（2 新 + `ConfigStore` +2 行）。
+- 七门禁全 0：`check_all` 75/75、`check_tasks` **142 张卡 · 在制品 1 · 问题 0**、`check_ownership` 0、`check_docs` **163 份/650 引用/0 提示/0 问题**、`check_rounds` 0、`check_contracts` **124 条**/0、`check_checkall` 0。
+- 环境：构建 1 次（锁取删）、测试服 **1 启 1 停**、**正式服未触碰**（25565/25575 全程无监听，等 Aki 手动 `E:/server/run.bat`）、夹具 `build/skills11/` 与 `build/t141v/` 已删、探针 2 支箭已清、`src/` 本轮只读。
+- 收尾：`docs/ROUND-R147-SKILLBUFF.md`、PLAN §13 R147 + §13.150、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0141 VERIFIED + T-0142 OPEN + 池 C92 拆分/C93 新开）、`docs/CONTRACTS.md` §4.124、协作板 §3。
+
+### §13.150 R147 的四条口径（ERROR 按前缀数 / 份数含 scripts / 比值行缺失是设计 / 缺日志面不派内容卡）
+
+| 编号 | 口径 |
+|---|---|
+| R147-a | **「本模组 ERROR」按前缀计数**：测试服日志里 `RecipeManager` 的第三方配方解析错误是常驻噪声（本轮 4 条，全是 `simplyswords` / `brewinandchewin` / 原版 `red_dye`）。判据固定 `grep -cE "RedtaleProject.*(WARN\|ERROR)"` → 0；裸 `grep -c "ERROR"` 只能当「噪声基线」参考。 |
+| R147-b | **`check_arg_keys` 的「N 份配置」= `skills/` + `scripts/`**：基线 12 = 10 技能 + 2 脚本。内容卡写这条读数前**必须跑派前副本**测真值（本轮卡面首版 12 份/33 处 → 真值 14 份/37 处）。同族提醒：派前副本预验不是形式，是唯一能抓到自己算错的地方。 |
+| R147-c | **比值行缺失 ≠ 回归**：`heal` 与 `damage` 同值时 `dealtA = 0`，`probe` 的 `dealtA > 0.0D` 守卫让比值行静默消失。验收这类技能要读 `heal` 日志行的 **before** 值（本轮 991.00 = 1000 − 9）。判 BOUNCED 前先确认「这行本来就该不该有」。 |
+| R147-d | **缺日志面的原语不派内容卡**：`message` / `grant_exp` / `chance` 三条连「执行了」都读不到（`message` 只发客户端聊天、`grant_exp` 无 exp 查询命令、`chance` 需 N 次统计）。内容卡的价值在于给实装接通配置**并能被看见**；看不见的接线等于把风险藏起来。→ 池 C93 归 S7，先补观测面再派。 |
