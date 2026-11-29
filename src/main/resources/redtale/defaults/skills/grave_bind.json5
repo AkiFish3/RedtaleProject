@@ -1,0 +1,14 @@
+// 技能示范 7（M5 · R145 / T-0140）：物理群体 + 眩晕。
+// `stun` 是停 AI（Mob#setNoAi），不是 slowness 255（R34 的取舍）；`radius 0` = 只定住目标。
+{
+  id: "redtale_project:grave_bind",
+  name: "缚地",
+  icon: "minecraft:soul_sand",
+  cooldown_ticks: 240, // 12 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] grave_bind by %player%" } },
+    { type: "damage_aoe", args: { amount: 5.0, radius: 4.0, falloff: 0.5, max_targets: 4, damage_type: "redtale_project:skill_physical" } },
+    { type: "stun", args: { duration_ticks: 60 } },
+  ],
+}

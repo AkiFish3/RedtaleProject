@@ -3325,3 +3325,34 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 1. **验 T-0140**（技能 4→7）：静态三条 → 构建 → `reload` **73→76 份** / `skill list` **4→7** → 三条 `skill probe`（各「跑了 **3** 条 effect」；`ram_charge` / `grave_bind` 比值 **1.25**、`frost_lance` **1.00**）→ 停服。**三份都是新文件，`ensureDefaults` 自动补种，无 live 同步步骤**。
 2. **D-02 欠账**：装备属性 / 附魔行为面仍需玩家（R143-a）；`rt-test` 客户端进服卡在 GUI 不可自动化。
 3. M7 真机进服、Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C90（live 漂移观测面）判据只能 INFO 仍不派；池 C91 下一批（`heal` / `buff` / `projectile` + 把技能接到 `items` / `skill_trees`）。
+
+下一步（R146）：
+
+1. **验 T-0141**（技能 7→10）：静态三条 → 构建 → `reload` **76→79 份** / `skill list` **7→10 条**（原语 **8→11 种**）→ 三条 `skill probe`（`blood_mend` 「跑了 3 条 effect」+ 净掉血 **0** 且日志 `heal · Cow 991.00 → 1000.00（+9.00…）`；`ember_ward` 比值 **1.25** + `buff · … + minecraft:absorption 200t×1`；`shard_volley` 比值 **1.25** + `projectile · … · minecraft:arrow · 速度 2.50`）→ `kill @e[type=minecraft:arrow]` 清场 → 停服。三份都是新文件，**无 live 同步步骤**。
+2. **D-02 欠账**：装备属性 / 附魔行为面仍需玩家（R143-a）；`rt-test` 客户端进服卡在 GUI 不可自动化。
+3. M7 真机进服、Q-021 ~ Q-025 等 Aki；池 C85（`bow` / `shield` / `ring`）需先定语义；池 C90（live 漂移观测面）判据只能 INFO 仍不派；池 C92 下一批优先 `dash` / `pull`（都有 INFO 日志面）。
+
+## R146 · 2026-11-29 19:5x~20:1x · 验 T-0140（技能 4→7，`debuff`/`knockback`/`stun` 首次真机点亮，含 `stun` 续定分支）+ 派 T-0141（技能 7→10）
+
+- **卡板**：T-0140 `[DONE]` → **`[VERIFIED]`**（3/3 + 真机，S8 零偏差）。① 静态逐字过：`check_skills` **7 文件/0**、`check_skill_args -v` **7 份 · 2 值域键**/0、`check_numeric` 4/0、`check_ability_refs` 1 份/0、`check_defaults` **72·72·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **5 条**（3 `??` skills + `ConfigStore` + 卡板），`ConfigStore` numstat `3 0`，三份各 `type: "` = 3、`mana_cost` = 0、禁词 0。③ 逐字：三份与卡面代码块**剥 2 空格后** `diff` 零差异（14/14/14）。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（11s，jar **708340 B**，较 R145 的 706549 增 1791 B 全来自三份 JSON5；`unzip -l` 确认 `defaults/skills/` **7 条**）；`Done (2.424s)` → `reload` **73→76 份**（`已载入 2 条脚本 + 18 件装备内容 + 7 条技能 + 8 只怪物 + …（76 份配置文件）`）；`skill list`：**7 条 · 17 条 effect · 原语 8 种**（内容面原语从 5 种涨到 8 种）；停服优雅（`All dimensions are saved` + `RCON Listener stopped`，**25565/25567/25575/25577 全部无 LISTEN**）；**正式服未触碰**。
+- **三条 probe 逐字命中卡面预期**：`frost_lance` 「跑了 **3** 条 effect」/ 掉血 **9** / B 组 9 → 比值 **1.00**（`○ 法术技能不吃 physical_damage（分轴正常，R26）`）；`ram_charge` 3 / **6** / **7.5** → **1.25**（`✓ 物理技能：技能伤害确实过 L2 乘区`）；`grave_bind` 3 / **5** / **6.25** → **1.25**。
+- **真发现 ①（R146-a）`skill probe` 的 id 必须带引号**：`SkillCommand` 的 `id` 是 Brigadier `StringArgumentType.string()`（`readUnquotedString` 不接受 `:`）⇒ `redtale skill probe redtale_project:frost_lance` 报 `Expected whitespace to end one argument`；裸名 `frost_lance` 报「没有技能 frost_lance」。**正确写法 `redtale skill probe "redtale_project:frost_lance"`**。前一种误报像「技能没载入」，后一种像「id 写错」，都可能被当成内容事故。
+- **真发现 ②（R146-b）probe 的木桩状态不可观测，判据只能落日志**：`SkillCommand.probe` 造牛时立刻 `setNoAi(true)`、结束在 `finally` 里 `cow.discard()` ⇒ 「AI 是否被停（stun）/ 是否被推动（knockback）/ 身上是否挂了效果（debuff）」这三类**实体状态一律读不到**。改走日志后证据链完整：`debuff · Cow + minecraft:slowness 100t×1`（×2，A/B 两组）、`knockback · 源 (-56.5, 71.0, 88.5) · 圈心 (-55.5, 71.0, 88.5) · 半径 0.0 · 强度 0.60 · 推动 1/1 · Cow(1.0格 Δ0.40)`（×2）、`stun · Cow 60t` 与 `stun · Cow 60t（续定，原截止已覆盖）`。**日志面是这三条原语的唯一运行期证据**。
+- **真发现 ③（R146-c）「A/B 两组」顺带点亮二态分支**：`StunEffect:120-131` 的续定分支（`old != null` → 沿用首次 `wasNoAi`、覆盖原截止）只有**对同一目标连打两次**才命中；probe 的 A 组 + B 组天然连打，于是 B 组打出「（续定，原截止已覆盖）」。内容卡带 `damage` 的另一个副作用：**同技能二连 = 免费的二态分支探针**。
+- **真发现 ④（R146-d）`skill list` 头部直接给原语种数**：`[redtale] 技能 7 条 · 共 17 条 effect · 原语 8 种` —— 内容面原语覆盖率有了现成读数，不必再 `grep -h "type:" | sort | uniq -c`（两种数法本轮一致：8）。
+- **派 T-0141**（在制品 **1/3**）：`skills/{blood_mend,ember_ward,shard_volley}.json5` 三条 + `ConfigStore` **恰 +3 行**。**缺口（数出来的）**：7 份技能只用到 **8 个**原语，16 个原语里 **8 个仍零内容**；`heal`（M4 执行体）/ `buff`（R26）**自实装起无任何配置引用**，增益侧整个是空的。三条各带一条 `damage`（比值判据）+ 一个未覆盖原语；**一律不写 `mana_cost`**（R145-d 同口径）。本卡这三条原语**都有 INFO 日志行**（`HealEffect:78` / `BuffEffect:82` / `ProjectileEffect:107`），所以真机判据是「probe 计数 + 日志参数逐字」两条并行，不依赖实体状态（R146-b 的直接产物）。
+- **派前整份副本预验**（`build/skills9/`，已删）：`check_skills --dir` **10 文件/0**、`check_skill_args --skills -v` **10 份/2 值域键/0**、`check_arg_keys --skills -v` **12 份配置 · 31 处 args · 16 原语/0**（基线 9 份 / 22 处）、`check_numeric` 4/0。
+- 七门禁全 0：`check_all` 75/75、`check_tasks` **141 张卡 · 在制品 1 · 问题 0**、`check_ownership` 0、`check_docs` **162 份/649 引用/0 提示/0 问题**、`check_rounds` 0、`check_contracts` 123 条/0、`check_checkall` 0。
+- 环境：构建 1 次（锁取删 11s）、测试服 **1 启 1 停**、**正式服未触碰**（25565/25575 全程无监听）、夹具 `build/skills9/` 已删、无残留 java 服务进程（仅 Gradle daemon 25460）。
+- 收尾：`docs/ROUND-R146-SKILLPRIM.md`、PLAN §13 R146 + §13.149、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0140 VERIFIED + T-0141 OPEN + 池 C91 收口/C92 新开）、`docs/CONTRACTS.md` §4.123、协作板 §3。
+
+### §13.149 R146 的五条口径（probe id 要引号 / 木桩状态不可观测 / A-B 两组即二态探针 / skill list 给原语种数 / 裸名）
+
+| 编号 | 口径 |
+|---|---|
+| R146-a | **`skill probe` 的 id 必须加引号**：`id` 是 Brigadier `string()`，`readUnquotedString` 不收 `:`。正确写法 `redtale skill probe "redtale_project:frost_lance"`；不加引号报 `Expected whitespace to end one argument`，写裸名报「没有技能」。两种误报都长得像内容事故 —— 先确认命令语法，再怀疑配置。 |
+| R146-b | **`skill probe` 的木桩状态一律不可观测**：造出来即 `setNoAi(true)`、结束 `finally { cow.discard(); }`。要证「目标真被减速 / 真被推动 / 真被停 AI」，只能读**原语自己的 INFO 日志行**（`debuff` / `buff` / `heal` / `knockback`·`pull` 的 `shove` / `stun` / `projectile` / `dash` 都有）。内容卡选原语时**优先有日志面的**，没日志面的（`message` / `grant_exp` / `chance`）判据天然弱。 |
+| R146-c | **A/B 两组是免费的二态分支探针**：probe 对同一目标连打两次，凡是「第二次进入不同分支」的实现（如 `StunEffect` 的续定 `old != null`）都会被 B 组点亮。所以内容卡带 `damage` 不只是为了比值，也为了让二态分支有内容可走。 |
+| R146-d | **`heal` 与 `damage` 同值会让 probe 净掉血 0**：`SkillCommand.probe` 只在 `dealtA > 0.0D` 时才打比值行，净 0 ⇒ 比值行静默消失。这是设计不是坏；内容卡必须写明「无比值行是预期」，否则下一轮验收会误判成回归。 |
+| R146-e | **裸名纪律第六十四次**：`skills/blood_mend.json5`、`check_arg_keys.py`、`Done (2.424s)`、`console_r146.log`；jar 用 `build/libs/redtale_project-0.1.0.jar`。内容卡一律不写行数（R144-e 起第三次）。 |

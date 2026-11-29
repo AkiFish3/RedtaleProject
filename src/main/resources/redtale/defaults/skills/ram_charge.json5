@@ -1,0 +1,14 @@
+// 技能示范 6（M5 · R145 / T-0140）：物理单体 + 击退。
+// `knockback` 走原版击退（吃 KNOCKBACK_RESISTANCE），`radius 0` = 只推受害者（R33）。
+{
+  id: "redtale_project:ram_charge",
+  name: "冲撞",
+  icon: "minecraft:iron_horse_armor",
+  cooldown_ticks: 120, // 6 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] ram_charge by %player%" } },
+    { type: "damage", args: { amount: 6.0, damage_type: "redtale_project:skill_physical" } },
+    { type: "knockback", args: { strength: 0.6 } },
+  ],
+}
