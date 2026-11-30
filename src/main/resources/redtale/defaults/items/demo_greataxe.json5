@@ -5,7 +5,7 @@
   name: "示范战斧",
   durability: 1500,
   rarity: "epic",
-  rev: 1,
+  rev: 2,
 
   sockets: {
     count: 2,
@@ -13,6 +13,9 @@
   },
 
   weapon_attributes: "bettercombat:axe",
+
+  // 技能（M5 · R148 / T-0143）：右键释放，只认第一条（ContentItem:73）。
+  abilities: ["redtale_project:ram_charge"],
 
   stats: {
     attack_damage: 9.0,

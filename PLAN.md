@@ -3403,3 +3403,26 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R148-a | **「技能全做」要连获技路径一起数**：`skills/` 份数增长只证明配置写得出来，不证明玩家拿得到。固定三查：`grep -H "abilities" defaults/items/*.json5`、`grep -H "unlock_skill" defaults/skill_trees/*.json5`、`grep -H "skill:" defaults/mobs/*.json5`（最后一条**只算怪物路径**，不计玩家可达）。判「M5 出口证明样本够不够」看前两条的并集条数。 |
 | R148-b | **`SkillEngine.cast` 无准入门**（`grep -c unlock` = 0）：物品 `abilities` 与技能树 `unlock_skill` 互不依赖，挂上即可放。要加门槛属玩法决策（D 级），**不得**当 bug 顺手修；卡面写「先点树才能放」就是写错。 |
 | R148-c | **`abilities` 只取第一条**（`ContentItem.useAbility` → `get(0)`），且右键优先级 `use` → `repair` → `abilities`。内容卡一件武器只能挂一条技能；写第二条既不生效也不告警，卡面不许写「挂两条以后再用」。 |
+
+## R149 · 2026-11-30 14:4x~15:0x · 验 T-0143（物品技能绑定 1→4，`abilities` 装载层首证）+ 派 T-0144（4→6：`demo_spear` / `demo_warhammer`）
+
+- **卡板**：T-0143 `[DONE]` → **`[VERIFIED]`**（3/3 + 真机，S8 零偏差）。① 静态逐字过：`check_items` **31 文件/0**、`check_ability_refs -v` **15 份物品 · 12 条技能 id · 4 条 abilities 引用**/0、`check_numeric` 4/0、`check_name_coercions` 1 份/0、`check_defaults` **77·77·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **4 条**（3 ` M` items + 卡板）、三份 numstat 各 `4	1`、`rev: 2,`/`abilities:` 各 1、禁词 0、全 LF。③ 逐字：`git diff` 三份只含 `rev` 行 + 插入 3 行，注释含全角标点逐字一致。
+- **live 同步（R144-a 第三次生效）**：三份是**改已有文件**，`diff live vs 源` 恰差卡面那两处（无其它漂移）→ `.r149.bak` 备份 → 按 LF 写入 → 复 `diff` 三份 **IDENTICAL**。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（锁取删 20s，jar **711912 B**，R148 为 711570；`unzip -p … demo_dagger.json5` 见 `rev: 2,` 与 `abilities:`）；`Done` 后 25567/25577 LISTEN（PID 47320）→ `reload` **仍 81 份**（本卡零新文件，**份数不变是正确判据**）→ `redtale items` 四把武器全带 `技能 1`（三把新挂 `rev 2`、`demo_longsword` rev 3 零回归）→ `tooltip` 三份各打 `技能 1：redtale_project:{blink_step,shard_volley,ram_charge}` 且攻速/伤害行零变化 → `validate` **18 件 / 2 池 / 12 定义 / 2 套装 / 技能 12 条 / 0 问题**。RedtaleProject WARN/ERROR **0**（4 条 ERROR 全是第三方 `RecipeManager`：simplyswords×2 / brewinandchewin / minecraft:red_dye）。`stop` 后四端口**无 LISTEN**；**正式服未触碰**（25565 全程无监听）。
+- **真发现（R149-a）`/redtale item` 不是列表入口**：卡面与 R148 惯用的「`item list`」在命令树里**不存在**（`redtale item` 只有 `scan`/`upgrade`/`sweep`），列表是 **`/redtale items`**（`RedtaleCommand.items`）。误用报 `Incorrect argument for command`，形似内容事故。→ 口径：**命令名一律现查 `RedtaleCommand.register`**，别沿用上一轮的手写记忆（与 R145 的「id 要引号」同类）。
+- **真发现（R149-b）无玩家时 `abilities` 只能证到「装载层」三层**：`redtale items` 的 `技能 N` 列（解析 → `ItemContent.abilities()` 非空）、`tooltip` 的 `技能 1：…` 行、`rev 2`。**真右键走不通** —— `ContentItem.use` 首行 `if (!(player instanceof ServerPlayer))` 与 `skill probe` 走 FakePlayer 直调 `cast` 的事实叠加，M5 出口「右键释放」的第 4 层仍挂 **D-02**。可选解已记 **池 C95**（`/redtale ability probe`）。
+- **派 T-0144**（在制品 **1/3**）：`items/{demo_spear,demo_warhammer}.json5` 各两处改动（`rev` 1→2 + `weapon_attributes` 后插 3 行），`ConfigStore` **零改动**（无新文件）。配对：spear→`frost_lance`（`damage 9 skill_magical` + `slowness 100t`）、warhammer→`grave_bind`（`damage_aoe r4` + `stun 60t`）；两份现查**均无 `use`/`repair` 段** ⇒ 右键必落技能分支（R148-c 顺序）。**明确不碰 `demo_robe`**（白板化边界验收件）与 4 件已 VERIFIED 武器。剩 5 条（`arc_bolt`/`blood_mend`/`ember_burst`/`ember_ward`/`void_grasp`）留池 C94。
+- **派前副本预验**（`build/abil2_s7/`，已删）：`check_items --dir` **31/0**、`check_ability_refs --dir -v` **15 份 · 12 id · 6 条 abilities 引用**/0、`check_numeric --dir` 4/0。
+- 新开池：**C95**（右键分支无真验面 → 可选 `/redtale ability probe`，S7 独占）、**C96**（护甲能否当法器，等 Aki，属玩法决策）。C94 收窄为 5 条。
+- 门禁全 0：`check_all` 75/75、`check_tasks` **144 张卡 · 在制品 1 · 问题 0**、`check_ownership` 0、`check_rounds` 0、`check_checkall` 0。
+- 环境：构建 1 次（锁取删 20s）、测试服 **1 启 1 停**、**正式服未触碰**（25565/25575 无监听）、旧 jar `.r149.bak`（实为替换即移 `/e/tmp`，live 侧 items 留 `.r149.bak`）、夹具已删、无锁残留。
+- 收尾：`docs/ROUND-R149-ABILITY.md`、PLAN §13 R149 + §13.152、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0143 VERIFIED + T-0144 OPEN + 池 C94 收窄/C95/C96）、`docs/CONTRACTS.md` §4.126、协作板 §3。
+
+### §13.152 R149 的四条口径（命令名现查注册表 / 装载三层 / 份数不变是判据 / 改已有文件必同步 live）
+
+| 编号 | 口径 |
+|---|---|
+| R149-a | **`/redtale` 子命令名一律现查 `RedtaleCommand.register`**：本轮 `item list` 直接报 `Incorrect argument`，真名是 **`items`**（`item` 只有 `scan`/`upgrade`/`sweep`）。误报文案与内容事故长得一样，先查命令树再怀疑内容。 |
+| R149-b | **无玩家时 `abilities` 只能证「装载层」**：`redtale items` 的 `技能 N` / `tooltip` 的 `技能 1：…` / `rev` 三处。真右键需 `ServerPlayer`，`skill probe` 又绕开 `use()` ⇒ 第 4 层（真释放 + 冷却门）只能等玩家或 `C95` 的 probe；卡面不许把三层写成「右键已验证」。 |
+| R149-c | **只改内容字段的卡，`reload` 份数必须不变**（81→81）。份数涨了说明多出了文件、或 live 被误补种；把「份数没变」当作**通过项**写进验收，而不是漏测。abilities 的读数要看 `check_ability_refs -v` 第三段与 `redtale items` 的 `技能 N`。 |
+| R149-d | **live 同步的前置是「diff 只差卡面那几行」**：本轮先 `diff live vs 源` 确认零额外漂移，再 `.r149.bak` 备份、按 LF 写整文件、复 diff `IDENTICAL`。跳过 diff 直写的风险是抹掉 live 侧合法手工改动（R144-b 的教训）。 |

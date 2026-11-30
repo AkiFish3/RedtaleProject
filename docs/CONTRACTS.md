@@ -1886,3 +1886,11 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **`abilities` 只取第一条 + 右键优先级（R148-c）**：`ContentItem.java:63-74` 顺序 = `use`（消耗品）→ `repair`（修理）→ `abilities`；`useAbility` 取 `abilities().get(0)`。一件武器一条技能是当前引擎粒度。
 - **T-0143 接口冻结（新）**：`defaults/items/{demo_dagger,demo_battlestaff,demo_greataxe}.json5` 各**两处**改动 —— `rev: 1,` → `rev: 2,`（D33：`abilities` 是定义型字段）+ `weapon_attributes` 行后插入 3 行（空行 / 注释 `// 技能（M5 · R148 / T-0143）：右键释放，只认第一条（ContentItem:73）。` / `abilities: ["redtale_project:<skill>"]`）。配对 dagger→`blink_step`、battlestaff→`shard_volley`、greataxe→`ram_charge`。**`ConfigStore` 零改动**（无新文件，份数仍 77/81）。三份都是**改已有文件** ⇒ live 同步归 S7，且必须 LF（R145-a）。
 - **`rev` 升级的语义边界**：`rev` 只对**定义型字段**（`sockets` / `set_id` / `abilities`）生效，`stats` 等数值字段改动不动 `rev`（见 `docs/ITEM-UPDATE.md`）。R148 起把此条登记为卡面必写项：凡改 `items/*.json5` 的定义型字段，卡面必须写 `rev` 前后值。
+
+### 4.126 物品技能绑定 4→6 接口冻结（T-0144，R149 派）+ T-0143 收口 + 命令名与「装载三层」两条口径
+
+- **T-0143 → VERIFIED（已合流）**：`defaults/items/{demo_dagger,demo_battlestaff,demo_greataxe}.json5` 各两处改动入库，`abilities` 引用 **1→4**。真机：`reload` **81 份**（零新文件，份数不变是正确判据）、`redtale items` 四把武器全带 `技能 1`、`tooltip` 三份各打 `技能 1：redtale_project:{blink_step,shard_volley,ram_charge}`、三把 `rev 2`（`demo_longsword` rev 3 零回归）、`validate` 18 件/0 问题。
+- **`/redtale` 子命令名以 `RedtaleCommand.register` 为准（R149-a）**：装备内容列表是 **`/redtale items`**；`/redtale item` 只有 `scan` / `upgrade` / `sweep`，**没有** `item list`。误用会得到 `Incorrect argument for command`，形似内容事故。卡面与验收脚本一律照注册表写，不沿用上一轮记忆。
+- **`abilities` 的「装载层」三层 = 无玩家时的全部可验面（R149-b）**：① `redtale items` 的 `技能 N` 列（解析成功且非空）；② `tooltip` 的 `技能 1：<id>` 行；③ `rev` 生效。**第 4 层（真右键 + 冷却门）必须 `ServerPlayer`**，`ContentItem.use` 首行就挡非 `ServerPlayer`、`skill probe` 又绕开 `use()` ⇒ 仍挂欠账 **D-02** / 可选解池 **C95**。卡面不得把三层写成「右键已验证」。
+- **T-0144 接口冻结（新）**：`defaults/items/{demo_spear,demo_warhammer}.json5` 各**两处**改动 —— `rev: 1,` → `rev: 2,` + `weapon_attributes` 行后插入 3 行（空行 / 注释 `// 技能（M5 · R149 / T-0144）：右键释放，只认第一条（ContentItem:73）。` / `abilities: [...]`）。配对 spear→`frost_lance`、warhammer→`grave_bind`。`ConfigStore` **零改动**、`check_defaults` 仍 77。两份现查均**无 `use` / `repair` 段** ⇒ 右键必落技能分支（R148-c 顺序）。**`demo_robe` 与四件已 VERIFIED 武器不得触碰**（前者是白板化边界验收件）。
+- **护甲/法器未定（C96）**：`ContentItem` 顺序使防具挂 `abilities` 技术上可行，但「防具能否当施法入口」是玩法决策（D 级），本库不放行；需要时由 Aki 拍板后另开卡。

@@ -5,7 +5,7 @@
   name: "示范长棍",
   durability: 900,
   rarity: "uncommon",
-  rev: 1,
+  rev: 2,
 
   sockets: {
     count: 1,
@@ -13,6 +13,9 @@
   },
 
   weapon_attributes: "bettercombat:staff",
+
+  // 技能（M5 · R148 / T-0143）：右键释放，只认第一条（ContentItem:73）。
+  abilities: ["redtale_project:shard_volley"],
 
   stats: {
     attack_damage: 6.0,
