@@ -3451,3 +3451,27 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R150-b | **M5 出口的右键口径固定为 `/redtale skill use "<内容id>"` 四组读数**：A `CONSUME` + 掉血 + 剩余冷却 = 定义值 / B `FAIL` 掉血 0 / C 无 `abilities` 的 `gem_ruby` `PASS` 冷却 0 / D `cooldown_reduction +0.5` 减半。`skill probe` 仍只算「引擎面」，两者不可互相替代。 |
 | R150-c | **新增刷怪规则的 `match` 不得与已有规则重叠**：`overworld_night_elite` 占了 `zombie`/`husk`，同 night/outside/light 条件下再写一条 `zombie` 规则，两条 `priority` 抢同一只原版怪 —— 现象是「某只怪一半概率不换」，且 `spawn list` 全绿。派卡前先 `grep -h "match:" spawn_rules/*.json5` 求并集。 |
 | R150-d | **卡面里的行数 / 解析命令必须先在本机跑一遍**：本轮卡面首版把两份新文件写成 16/15 行（真值 18/16）、验收写了 `import json5`（本机**没装**）—— 两处都会被 S8 当成「卡面与实现不符」而停下。口径：卡面每个数字要么是 `wc -l` 输出、要么是脚本末行原文。 |
+
+## R151 · 2026-12-01 03:0x~03:2x · 验 T-0145（刷怪 1→3，`spawn list` 三条全可达）+ 修刷怪条件尺硬编码「共 1 份」（第 62 例）+ 派 T-0146（刷怪 3→5）
+
+- **卡板**：T-0145 `[DONE]` → **`[VERIFIED]`**（3/3 + 真机，S8 零偏差）。① 离线：`check_defaults` **79·79·0**、`check_spawn` 1 文件/0、`check_mobs` **17/0**、`check_all` **75/75 红 0**；② 形态：`git status` 恰 **4 条**（2 `??` + ConfigStore + 卡板）、ConfigStore numstat **`4	0`**、新文件 `wc -l` **18/16**、`id` grep 各 1、禁词 0；③ 逐字：两份新文件与卡面代码块逐字一致（含全角 `（` `）` `·`）、`grep -c $'\r'` 各 **0**、`clean_json5` 解析出 `frost_archer` / `ash_caster`。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（锁取删 20s，jar **713399 B**，R150 为 712133），`unzip -l` 里 **3 份** `defaults/spawn_rules/`；`Done (2.374s)` 后 `reload` **83 份**（81→83，两份新文件由 `ensureDefaults` 启动期补种，无需手工同步）、`spawn list` **3 条 · 引用怪物 3 只**（`night_elite` 0.25/100、`stray_archer` 0.35/90、`witch_caster` 0.50/90，`per_chunk_cap` 全 1）、`spawn check` **引用完整 ✓**、RedtaleProject WARN/ERROR **0**。`stop` 后四端口无 LISTEN，**正式服未触碰**（25565 全程无监听）。
+- **真发现 ①（R151-a，对账网第 62 例）`check_spawn_conditions.py:140` 汇总行是字面量「共 1 份」**：`-v` 报「已检查 **3** 份规则」，同一份输出里两个数字互相打脸。卡面判据写的是「3 份规则」，若只读汇总行会当场误判 S8 没交全 —— 这是 R143-c（`check_drop_*` 同型）的第二个受害者。已改 `{len(rules)}`，复跑 `共 3 份 · 0 条问题`，`check_all` 仍 75/75。**全仓同型扫描：47 个脚本同时有「已检查 N 份」与「共 1 份 X 表」**，但绝大多数名词指**一张聚合对账表**（`词条权重口径对账表` 等），「1 份」语义可辩护 ⇒ **只修自相矛盾的那一处，不批量改 47 个文案**。
+- **真发现 ②（R151-b）`spawn replace probe` 必须带坐标**：卡面/记忆里的 `spawn replace probe minecraft:stray` 直接报 `Unknown or incomplete command`（并高亮在实体 id 尾部），形似「命令不存在」；真签名是 `<entity: ResourceLocation> <pos: BlockPos>`（`SpawnCommand.java:55-57`）。加 `0 64 0` 后立刻出五态读数。
+- **真发现 ③（R151-c）probe 是 dry-run 评估，且有三种态**：`规则 N 条 · 开关 开` + 每条规则一行 `match 不符` / `条件不满足` / `可达 · 概率 X · 区块现存 N`。**只报「可达」不足以证明 `match` 生效** —— 必须有「同一条规则对无关实体报 `match 不符`」（本轮 `cow` 三条全 `match 不符`）才算判据齐。stray 白天 @ `0 64 0` 报 `条件不满足`，`time set midnight` + 抬到 `0 100 0` 才转 `可达 · 概率 0.35`；`0 70 0` 仍失败（露天/亮度不过）⇒ **条件门是真的在算，不是橡皮章**。
+- **派 T-0146**（在制品 **1/3**）：`spawn_rules/{overworld_skeleton_summoner,overworld_goat_charger}.json5` 两份新文件 + `ConfigStore` **+4 行**。`skeleton`→`bone_summoner`（summoner，chance .3）、`goat`→`iron_horn_charger`（charger，chance .4，**`light.min` + 不卡 `time`**，第一次走 CREATURE 类别替换路径）；`priority` 均 80（低于已存 100/90，排序语义天然）。`match` 并集现查 = `zombie`/`husk`/`stray`/`witch` ⇒ 零重叠（R150-c）。派前副本预验（`build/sr151/` + 临时补丁 ConfigStore，已还原）：`check_spawn_conditions --rules` **5 份 · 7 维 · 0 问题**、`check_defaults` **81·81·0**、`check_mobs` **19/0**、`check_all` 75/75、两份 `wc -l` 18/16。
+- 口径 §13.154 R151-a~e：汇总行份数不可作判据 / 命令必须带全必填参数 / probe 三态判据 / 条件门要用 `time set` + 换坐标逼出「可达」/ 裸名第六十四次。
+- 门禁全 0（check_all 75/75、tasks **146** 卡在制品 1、contracts 将入 §4.128、docs/rounds/ownership/checkall）。
+- 环境：构建 1 次（锁取删 20s）、测试服 **1 启 1 停**（`time` 已还原 `day`、probe 为 dry-run 未生成实体，`@e[type=minecraft:stray]` 复 0）、**正式服未触碰**；live jar 留 `.r150.bak`、`time` 状态复原；夹具 `build/sr151/` 已删、临时 ConfigStore 补丁已从 `/e/tmp/ConfigStore.r151.saved` 还原为 S8 交件版。
+- 收尾：`docs/ROUND-R151-SPAWN3.md`、PLAN §13 R151 + §13.154、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0145 VERIFIED + T-0146 OPEN + 池 C97 收口 / C98 新开）、`docs/CONTRACTS.md` §4.128、协作板 §3。
+- 下轮：验 T-0146（构建 + `reload` **83→85** + `spawn list` **5 条** + 五条 probe：`skeleton` 夜间可达 / `goat` 白天可达 / `cow` 全不符；**重点看 CREATURE 类别是否也走 `MobSpawnEvent.PositionCheck`**，若不走到则「goat 规则」是死配置，需改 `match` 或记口径）；M7 真机等 Aki 桌面；Q-021~Q-026 等 Aki。
+
+### §13.154 R151 的五条口径（汇总行份数不可信 / 必填参数 / probe 三态 / 逼出可达 / 裸名）
+
+| 编号 | 口径 |
+|---|---|
+| R151-a | **汇总行的「份数」一律不可作判据，只看 `-v`**：`check_spawn_conditions.py:140` 是字面量「共 1 份」，而 `-v` 打「已检查 3 份规则」—— 同一份输出两个数字互相打脸（对账网第 62 例，R143-c 同型）。**同一脚本 `-v` 与汇总行矛盾时先信 `-v`，并当场修尺**；全仓 47 处同型文案大多是「一张聚合表」，语义可辩护，**不批量改**。卡面判据写「N 份」时，必须注明读的是 `-v` 还是汇总行。 |
+| R151-b | **卡面里的命令必须带全部必填参数**：`spawn replace probe` 的真签名是 `<entity> <pos: BlockPos>`，漏 `pos` 报 `Unknown or incomplete command` 并高亮在实体 id 尾部 —— 与「命令不存在」「内容没解析」三种误报长得一样。写卡/写验收前先看 `Commands.argument` 链（`SpawnCommand.java:55-61`），不要在卡面只写前半截。 |
+| R151-c | **`spawn replace probe` 的值是「每条规则一态」，三态齐才算判据**：`match 不符` / `条件不满足` / `可达 · 概率 X · 区块现存 N`。判「新规则真的生效」需要**两个方向的证据**：目标实体上该规则 `可达`，且无关实体（本轮 `cow`）上该规则 `match 不符`。只报「可达」可能只是 match 写成了 `*`。 |
+| R151-d | **「条件不满足」不是失败，是要逼出「可达」**：probe 的坐标/时间参与判定，`0 64 0` 白天 + `time:"night"` 必然不过；`time set midnight` + 抬到 `0 100 0`（露天）才转 `可达`。反之 y 太低会因 `outside`/`light` 假失败。**用「同一实体、两个坐标、两种时间」的四格读数证明条件门在真算**（本轮 `0 100 0` 可达 / `0 70 0` 不过），验完把 `time` 还原 `day`。 |
+| R151-e | **裸名第六十四次**：本轮仍在卡面/命令里踩到「只写一半名字」（`probe` 漏 `pos`、`spawn list` 记成 `spawn ls` 的记忆惯性）。凡是要 S8 复制粘贴的东西，一律从源码/`--help` 逐字抄，不凭上一轮记忆。 |

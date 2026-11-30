@@ -128,6 +128,10 @@ public final class ConfigStore {
             // 刷怪替换（D26 / M6 最后一块，R47）：没有这份默认文件，spawn_rules/ 恒为空，
             // SpawnRegistry 恒 0 条 —— 「L1 解析 / L2 快照 / L3 替换」三层都没内容可验
             "spawn_rules/overworld_night_elite.json5",
+            // 刷怪替换示范 2~3 条（M6 · R150 / T-0145）：stray/witch 两个原版怪各接一只模板怪 ——
+            // 不加这两行，两份新规则文件永远进不了 DEFAULT_FILES，jar 自带内容里就少两条规则
+            "spawn_rules/overworld_stray_archer.json5",
+            "spawn_rules/overworld_witch_caster.json5",
             // 刷怪替换的全局开关（M6 收口，R53）：开关是运行期状态，落盘在这里而不是规则目录 ——
             // 没有它，`replace off` 一重启就回「开」，运营以为关了其实没关
             "spawn.json5",

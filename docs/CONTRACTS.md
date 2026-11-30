@@ -1904,3 +1904,13 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   - **`match` 不得与已有规则重叠（R150-c）**：`overworld_night_elite` 已占 `zombie`/`husk`；同条件下重叠会让两条 `priority` 抢同一只原版怪，现象是「一半概率不换」而 `spawn list` 全绿。派卡前先求 `grep -h "match:" spawn_rules/*.json5` 的并集。
   - **条件不得比原版生成条件更严**：`stray` 贴原版（夜间/亮度/露天）；`witch` 原版能在地下生成，只卡 `world` + `light`，加 `time: night` 会变成只在夜里生效的死规则。
 - **刷怪覆盖现状（C97）**：8 只模板怪里 T-0145 后 3 只有自然入口（`ember_guard` / `frost_archer` / `ash_caster`），剩 5 只（`stone_footman` / `bone_summoner` / `iron_horn_charger` / `gale_harrier` / `gloom_moth`）。自然刷怪真命中仍需玩家靠近才跑 `NaturalSpawner`，该层挂 D-02，**卡面不得写成「已在世界刷出」**。
+
+### 4.128 刷怪规则 3→5 接口冻结（T-0146，R151 派）+ T-0145 收口 + `spawn replace probe` 读数口径
+
+- **T-0145 → VERIFIED（已合流）**：`defaults/spawn_rules/{overworld_stray_archer,overworld_witch_caster}.json5` 两份新文件入库，规则 **1→3**。真机：`reload` **81→83 份**（新文件由 `ensureDefaults` 启动期补种，无需手工同步 live）、`spawn list` **3 条 · 引用怪物 3 只**、`spawn check` 引用完整、`validate` 零回归、RedtaleProject WARN/ERROR 0。
+- **`spawn replace probe` 的真签名与三态读数（R151-b/c）**：`/redtale spawn replace probe <entity: ResourceLocation> <pos: BlockPos>`（`SpawnCommand.java:55-57`），**漏 `pos` 报 `Unknown or incomplete command`**，形似命令不存在。输出为「每条规则一行」：`match 不符` / `条件不满足` / `可达 · 概率 X · 区块现存 N`。**判「规则生效」必须双向**：目标实体上 `可达` + 无关实体上 `match 不符`；只报 `可达` 可能只是 `match` 写成了 `*`。probe 是 **dry-run 评估，不生成实体**。
+- **条件门要用坐标 + 时间逼（R151-d）**：同一实体在 `0 100 0 · midnight` 可达、`0 70 0` 不满足 ⇒ 证明 `outside` / `light` / `time` 三维真在算。验完把时间还原 `day`。
+- **T-0146 接口冻结（新）**：`defaults/spawn_rules/overworld_skeleton_summoner.json5`（`match: ["minecraft:skeleton"]` → `bone_summoner`，`chance 0.3`、`priority 80`、`per_chunk_cap 1`、条件 `world / light≤7 / night / outside`）与 `defaults/spawn_rules/overworld_goat_charger.json5`（`match: ["minecraft:goat"]` → `iron_horn_charger`，`chance 0.4`、`priority 80`、`per_chunk_cap 1`、条件 `world / light≥7`，**不卡 `time`**）。`ConfigStore` 在 `"spawn_rules/overworld_witch_caster.json5"` 行后 **+4 行**（2 注释 + 2 清单），`check_defaults` 79→**81**。
+  - **`priority` 分层**：`night_elite` 100 > `stray_archer`/`witch_caster` 90 > 新两条 80。`match` 零重叠时优先级不参与判定，分层只为将来放宽 `match` 时排序语义稳定。
+  - **CREATURE 类别路径未验（欠账）**：`goat` 属 CREATURE（非 MONSTER），`SpawnReplacer` 挂的是 `MobSpawnEvent.PositionCheck`（`SpawnReplacer.java:148`），该事件对任意 `Mob` 的 NATURAL 生成都会触发，但**本轮未取到真机证据** ⇒ 下轮 `probe` + 自然刷怪若不走该路径，`goat` 规则会被记为死配置并改 `match`。
+- **尺修正（对账网第 62 例，R151-a）**：`tools/check_spawn_conditions.py:140` 的汇总行是字面量「共 1 份」，与 `-v` 的「已检查 N 份」自相矛盾；已改 `{len(rules)}`。全仓 47 处同型文案多为「一张聚合表」，**不批量改**；判据一律以 `-v` 为准。

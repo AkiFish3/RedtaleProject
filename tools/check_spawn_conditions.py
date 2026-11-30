@@ -137,7 +137,7 @@ def main() -> int:
         print(f"已检查 {len(rules)} 份规则 · {len(DIMS)} 个条件维度")
     for p in problems:
         print(f"[问题] {p}")
-    print(f"共 1 份刷怪规则条件表 · {len(problems)} 条问题")
+    print(f"共 {len(rules)} 份刷怪规则条件表 · {len(problems)} 条问题")
     return 1 if problems else 0
 
 

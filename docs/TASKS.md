@@ -6553,7 +6553,7 @@ fi
 - 2026-11-30 16:35 · 完成 · `src/main/resources/redtale/defaults/items/demo_spear.json5`（rev 1→2 + weapon_attributes 后插 3 行：`frost_lance`）、`src/main/resources/redtale/defaults/items/demo_warhammer.json5`（rev 1→2 + 同注释 + `grave_bind`） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_items` 31/0、`check_ability_refs -v` 15 份/12 id/**6 条 abilities**/0、`check_numeric` 4/0、`check_name_coercions` 0、`check_defaults` 77/77/0、`check_all` 75/75 红 0 EXIT=0；② `git status` 恰 3 条（2 M items + M TASKS）、numstat 各 `4 1`、`rev: 2,`/`abilities:` 各 1、禁词 0；③ `git diff` 仅两处改动、注释逐字（全角括号/中点/冒号）、两份 CR=0 全 LF · 待 S7 live 同步 2 份 → `reload` 仍 81 份 → `/redtale items` 两件显示 `技能 1` → tooltip 两行 → 真右键 + 冷却门（D-02/C95）
 - 验收：2026-11-30 20:5x · S7 · **VERIFIED（3/3 + 真机 + 第 4 层首次真验）** · 静态三条逐字过（`check_items` `共 31 个文件 · 0 条问题`、`check_ability_refs -v` `15 份物品 · 12 条技能 id · 6 条 abilities 引用` + `0 条问题`、`check_numeric` 4/0、`check_name_coercions` 1 份/0、`check_defaults` 77·77·0、`check_all` **75/75 红 0** EXIT=0；`git status` 恰 3 条、两份 numstat 各 `4	1`、`rev: 2,`/`abilities:` 各 1、禁词 0、CR=0；`git diff` 只含 rev 行 + 插入 3 行，注释逐字含全角）。**live 同步**：`diff live vs 源` 恰差卡面两处（零额外漂移）→ `.r150.bak` → 按 LF 写入 → 复 diff 两份 `IDENTICAL`。**真机**：构建 EXIT=0（jar **712133 B**，R149 为 711912）+ 测试服 1 启 1 停（`Done (2.504s)`）；`reload` **仍 81 份**（零新文件，符合 R149-c）、`redtale items` 两件 `技能 1 · rev 2`、`tooltip` 打 `技能 1：redtale_project:frost_lance` / `…:grave_bind`、`validate` 18 件/0、RedtaleProject WARN/ERROR **0**。**第 4 层已验**（推翻 R149-b 的「只能等玩家」）：`/redtale skill use "<内容id>"`（R30 的 K7 探针，FakePlayer 走 `ItemStack#use` 全链）六把武器 6/6 —— A 组全 `CONSUME` + 木桩掉血 5~9 + 剩余冷却 = 定义值（frost_lance 80t / gale_slash 120t / blink_step 80t / shard_volley 60t / ram_charge 120t / grave_bind 240t）、B 组全 `FAIL` 掉血 0、C 组 `gem_ruby` `PASS` 冷却 0、spear 另跑 D 组 `cooldown_reduction +0.5` → 40t。`stop` 后 25565/25567/25575/25577 无 LISTEN。S8 零偏差不打回。
 
-### T-0145 · [OPEN] 刷怪替换 1→3：`stray`→`frost_archer`、`witch`→`ash_caster` 两条新规则（M6 出口「怪真在世界里出现」，D26 / D4，内容面卡，池 C97）
+### T-0145 · [VERIFIED] 刷怪替换 1→3：`stray`→`frost_archer`、`witch`→`ash_caster` 两条新规则（M6 出口「怪真在世界里出现」，D26 / D4，内容面卡，池 C97）
 
 - 派单：S7 · 2026-11-30 21:0x（R150）、在制品 **1/3**（本卡）
 - 目标：`spawn_rules/` 只有 **1 份**（`overworld_night_elite`，`zombie`/`husk` → `ember_guard`）⇒ 8 只模板怪里 **7 只永远不会在世界里自然出现**（只能靠 `mob spawn` 命令）。本卡再补 2 条规则，让 `frost_archer`（ranged 原型）与 `ash_caster`（caster 原型）首次有自然刷怪入口。规则 **1→3 条**；剩余 5 只（`stone_footman` / `bone_summoner` / `iron_horn_charger` / `gale_harrier` / `gloom_moth`）留池 **C97**。
@@ -6626,6 +6626,82 @@ fi
   1. 对账：`cd /e/RedtaleProject && python tools/check_spawn_conditions.py` → 3 份规则 · 0 条问题 EXIT=0；`python tools/check_spawn.py` → 0 条问题 EXIT=0；`python tools/check_defaults.py` → `清单 79 条 · 磁盘 79 个 · 问题 0 条`；`python tools/check_mobs.py` → 0；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
   2. 形态：`git status --porcelain` → 恰 **4 条**（2 `?? src/main/resources/redtale/defaults/spawn_rules/{overworld_stray_archer,overworld_witch_caster}.json5` + 1 条 ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + 1 条 ` M docs/TASKS.md`）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `4	0`；`wc -l` 两份新文件各 **18** / **16** 行（S7 派前副本实测，`wc -l` 数换行符）；`grep -c 'id: "redtale_project:overworld_'` 两份各 **1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/spawn_rules/ | wc -l` = **0**。
   3. 逐字：两份新文件与卡面代码块**逐字相同**（注释含全角 `（` `）` `·` `/`）；`grep -c $'\r'` 两份各 **0**（全 LF）；`cd /e/RedtaleProject/tools && python -c "import sys;sys.path.insert(0,'.');from check_progress import clean_json5;import json;print(json.loads(clean_json5(open('../src/main/resources/redtale/defaults/spawn_rules/overworld_stray_archer.json5',encoding='utf-8').read()))['mob'])"` 打 `frost_archer`、同法换 `overworld_witch_caster` 打 `ash_caster`（**本机没装 `json5` 模块，别用 `import json5`**，仓内 `clean_json5` 才是既有口径）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-01 00:41 · 完成 · `src/main/resources/redtale/defaults/spawn_rules/overworld_stray_archer.json5`（新建 18 行）、`src/main/resources/redtale/defaults/spawn_rules/overworld_witch_caster.json5`（新建 16 行）、`src/main/java/com/redtale/project/core/config/ConfigStore.java`（+4 行：2 注释 + 2 清单） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_spawn_conditions.py -v` 3 份规则/0 条问题、`check_spawn.py` 1/0、`check_defaults.py` 79/79/0、`check_mobs.py` 17/0、`check_all.py` 75/75 红 0 EXIT=0；② `git status` 恰 4 条（2 `??` + ConfigStore/TASKS 2 ` M`）、ConfigStore numstat `4 0`、新文件 wc 18/16、id grep 各 1、禁词 0；③ 两新文件与卡面逐字 MATCH 18/16、ConfigStore 插入 4 行逐字 MATCH、新文件 CR=0 全 LF / ConfigStore CRLF 保持、clean_json5 解析打 `frost_archer` / `ash_caster` · 待 S7 live 补种 2 份 → `reload` 81→83 → `spawn list` 3 条 → `spawn replace probe` 验 stray/witch 命中；自然刷怪真命中仍挂 D-02
+
+### T-0146 · [OPEN] 刷怪替换 3→5：`skeleton`→`bone_summoner`、`goat`→`iron_horn_charger` 两条新规则（M6 出口「怪真在世界里出现」第二批，D26 / D4，内容面卡，池 C97）
+
+- 派单：S7 · 2026-12-01 03:0x（R151）、在制品 **1/3**（本卡）
+- 目标：`spawn_rules/` 现为 **3 份** ⇒ 8 只模板怪里 **5 只**仍无自然刷怪入口（`stone_footman` / `bone_summoner` / `iron_horn_charger` / `gale_harrier` / `gloom_moth`，只能靠 `mob spawn`）。本卡再补 2 条，让 `bone_summoner`（summoner 原型）与 `iron_horn_charger`（charger 原型）首次有自然刷怪入口。规则 **3→5 条**；剩 3 只留池 **C98**。
+- 取证（R151 现查，零推断）：
+  - `ls src/main/resources/redtale/defaults/spawn_rules/` → **3 份**；`grep -c "spawn_rules/" src/main/java/com/redtale/project/core/config/ConfigStore.java` → **3**。
+  - `match` 并集现查 = `zombie` / `husk` / `stray` / `witch` ⇒ 本卡的 `skeleton` / `goat` **零重叠**（R150-c：重叠会让两条 `priority` 抢同一只原版怪，现象是「一半概率不换」而 `spawn list` 全绿）。
+  - 配对依据：`skeleton` 是原版最好撞的夜间刷怪样本 ⇒ `bone_summoner`（summoner，`base: "summoner"`）；`goat` 会**主动顶人**且是 **CREATURE 类别、只在亮处刷** ⇒ `iron_horn_charger`（charger，`base: "charger"`），顺带第一次走「非 MONSTER 类别」替换路径。
+  - 字段语义照 `docs/SPAWN-RULES.md` §4/§5（`action` 缺省 `replace`、`chance` 夹 `[0,1]` 不告警、`priority` 越大越先、`per_chunk_cap: 0 = 不限`、`conditions` 空 = 全通过、单维度内 OR / 维度间 AND）；**卡面自己写全 `action`**，不靠缺省。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/spawn_rules/overworld_skeleton_summoner.json5`（**新建**）
+  - `src/main/resources/redtale/defaults/spawn_rules/overworld_goat_charger.json5`（**新建**）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**只加 4 行**，见下）
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改 `spawn_rules/overworld_{night_elite,stray_archer,witch_caster}.json5`（已 VERIFIED 的内容）；不改 `mobs/` `skills/` `items/` `drops/`；不改 `ConfigStore.java` 的**任何其它行**（含注释与空行）；不做任何其它 Java 改动、不新建 Java 类；不改 `tools/**`、不改其它 `docs/**`；不新建脚本 / 语言键 / 贴图；不取构建锁、不执行 gradle、不启停任何服；**不碰 `E:/server-test/config/`**（两份新文件由 `ConfigStore` 启动期补种，归 S7）。
+- **接口（S7 定死。两份新文件的完整内容逐字如下，行尾一律 LF、无 BOM）**：
+
+  `src/main/resources/redtale/defaults/spawn_rules/overworld_skeleton_summoner.json5`：
+  ```
+  // 刷怪替换示范 4/5（M6 · R151 / T-0146）：夜里的骷髅被换成枯骨唤者（summoner 原型第一次有自然刷怪入口）。
+  // 骷髅是原版最好撞的夜间刷怪样本，条件照它写（夜间 / 亮度 <=7 / 露天），别写宽。
+  {
+    id: "redtale_project:overworld_skeleton_summoner",
+    name: "夜骨唤者替换",
+    match: ["minecraft:skeleton"],
+    action: "replace",
+    mob: "bone_summoner",
+    chance: 0.3,
+    priority: 80,
+    per_chunk_cap: 1,
+    conditions: {
+      world: ["minecraft:overworld"],
+      light: { max: 7 },
+      time: "night",
+      outside: true,
+    },
+  }
+  ```
+
+  `src/main/resources/redtale/defaults/spawn_rules/overworld_goat_charger.json5`：
+  ```
+  // 刷怪替换示范 5/5（M6 · R151 / T-0146）：山羊被换成铁角冲兽（charger 原型第一次有自然刷怪入口）。
+  // 山羊是 CREATURE 类别、只在白天亮处刷 —— 本规则故意用 light.min 且不卡 time，第一次走「非怪物类别」替换路径。
+  {
+    id: "redtale_project:overworld_goat_charger",
+    name: "山羊换铁角冲兽",
+    match: ["minecraft:goat"],
+    action: "replace",
+    mob: "iron_horn_charger",
+    chance: 0.4,
+    priority: 80,
+    per_chunk_cap: 1,
+    conditions: {
+      world: ["minecraft:overworld"],
+      light: { min: 7 },
+    },
+  }
+  ```
+
+  `src/main/java/com/redtale/project/core/config/ConfigStore.java`：在 `            "spawn_rules/overworld_witch_caster.json5",` 这行**紧后面**加 4 行（其它行一律不动）：
+  ```java
+              // 刷怪替换示范 4~5 条（M6 · R151 / T-0146）：skeleton/goat 两个原版怪各接一只模板怪 ——
+              // skeleton 走召唤原型，goat 是 CREATURE 类别（第一次验非怪物类别替换），两条都要进清单
+              "spawn_rules/overworld_skeleton_summoner.json5",
+              "spawn_rules/overworld_goat_charger.json5",
+  ```
+  （即：新加 **注释 2 行 + 清单 2 行**，`ConfigStore.java` 的 numstat 应为 `+4 -0`；除这 4 行外不得有任何改动。若收尾实测不是 `4 0`，先自查是不是多插了空行，把实测数写进进度行。）
+- **判据（只核三件）**：规则 **3→5 条**（`check_spawn_conditions.py` 读数；S7 派前副本预验实测 **5 份 · 7 维 · 0 问题**）；`check_defaults` 清单 **79→81**（+2 新文件；预验实测 `81·81·0`）；`check_all` 仍 **75/75 红 0**。
+- **不核**（各有归属）：自然刷怪真命中 → 无玩家靠近就不跑 `NaturalSpawner`，欠账 D-02；`/redtale spawn replace probe` 的规则解析与「CREATURE 类别是否也走 `MobSpawnEvent.PositionCheck`」→ S7 真机（`spawn list` 5 条 + probe 读数）；`per_chunk_cap` 计数语义（§6，`SpawnBudget` 已收口）不在本卡。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 对账：`cd /e/RedtaleProject && python tools/check_spawn_conditions.py` → `共 5 份刷怪规则条件表 · 0 条问题` EXIT=0；`python tools/check_spawn.py` → 0 条问题 EXIT=0；`python tools/check_defaults.py` → `清单 81 条 · 磁盘 81 个 · 问题 0 条`；`python tools/check_mobs.py` → 0；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
+  2. 形态：`git status --porcelain` → 恰 **4 条**（2 `?? src/main/resources/redtale/defaults/spawn_rules/{overworld_skeleton_summoner,overworld_goat_charger}.json5` + 1 条 ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + 1 条 ` M docs/TASKS.md`）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `4	0`；`wc -l` 两份新文件各 **18** / **16** 行（S7 派前实测，`wc -l` 数换行符）；`grep -c 'id: "redtale_project:overworld_'` 两份各 **1**；`grep -h "match:" src/main/resources/redtale/defaults/spawn_rules/*.json5` 五行**互不重叠**（`skeleton` / `goat` 不出现在前三条规则里）；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/spawn_rules/ | wc -l` = **0**。
+  3. 逐字：两份新文件与卡面代码块**逐字相同**（注释含全角 `（` `）` `·` / `<=`）；`grep -c $'\r'` 两份各 **0**（全 LF）；`cd /e/RedtaleProject/tools && python -c "import sys;sys.path.insert(0,'.');from check_progress import clean_json5;import json;print(json.loads(clean_json5(open('../src/main/resources/redtale/defaults/spawn_rules/overworld_skeleton_summoner.json5',encoding='utf-8').read()))['mob'])"` 打 `bone_summoner`、同法换 `overworld_goat_charger` 打 `iron_horn_charger`（**本机没装 `json5` 模块，别用 `import json5`**，仓内 `clean_json5` 才是既有口径）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
@@ -6726,7 +6802,9 @@ fi
 | C94 | 剩 5 条技能**无玩家获取路径**，且**已无合法宿主**（R148 新开；第一批 T-0143、第二批 T-0144 均 VERIFIED，R150 判为受阻） | R150 现查：15 份 items 里带 `abilities` 的只有 6 件（longsword/dagger/battlestaff/greataxe/spear/warhammer），**其余可挂技能的武器已用尽**，`demo_robe` 按白板化边界不许动、`t_test_sword`/`t_upg_sword` 是夹具不许动。剩 5 条：`arc_bolt`（带 `mana_cost 40`）/ `blood_mend` / `ember_burst`（`health_below 0.9` 条件门）/ `ember_ward` / `void_grasp`。**继续派第三批只有两条路**：① C96 拍板「护甲可当法器」→ 4 件防具可挂；② 新增武器内容（超出当前 14 基底 + 15 件的示范规模）。两条都要 Aki 拍板，**本轮不派** | C96 / Aki |
 | C95 | ~~（S7 独占）右键技能分支无真验面~~ → **判为重复，R150 收口不派**：`/redtale skill use "<内容id>"`（R30 落地的 K7 探针）本来就是「FakePlayer 持真物品走 `ItemStack#use` 全链」，含 `ContentItem#use` 的 `ServerPlayer` 门（`FakePlayer` 就是 `ServerPlayer` 子类）、冷却拦截、`cooldown_reduction`。R150 实测六把武器 6/6 全过 ⇒ **M5 出口第 4 层已验，不再欠 D-02**。教训：R148-b/R149-b 在没查命令树的情况下写下「只能等玩家」，与 R149-a 同源 | 无 |
 | C96 | （等 Aki 拍板）**护甲能否当法器**：四件防具与 `demo_robe` 现在都不是施法入口；`ContentItem` 顺序 `use`→`repair`→`abilities` 使防具挂技能在技术上可行 | 需求属玩法决策（D 级），不自行放开 | Q 待开 |
-| C97 | 8 只模板怪里 **5 只仍无自然刷怪入口**（R150 新开，第一条已派 T-0145） | R150 现查：`spawn_rules/` 1 份（`zombie`/`husk`→`ember_guard`）；T-0145 后 3 份（+`stray`→`frost_archer`、`witch`→`ash_caster`）。**剩 5 只**：`stone_footman`（melee，原版 `zombie` 已被 100 号规则占，需先定优先级语义）/ `bone_summoner`（summoner，`skeleton` 或 `drowned`）/ `iron_horn_charger`（charger，`spider` 或 `hoglin`）/ `gale_harrier`（flyer，`phantom`）/ `gloom_moth`（ambient，`bat`，按 C71 掉落留空）。第二批建议 2 只，**必须先避开已占用 `match`**，否则同条件下两条规则抢同一只原版怪、归因不了 | T-0145（已合流） |
+| C97 | ~~8 只模板怪里 **5 只仍无自然刷怪入口**（R150 新开）~~ → **T-0145（R150 派 / R151 验，3 只）/ T-0146（R151 派，→5 只）** | R151 验后 3 只有自然入口（`ember_guard` / `frost_archer` / `ash_caster`，`reload` 81→83、`spawn list` 3 条、`probe` 逐条判据齐）；本卡拆出第二批 T-0146（`skeleton`→`bone_summoner`、`goat`→`iron_horn_charger`）→ 5 只。剩 3 只转 **C98** | C98（剩 3 只） |
+| C98 | 8 只模板怪里 **3 只仍无自然刷怪入口**（R151 新开）：`stone_footman` / `gale_harrier` / `gloom_moth` | 三条各有硬约束：① `stone_footman`（melee）最自然的 `match` 是 `zombie`/`husk`，但已被 `overworld_night_elite`（priority 100）占满 —— 要写就得先定「重叠优先级语义」（谁先判、被拒后是否让给下一条），属规则语义决策；② `gale_harrier`（flyer）只能接 `phantom`，而幻翼只在玩家长期不睡时生成 ⇒ 规则永远难命中，属「配了等于没配」；③ `gloom_moth`（ambient）接 `bat`，但 C71 明确 `drops` 留空、纯装饰，替换原版蝙蝠会破坏洞穴氛围且无可验产出。**不派的理由**：三条都不是「写份 JSON5」能收口的，需要先定语义（重叠优先级 / 是否接受极低命中率 / 氛围怪要不要进世界）| Aki 或 C97 后续 |
+
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
