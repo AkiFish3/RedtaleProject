@@ -5,7 +5,7 @@
   name: "示范长枪",
   durability: 1100,
   rarity: "rare",
-  rev: 1,
+  rev: 2,
 
   sockets: {
     count: 1,
@@ -13,6 +13,9 @@
   },
 
   weapon_attributes: "bettercombat:spear",
+
+  // 技能（M5 · R149 / T-0144）：右键释放，只认第一条（ContentItem:73）。
+  abilities: ["redtale_project:frost_lance"],
 
   stats: {
     attack_damage: 7.5,

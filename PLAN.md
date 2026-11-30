@@ -3426,3 +3426,28 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R149-b | **无玩家时 `abilities` 只能证「装载层」**：`redtale items` 的 `技能 N` / `tooltip` 的 `技能 1：…` / `rev` 三处。真右键需 `ServerPlayer`，`skill probe` 又绕开 `use()` ⇒ 第 4 层（真释放 + 冷却门）只能等玩家或 `C95` 的 probe；卡面不许把三层写成「右键已验证」。 |
 | R149-c | **只改内容字段的卡，`reload` 份数必须不变**（81→81）。份数涨了说明多出了文件、或 live 被误补种；把「份数没变」当作**通过项**写进验收，而不是漏测。abilities 的读数要看 `check_ability_refs -v` 第三段与 `redtale items` 的 `技能 N`。 |
 | R149-d | **live 同步的前置是「diff 只差卡面那几行」**：本轮先 `diff live vs 源` 确认零额外漂移，再 `.r149.bak` 备份、按 LF 写整文件、复 diff `IDENTICAL`。跳过 diff 直写的风险是抹掉 live 侧合法手工改动（R144-b 的教训）。 |
+
+## R150 · 2026-11-30 20:5x~21:1x · 验 T-0144（物品技能绑定 4→6）+ **推翻 R149-b：右键第 4 层六把武器全验** + 派 T-0145（刷怪 1→3）
+
+- **卡板**：T-0144 `[DONE]` → **`[VERIFIED]`**（3/3 + 真机 + 第 4 层，S8 零偏差）。① 静态逐字过：`check_items` **31 文件/0**、`check_ability_refs -v` **15 份物品 · 12 条技能 id · 6 条 abilities 引用**/0、`check_numeric` 4/0、`check_name_coercions` 1 份/0、`check_defaults` **77·77·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **3 条**（2 ` M` items + 卡板）、两份 numstat 各 `4	1`、`rev: 2,`/`abilities:` 各 1、禁词 0、全 LF。③ 逐字：`git diff` 两份只含 `rev` 行 + 插入 3 行，注释含全角标点逐字一致。
+- **live 同步（R149-d 生效）**：两份是改已有文件，`diff live vs 源` 恰差卡面那两处（零额外漂移）→ `.r150.bak` 备份 → 按 LF 写整文件 → 复 `diff` 两份 **IDENTICAL**。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（锁取删 7s，jar **712133 B**，R149 为 711912）；`Done (2.504s)` 后 25567/25577 LISTEN → `reload` **仍 81 份**（本卡零新文件，R149-c 的「份数不变是正确判据」复现）→ `redtale items` 两件 **`技能 1 · rev 2`** → `tooltip` 打 `技能 1：redtale_project:frost_lance` / `…:grave_bind` → `validate` **18 件 / 12 技能 / 0 问题**。RedtaleProject WARN/ERROR **0**（4 条 ERROR 全是第三方 `RecipeManager`）。`stop` 后四端口无 LISTEN；**正式服未触碰**（25565 全程无监听）。
+- **本轮最重要（R150-a）：R149-b 的结论是错的，第 4 层当场验穿**。`/redtale skill use "<内容id>"` 是 R30（M5-B）就落地的 K7 探针 —— FakePlayer 持**真实内容物品**走 `ItemStack#use` 完整链路，而 NeoForge 的 `FakePlayer` **就是 `ServerPlayer` 子类**，所以 `ContentItem#use` 首行那道 `instanceof ServerPlayer` 门照样通过。六把武器 **6/6 全过**：
+  - `demo_longsword` gale_slash 掉血 6 / 冷却 120t；`demo_dagger` blink_step 5 / 80t；`demo_battlestaff` shard_volley 7 / 60t；`demo_greataxe` ram_charge 6 / 120t；`demo_spear` frost_lance 9 / 80t；`demo_warhammer` grave_bind 5 / 240t —— A 组全 `CONSUME` 且剩余冷却 **= 定义值**。
+  - B 组立刻再按全 `FAIL` 掉血 0（冷却门成立）；C 组 `gem_ruby`（无 `abilities`）全 `PASS` 冷却记录 0（证明不是「凡右键都放技能」）；D 组 `cooldown_reduction +0.5` → 80t 的定义剩 **40t**。
+  - ⇒ **M5 出口「右键释放技能」四层（解析 → 组件 → 右键分支 → 冷却门 + 减免）全部有真机证据**，`C95` 判为重复、收口不派。
+- **派 T-0145**（在制品 **1/3**）：`spawn_rules/{overworld_stray_archer,overworld_witch_caster}.json5` 两份新文件 + `ConfigStore` **+4 行**（2 注释 + 2 清单）。动机靠数：`spawn_rules/` 只有 **1 份**（`zombie`/`husk`→`ember_guard`）⇒ 8 只模板怪里 **7 只永远不会自然出现**（只能 `mob spawn`）。配对避开已占用 `match`：`stray`→`frost_archer`（ranged，chance .35，priority 90）、`witch`→`ash_caster`（caster，chance .5，priority 90）。派前副本预验 `build/spawnprev/`（已删）：`check_spawn_conditions --rules` **3 份 · 7 维 · 0 问题**、`check_spawn` 1 文件/0、`check_mobs` 15/0、两份 JSON5 经 `clean_json5` 解析出 `mob` 正确。
+- **R150-b `C94` 判为受阻**：15 份 items 里带 `abilities` 的已 6 件，**可挂技能的武器用尽**；`demo_robe` 白板化边界不许动、`t_*_sword` 是夹具不许动。剩 5 条技能继续派只有「C96 护甲可当法器」或「新增武器内容」两条路，均属 Aki 拍板 → 池里改为受阻，不再派第三批。
+- 口径 §13.153 R150-a~d：先查命令树再判「无验面」/ `skill use` 才是右键口径 / 刷怪规则 `match` 不得与已有规则重叠 / 内容卡的 `wc -l` 与解析器都得先在本机跑一遍再写进卡面。
+- 门禁全 0（check_all 75/75、tasks **145** 卡在制品 1、contracts **127**、docs **166 份**、rounds/ownership/checkall）。环境：构建 1 次（锁取删 7s）、测试服 **2 启 2 停**（首启因缺 `user_jvm_args.txt` 秒退、按 `run-test.bat` 参数重启成功）、**正式服未触碰**、live 侧 items 留 `.r150.bak`、旧 jar `.r149.bak`、夹具 `build/spawnprev/` 已删、四端口无 LISTEN。
+- 收尾：`docs/ROUND-R150-ABILITY4.md`、PLAN §13 R150 + §13.153、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0144 VERIFIED + T-0145 OPEN + 池 C94 受阻/C95 收口/C97 新开）、`docs/CONTRACTS.md` §4.127、协作板 §3。
+- 下轮：验 T-0145（构建 + `reload` **81→83** + `spawn list` **3 条** + `spawn replace probe minecraft:stray`/`minecraft:witch` 解析到 `frost_archer`/`ash_caster`；**live 侧两份是全新文件，`ConfigStore` 启动期会补种，无需手工同步**）；M7 真机等 Aki 桌面；Q-021~Q-026 等 Aki。
+
+### §13.153 R150 的四条口径（命令树先查 / 右键口径 = `skill use` / 刷怪 match 不重叠 / 卡面数字先本地跑）
+
+| 编号 | 口径 |
+|---|---|
+| R150-a | **判「无验面」之前必须先翻命令树，而且翻到的是历史轮次**：R30 就写下了 `skill use`（K7 探针），R148-b / R149-b 两轮却按「`skill probe` 绕开 `use()`」推断「第 4 层只能等玩家」。**规则**：任何「XX 只能等玩家」的结论，先 `grep -n 'literal("' core/command/*.java` 找现成探针；找不到再 `grep -rn "FakePlayer"`。 |
+| R150-b | **M5 出口的右键口径固定为 `/redtale skill use "<内容id>"` 四组读数**：A `CONSUME` + 掉血 + 剩余冷却 = 定义值 / B `FAIL` 掉血 0 / C 无 `abilities` 的 `gem_ruby` `PASS` 冷却 0 / D `cooldown_reduction +0.5` 减半。`skill probe` 仍只算「引擎面」，两者不可互相替代。 |
+| R150-c | **新增刷怪规则的 `match` 不得与已有规则重叠**：`overworld_night_elite` 占了 `zombie`/`husk`，同 night/outside/light 条件下再写一条 `zombie` 规则，两条 `priority` 抢同一只原版怪 —— 现象是「某只怪一半概率不换」，且 `spawn list` 全绿。派卡前先 `grep -h "match:" spawn_rules/*.json5` 求并集。 |
+| R150-d | **卡面里的行数 / 解析命令必须先在本机跑一遍**：本轮卡面首版把两份新文件写成 16/15 行（真值 18/16）、验收写了 `import json5`（本机**没装**）—— 两处都会被 S8 当成「卡面与实现不符」而停下。口径：卡面每个数字要么是 `wc -l` 输出、要么是脚本末行原文。 |

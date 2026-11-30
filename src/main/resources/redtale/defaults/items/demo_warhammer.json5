@@ -5,7 +5,7 @@
   name: "示范战锤",
   durability: 1600,
   rarity: "rare",
-  rev: 1,
+  rev: 2,
 
   sockets: {
     count: 2,
@@ -13,6 +13,9 @@
   },
 
   weapon_attributes: "bettercombat:hammer",
+
+  // 技能（M5 · R149 / T-0144）：右键释放，只认第一条（ContentItem:73）。
+  abilities: ["redtale_project:grave_bind"],
 
   stats: {
     attack_damage: 10.0,

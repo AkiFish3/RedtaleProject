@@ -6502,7 +6502,7 @@ fi
 - 2026-11-30 12:3x · 完成 · 改 `src/main/resources/redtale/defaults/items/{demo_dagger,demo_battlestaff,demo_greataxe}.json5`（每份 rev 1→2 + weapon_attributes 行后 +3 行：空行/注释/abilities） · 构建 N/A（卡禁 gradle/锁/jar，未取锁未构建、未启停任何服，未碰 live） · 自测 3/3 全过：①`check_items` 31/0、`check_ability_refs -v` 15 份/12 id/4 引用/0、`check_numeric` 4/0、`check_name_coercions` 0、`check_defaults` 77/77/0、`check_all` 75/75 红 0 EXIT=0；②git status 恰 4 条（3 M items + 1 M TASKS）、三份 numstat 各 `4	1`、`rev: 2,`/`abilities:` 各 1、禁词 0；③git diff 三份只含 rev 行 + 插入 3 行、注释逐字含全角括号与冒号、CRLF 0（全 LF）。
 - 验收：2026-11-30 14:4x · S7 · **VERIFIED（3/3 + 真机）** · 静态三条逐字过（`check_items` `共 31 个文件 · 0 条问题`、`check_ability_refs -v` `已检查 15 份物品 · 12 条技能 id · 4 条 abilities 引用` + `0 条问题`、`check_numeric` 4/0、`check_name_coercions` 1 份/0、`check_defaults` 77·77·0、`check_all` 75/75 红 0 EXIT=0；`git status` 恰 4 条、三份 numstat 各 `4	1`、`rev: 2,`/`abilities:` 各 1、禁词 0；`git diff` 三份只含 rev 行 + 插入 3 行，注释逐字含全角）。**live 同步**（R144-a）：三份是改已有文件，`diff live vs 源` 恰差卡面那两处 → 备份 `.r149.bak` 后按 LF 写入，复 diff 三份 `IDENTICAL`。**真机**：构建 EXIT=0（jar **711912 B**，R148 为 711570；`unzip -p` 见 `rev: 2,` + `abilities:`）+ 测试服 1 启 1 停（`Done (2.4xx s)`）。`reload` **仍 81 份**（本卡零新文件，符合预期）、`redtale items` 四把武器全带 `技能 1`（`demo_dagger`/`demo_battlestaff`/`demo_greataxe` 各 **rev 2**，`demo_longsword` rev 3 不回归）、`tooltip` 三份各打 `技能 1：redtale_project:{blink_step,shard_volley,ram_charge}`、`validate` 18 件/0 问题、RedtaleProject WARN/ERROR **0**（4 条 ERROR 全是第三方 `RecipeManager`）；`stop` 后 25565/25567/25575/25577 **无 LISTEN**。**欠账**：右键真释放需玩家（D-02），本轮只证到「装载 + tooltip + rev 生效」三层。S8 零偏差不打回。
 
-### T-0144 · [OPEN] 物品技能绑定 4→6：`demo_spear` / `demo_warhammer` 各挂一条技能（M5 出口「右键释放技能」第二批，D1 / D33，内容面卡，池 C94）
+### T-0144 · [VERIFIED] 物品技能绑定 4→6：`demo_spear` / `demo_warhammer` 各挂一条技能（M5 出口「右键释放技能」第二批，D1 / D33，内容面卡，池 C94）
 
 - 派单：S7 · 2026-11-30 14:5x（R149）、在制品 **1/3**（本卡）
 - 目标：T-0143 已把 `abilities` 从 1 抬到 **4**（`demo_dagger`/`demo_battlestaff`/`demo_greataxe` + 原有 `demo_longsword`）。本卡再补两把**已存在**武器，让 `frost_lance`（`debuff` 减速）与 `grave_bind`（`damage_aoe` + `stun`）首次有玩家侧入口。`abilities` 引用 **4 → 6**；剩余 `arc_bolt` / `blood_mend` / `ember_burst` / `ember_ward` / `void_grasp` **5 条**留池 **C94**。
@@ -6549,6 +6549,83 @@ fi
   1. 对账：`cd /e/RedtaleProject && python tools/check_items.py` → `共 31 个文件 · 0 条问题` EXIT=0；`python tools/check_ability_refs.py -v` → `已检查 15 份物品 · 12 条技能 id · 6 条 abilities 引用` + `0 条问题`；`python tools/check_numeric.py` → `共 4 个文件 · 0 条问题`；`python tools/check_name_coercions.py` → 0；`python tools/check_defaults.py` → `清单 77 条 · 磁盘 77 个 · 问题 0 条`；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
   2. 形态：`git status --porcelain` → 恰 **3 条**（2 条 ` M src/main/resources/redtale/defaults/items/{demo_spear,demo_warhammer}.json5` + 1 条 ` M docs/TASKS.md`）；两份 `git diff --numstat` 各 `4	1`（若不符先自查是不是多插了空行，把实测数写进进度行）；`grep -c "rev: 2,"` 两份各 **1**、`grep -c "abilities:"` 两份各 **1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/items/ | wc -l` = **0**。
   3. 逐字：`git diff` 两份 → 只含上述两处改动，无其它行变动；注释文字与卡面逐字相同（含全角 `（` `）` `·` `：`）；`grep -c $'\r'` 两份各 **0**（全 LF）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-11-30 16:35 · 完成 · `src/main/resources/redtale/defaults/items/demo_spear.json5`（rev 1→2 + weapon_attributes 后插 3 行：`frost_lance`）、`src/main/resources/redtale/defaults/items/demo_warhammer.json5`（rev 1→2 + 同注释 + `grave_bind`） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_items` 31/0、`check_ability_refs -v` 15 份/12 id/**6 条 abilities**/0、`check_numeric` 4/0、`check_name_coercions` 0、`check_defaults` 77/77/0、`check_all` 75/75 红 0 EXIT=0；② `git status` 恰 3 条（2 M items + M TASKS）、numstat 各 `4 1`、`rev: 2,`/`abilities:` 各 1、禁词 0；③ `git diff` 仅两处改动、注释逐字（全角括号/中点/冒号）、两份 CR=0 全 LF · 待 S7 live 同步 2 份 → `reload` 仍 81 份 → `/redtale items` 两件显示 `技能 1` → tooltip 两行 → 真右键 + 冷却门（D-02/C95）
+- 验收：2026-11-30 20:5x · S7 · **VERIFIED（3/3 + 真机 + 第 4 层首次真验）** · 静态三条逐字过（`check_items` `共 31 个文件 · 0 条问题`、`check_ability_refs -v` `15 份物品 · 12 条技能 id · 6 条 abilities 引用` + `0 条问题`、`check_numeric` 4/0、`check_name_coercions` 1 份/0、`check_defaults` 77·77·0、`check_all` **75/75 红 0** EXIT=0；`git status` 恰 3 条、两份 numstat 各 `4	1`、`rev: 2,`/`abilities:` 各 1、禁词 0、CR=0；`git diff` 只含 rev 行 + 插入 3 行，注释逐字含全角）。**live 同步**：`diff live vs 源` 恰差卡面两处（零额外漂移）→ `.r150.bak` → 按 LF 写入 → 复 diff 两份 `IDENTICAL`。**真机**：构建 EXIT=0（jar **712133 B**，R149 为 711912）+ 测试服 1 启 1 停（`Done (2.504s)`）；`reload` **仍 81 份**（零新文件，符合 R149-c）、`redtale items` 两件 `技能 1 · rev 2`、`tooltip` 打 `技能 1：redtale_project:frost_lance` / `…:grave_bind`、`validate` 18 件/0、RedtaleProject WARN/ERROR **0**。**第 4 层已验**（推翻 R149-b 的「只能等玩家」）：`/redtale skill use "<内容id>"`（R30 的 K7 探针，FakePlayer 走 `ItemStack#use` 全链）六把武器 6/6 —— A 组全 `CONSUME` + 木桩掉血 5~9 + 剩余冷却 = 定义值（frost_lance 80t / gale_slash 120t / blink_step 80t / shard_volley 60t / ram_charge 120t / grave_bind 240t）、B 组全 `FAIL` 掉血 0、C 组 `gem_ruby` `PASS` 冷却 0、spear 另跑 D 组 `cooldown_reduction +0.5` → 40t。`stop` 后 25565/25567/25575/25577 无 LISTEN。S8 零偏差不打回。
+
+### T-0145 · [OPEN] 刷怪替换 1→3：`stray`→`frost_archer`、`witch`→`ash_caster` 两条新规则（M6 出口「怪真在世界里出现」，D26 / D4，内容面卡，池 C97）
+
+- 派单：S7 · 2026-11-30 21:0x（R150）、在制品 **1/3**（本卡）
+- 目标：`spawn_rules/` 只有 **1 份**（`overworld_night_elite`，`zombie`/`husk` → `ember_guard`）⇒ 8 只模板怪里 **7 只永远不会在世界里自然出现**（只能靠 `mob spawn` 命令）。本卡再补 2 条规则，让 `frost_archer`（ranged 原型）与 `ash_caster`（caster 原型）首次有自然刷怪入口。规则 **1→3 条**；剩余 5 只（`stone_footman` / `bone_summoner` / `iron_horn_charger` / `gale_harrier` / `gloom_moth`）留池 **C97**。
+- 取证（R150 现查，零推断）：
+  - `ls src/main/resources/redtale/defaults/spawn_rules/` → **1 份**；`grep -c "spawn_rules/" src/main/java/com/redtale/project/core/config/ConfigStore.java` → **1**（清单里也只有这一条）。
+  - `ls src/main/resources/redtale/defaults/mobs/` → 8 份；`grep -h "  base:" …` → `melee/ranged/caster/summoner/charger/flyer/elite/ambient` 各 1。
+  - **配对依据（避开已有 `match`，否则同 night/outside 条件下两条规则抢同一只原版怪）**：`stray`（`minecraft:stray`）与 `witch`（`minecraft:witch`）**都不在**已有规则的 `match`（`zombie`/`husk`）里；`stray` 是寒冷群系的弓手 ⇒ `frost_archer`（ranged，`base: "ranged"`，技能 `debuff` 减速）；`witch` 是原版唯一的远程施法者 ⇒ `ash_caster`（caster，`base: "caster"`）。
+  - 字段语义全部照 `docs/SPAWN-RULES.md` §4/§5（`action` 缺省 `replace`、`chance` 夹 `[0,1]` 不告警、`priority` 越大越先、`per_chunk_cap: 0 = 不限`、`conditions` 空 = 全通过）；**卡面自己写全 `action`**，不靠缺省。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/spawn_rules/overworld_stray_archer.json5`（**新建**）
+  - `src/main/resources/redtale/defaults/spawn_rules/overworld_witch_caster.json5`（**新建**）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**只加 2 行**，见下）
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改 `spawn_rules/overworld_night_elite.json5`（已 VERIFIED 的内容）；不改 `mobs/` `skills/` `items/` `drops/`；不改 `ConfigStore.java` 的**任何其它行**（含注释与空行）；不做任何其它 Java 改动、不新建 Java 类；不改 `tools/**`、不改其它 `docs/**`；不新建脚本 / 语言键 / 贴图；不取构建锁、不执行 gradle、不启停任何服；**不碰 `E:/server-test/config/`**（两处都是新文件 + 改 Java，live 侧新文件由 `ConfigStore` 启动期补种，归 S7）。
+- **接口（S7 定死。两份新文件的完整内容逐字如下，行尾一律 LF、无 BOM）**：
+
+  `src/main/resources/redtale/defaults/spawn_rules/overworld_stray_archer.json5`：
+  ```
+  // 刷怪替换示范 2/3（M6 · R150 / T-0145）：寒冷群系的流浪者被换成霜弓手。
+  // 条件贴着原版流浪者的生成条件写（夜间 / 亮度 <=7 / 露天），写宽了规则永远不命中。
+  {
+    id: "redtale_project:overworld_stray_archer",
+    name: "寒夜弓手替换",
+    match: ["minecraft:stray"],
+    action: "replace",
+    mob: "frost_archer",
+    chance: 0.35,
+    priority: 90,
+    per_chunk_cap: 1,
+    conditions: {
+      world: ["minecraft:overworld"],
+      light: { max: 7 },
+      time: "night",
+      outside: true,
+    },
+  }
+  ```
+
+  `src/main/resources/redtale/defaults/spawn_rules/overworld_witch_caster.json5`：
+  ```
+  // 刷怪替换示范 3/3（M6 · R150 / T-0145）：女巫被换成灰烬术士（caster 原型第一次有自然刷怪入口）。
+  // 女巫原版就能在地下生成，所以这里只卡世界 + 亮度，不加 time/outside，免得规则只在夜里生效。
+  {
+    id: "redtale_project:overworld_witch_caster",
+    name: "夜巫换灰烬术士",
+    match: ["minecraft:witch"],
+    action: "replace",
+    mob: "ash_caster",
+    chance: 0.5,
+    priority: 90,
+    per_chunk_cap: 1,
+    conditions: {
+      world: ["minecraft:overworld"],
+      light: { max: 7 },
+    },
+  }
+  ```
+
+  `src/main/java/com/redtale/project/core/config/ConfigStore.java`：在 `            "spawn_rules/overworld_night_elite.json5",` 这行**紧后面**加 2 行（其它行一律不动，含上面那三行注释）：
+  ```java
+              // 刷怪替换示范 2~3 条（M6 · R150 / T-0145）：stray/witch 两个原版怪各接一只模板怪 ——
+              // 不加这两行，两份新规则文件永远进不了 DEFAULT_FILES，jar 自带内容里就少两条规则
+              "spawn_rules/overworld_stray_archer.json5",
+              "spawn_rules/overworld_witch_caster.json5",
+  ```
+  （即：新加 **注释 2 行 + 清单 2 行**，`ConfigStore.java` 的 numstat 应为 `+4 -0`；除这 4 行外不得有任何改动。若收尾实测不是 `4 0`，先自查是不是多插了空行，把实测数写进进度行。）
+- **判据（只核三件）**：规则 **1→3 条**（`check_spawn_conditions.py` 读数 / S7 派前副本预验实测 3 份）；`check_defaults` 清单 **77→79**（+2 新文件）；`check_all` 仍 **75/75 红 0**。
+- **不核**（各有归属）：自然刷怪真命中 → 无玩家靠近就不跑 `NaturalSpawner`，欠账 D-02；`/redtale spawn replace probe` 的规则解析真机 → S7（`spawn list` 3 条 + probe 读数）；`per_chunk_cap` 计数语义（§6，`SpawnBudget` 已收口）不在本卡。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 对账：`cd /e/RedtaleProject && python tools/check_spawn_conditions.py` → 3 份规则 · 0 条问题 EXIT=0；`python tools/check_spawn.py` → 0 条问题 EXIT=0；`python tools/check_defaults.py` → `清单 79 条 · 磁盘 79 个 · 问题 0 条`；`python tools/check_mobs.py` → 0；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
+  2. 形态：`git status --porcelain` → 恰 **4 条**（2 `?? src/main/resources/redtale/defaults/spawn_rules/{overworld_stray_archer,overworld_witch_caster}.json5` + 1 条 ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + 1 条 ` M docs/TASKS.md`）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `4	0`；`wc -l` 两份新文件各 **18** / **16** 行（S7 派前副本实测，`wc -l` 数换行符）；`grep -c 'id: "redtale_project:overworld_'` 两份各 **1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/spawn_rules/ | wc -l` = **0**。
+  3. 逐字：两份新文件与卡面代码块**逐字相同**（注释含全角 `（` `）` `·` `/`）；`grep -c $'\r'` 两份各 **0**（全 LF）；`cd /e/RedtaleProject/tools && python -c "import sys;sys.path.insert(0,'.');from check_progress import clean_json5;import json;print(json.loads(clean_json5(open('../src/main/resources/redtale/defaults/spawn_rules/overworld_stray_archer.json5',encoding='utf-8').read()))['mob'])"` 打 `frost_archer`、同法换 `overworld_witch_caster` 打 `ash_caster`（**本机没装 `json5` 模块，别用 `import json5`**，仓内 `clean_json5` 才是既有口径）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
@@ -6646,9 +6723,10 @@ fi
 | C93 | 剩 3 个原语仍零内容：`message` / `grant_exp` / `chance`（R147 新开，**未派**） | 三条都**缺可观测面**，不是「写份 JSON5」能收口的：`message` 只发 `Player#displayClientMessage`、控制台侧零痕迹（`skill probe` 的 FakePlayer 甚至可能收不到）；`grant_exp` 的落点 `core/progression` 有 `ProgressStore` 但 `/redtale` 无 exp 查询命令，探针判不出「加没加」；`chance` 是概率包一层，单次命中/未命中都无法证伪（要 N 次统计 + 期望值判据）。→ 三条各自需要先补观测面（`/redtale exp` 或 probe 回显 exp 前后值 / `chance` 加 `--repeat N` 统计），属 S7 跨文件改动，不派 S8 | 无 |
 | C90 | 「jar 默认 ↔ 已落地 live 配置」漂移的**运行期观测面**（C82 的第二次证据已到，R144 新开，**未派**） | R139-a 说「等第二份证据」——R144 就是第二份：三份新表自动补种成功、三只怪 `drops:` 行因 `Files.exists → continue` **永远到不了** live，`drop list` 直接报「未被引用」，差点写成 BOUNCED（真因是我方漏同步，不是 S8 错）。**候选设计**：`/redtale config drift`（只读、只 INFO 不红）——`ConfigStore` 逐份比对 jar 资源字节 vs live 文件，打印「N 份与 jar 默认不同」，`--verbose` 列文件名。**仍不立即派的理由**：① 判据必须造漂移才能验，属 S7 手工夹具；② 「本地改过」是合法状态，只能 INFO，无法做成 `check_*` 红尺（`check_all` 不可移植到机器本地路径）；③ 现有口径（`docs/HOT-UPDATE.md` §5.1 + R144-b）已足够我每轮手工执行。等第三份证据或 Aki 明确要观测面再派 | 无 |
 
-| C94 | 剩 5 条技能**无玩家获取路径**（R148 新开，第一批 T-0143 已 VERIFIED、第二批 T-0144 已派） | R148 现查玩家侧获技路径只有 2 条；T-0143 后 `abilities` 1→4（dagger/battlestaff/greataxe），T-0144 再 4→6（spear/warhammer）。**剩 5 条**：`arc_bolt`（带 `mana_cost 40`，无玩家时法力池走 FakePlayer 缺省）/ `blood_mend` / `ember_burst`（有 `health_below 0.9` 条件门）/ `ember_ward` / `void_grasp`。第三批建议 2~3 条；`arc_bolt` 的 `mana_cost` 会让右键在无法力时 FAIL，需单独验；`ember_ward`/`blood_mend` 纯增益只能看日志行。**不要再动 `demo_robe`**（白板化边界验收件） | 无 |
-| C95 | （S7 独占，不派）**右键技能分支无真验面**：`skill probe` 走 FakePlayer 直调 `cast`，绕开 `ContentItem.useAbility` 的右键分支与冷却门；无客户端玩家时 M5 出口只能证到「装载 + tooltip + rev」 | R148-a / R149 实测；可选解 = 加 `/redtale ability probe <内容id>`（FakePlayer 持物直调 `ItemStack#use`，含冷却门）。属 `core/command` 设计，归 S7 | 无 |
+| C94 | 剩 5 条技能**无玩家获取路径**，且**已无合法宿主**（R148 新开；第一批 T-0143、第二批 T-0144 均 VERIFIED，R150 判为受阻） | R150 现查：15 份 items 里带 `abilities` 的只有 6 件（longsword/dagger/battlestaff/greataxe/spear/warhammer），**其余可挂技能的武器已用尽**，`demo_robe` 按白板化边界不许动、`t_test_sword`/`t_upg_sword` 是夹具不许动。剩 5 条：`arc_bolt`（带 `mana_cost 40`）/ `blood_mend` / `ember_burst`（`health_below 0.9` 条件门）/ `ember_ward` / `void_grasp`。**继续派第三批只有两条路**：① C96 拍板「护甲可当法器」→ 4 件防具可挂；② 新增武器内容（超出当前 14 基底 + 15 件的示范规模）。两条都要 Aki 拍板，**本轮不派** | C96 / Aki |
+| C95 | ~~（S7 独占）右键技能分支无真验面~~ → **判为重复，R150 收口不派**：`/redtale skill use "<内容id>"`（R30 落地的 K7 探针）本来就是「FakePlayer 持真物品走 `ItemStack#use` 全链」，含 `ContentItem#use` 的 `ServerPlayer` 门（`FakePlayer` 就是 `ServerPlayer` 子类）、冷却拦截、`cooldown_reduction`。R150 实测六把武器 6/6 全过 ⇒ **M5 出口第 4 层已验，不再欠 D-02**。教训：R148-b/R149-b 在没查命令树的情况下写下「只能等玩家」，与 R149-a 同源 | 无 |
 | C96 | （等 Aki 拍板）**护甲能否当法器**：四件防具与 `demo_robe` 现在都不是施法入口；`ContentItem` 顺序 `use`→`repair`→`abilities` 使防具挂技能在技术上可行 | 需求属玩法决策（D 级），不自行放开 | Q 待开 |
+| C97 | 8 只模板怪里 **5 只仍无自然刷怪入口**（R150 新开，第一条已派 T-0145） | R150 现查：`spawn_rules/` 1 份（`zombie`/`husk`→`ember_guard`）；T-0145 后 3 份（+`stray`→`frost_archer`、`witch`→`ash_caster`）。**剩 5 只**：`stone_footman`（melee，原版 `zombie` 已被 100 号规则占，需先定优先级语义）/ `bone_summoner`（summoner，`skeleton` 或 `drowned`）/ `iron_horn_charger`（charger，`spider` 或 `hoglin`）/ `gale_harrier`（flyer，`phantom`）/ `gloom_moth`（ambient，`bat`，按 C71 掉落留空）。第二批建议 2 只，**必须先避开已占用 `match`**，否则同条件下两条规则抢同一只原版怪、归因不了 | T-0145（已合流） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
