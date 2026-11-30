@@ -6382,7 +6382,7 @@ fi
 - 2026-11-29 20:11 · 完成 · 新建 `src/main/resources/redtale/defaults/skills/{blood_mend,ember_ward,shard_volley}.json5`（15/14/14 行逐字）+ `ConfigStore.java` 恰 +3 行（grave_bind 后） · 构建 N/A（卡禁 gradle/锁/jar，未取锁未构建、未启停任何服，未碰 live） · 自测 3/3 全过：①`check_skills` 10/0、`check_skill_args -v` 10 份/2 值域键、`check_arg_keys -v` 12 份/31 处/16 原语、`check_numeric` 4/0、`check_ability_refs` 1 份/0、`check_defaults` 75/75/0、`check_all` 75/75 红 0 EXIT=0；②`git status` 恰 3 `??` + 2 ` M`、numstat `3 0`、三份 `type:` 各 3 / `mana_cost` 各 0、禁词 0；③卡面剥 2 空格逐字 MATCH（15/14/14 行）、`ConfigStore` diff 仅 +3 行且上下文不变。
 - 验收：2026-11-30 02:0x · S7 · **VERIFIED（3/3 + 真机）** · 静态三条逐字过（`check_skills` `共 10 个文件 · 0 条问题`、`check_skill_args -v` `已检查 10 份技能 · 2 个值域键`、`check_arg_keys -v` `已检查 12 份配置 · 31 处带 args 的原语调用 · 16 个原语`、`check_numeric` 4/0、`check_ability_refs` 1 份/0、`check_defaults` 75/75/0、`check_all` 75/75 红 0 EXIT=0；`git status` 恰 5 条、numstat `3	0`、三份 `type:` 各 3 / `mana_cost` 各 0 / 禁词 0；三份与卡面代码块**剥 2 空格后**零差异 15/14/14）。**真机**：构建 EXIT=0（jar **710267 B**，`unzip -l` 10 份 `defaults/skills/`）+ 测试服 1 启 1 停（`Done (2.389s)`，`stop` 后 25565/25567/25575/25577 **无 LISTEN**）。`reload` **76→79 份**、`skill list` **7→10 条**（26 条 effect、**原语 8→11 种**）。三条 `skill probe`：`blood_mend` 3 effect / 掉血 **0**（damage 9 与 heal 9 同值，卡面预告「不打比值行」逐字命中）/ 比值 0；`ember_ward` 3 / 6 / 比值 **1.25**；`shard_volley` 3 / 7 / 比值 **1.25**。**日志级行为证据**：`heal · Cow 991.00 → 1000.00（+9.00，等级 1，目标 target）`（before **991.00** 与卡面 `1000 - 9` 逐字吻合）、`buff · [Minecraft] + minecraft:absorption 200t×1`（A/B 两组各 1 条）、`projectile · [Minecraft] → minecraft:arrow · 速度 2.50`（两组各 1 条）；redtale WARN/ERROR **0**（日志里 4 条 ERROR 全是 simplyswords / brewinandchewin 的 `RecipeManager` 第三方配方，与本模组无关）。验后 `kill @e[type=minecraft:arrow]` 清掉探针射出的 2 支箭、复核 `Test failed`（0 残留）。S8 零偏差不打回。
 
-### T-0142 · [OPEN] 技能内容 10→12：`blink_step` / `void_grasp` 两条，首次给 `dash` / `pull` 两个零内容位移原语接上配置（M5 / D17，内容面卡，池 C92）
+### T-0142 · [VERIFIED] 技能内容 10→12：`blink_step` / `void_grasp` 两条，首次给 `dash` / `pull` 两个零内容位移原语接上配置（M5 / D17，内容面卡，池 C92）
 
 - 派单：S7 · 2026-11-30 02:1x（R147）、在制品 **1/3**（本卡）
 - 目标：`skills/` 现查 **10** 份，用到 **11 个**原语（`always` / `console_log` / `damage` / `damage_aoe` / `health_below` / `debuff` / `knockback` / `stun` / `heal` / `buff` / `projectile`）；`core/script/builtin/` 共 16 个原语，**5 个仍零内容**：`dash` / `pull` / `message` / `grant_exp` / `chance`。其中 **`dash` 与 `pull` 都有 INFO 日志面**（`DashEffect:107` 打「力度 / 上抛 / 速度三分量」、`KnockbackEffect:171` 打「半径 / 强度 / 推动 n/m」），所以真机判据是「probe 跑 3 条 effect」**加**「日志参数逐字」两条并行——本卡只取这两条，把三条无日志面的（`message` / `grant_exp` / `chance`）留给 C93。纯内容 + 清单 2 行，引擎零改动。
@@ -6445,6 +6445,59 @@ fi
   1. 对账：`cd /e/RedtaleProject && python tools/check_skills.py` → `共 12 个文件 · 0 条问题` EXIT=0；`python tools/check_skill_args.py -v` → `已检查 12 份技能 · 2 个值域键`；`python tools/check_arg_keys.py -v` → `已检查 14 份配置 · 37 处带 args 的原语调用 · 16 个原语`（12→14 份、31→37 处：两条新技能各 3 个带 args 的原语）；`python tools/check_numeric.py` → `共 4 个文件 · 0 条问题`；`python tools/check_ability_refs.py` → 0；`python tools/check_defaults.py` → `清单 77 条 · 磁盘 77 个 · 问题 0 条`；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
   2. 形态：`git status --porcelain` → 恰 **2 条** `?? src/main/resources/redtale/defaults/skills/{blink_step,void_grasp}.json5` + **1 条** ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + **1 条** ` M docs/TASKS.md`；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → 恰 `2	0`；两份新文件各 `grep -c 'type: "'` = **3**；`grep -c "mana_cost" src/main/resources/redtale/defaults/skills/{blink_step,void_grasp}.json5` 各 **0**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/skills/ | wc -l` = **0**。
   3. 逐字：`diff` 两份新文件与卡面代码块（**卡面剥 2 空格缩进**）→ **零差异**（行数卡面不写，R144-e）；`ConfigStore` diff 只含 +2 行、上下文 3 行不变。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-11-30 04:17 · 完成 · 新建 `src/main/resources/redtale/defaults/skills/{blink_step,void_grasp}.json5`（14/15 行逐字）+ `ConfigStore.java` 恰 +2 行（shard_volley 后） · 构建 N/A（卡禁 gradle/锁/jar，未取锁未构建、未启停任何服，未碰 live） · 自测 3/3 全过：①`check_skills` 12/0、`check_skill_args -v` 12 份/2 值域键、`check_arg_keys -v` 14 份/37 处/16 原语、`check_numeric` 4/0、`check_ability_refs` 0、`check_defaults` 77/77/0、`check_all` 75/75 红 0 EXIT=0；②`git status` 恰 2 `??` + 2 ` M`、numstat `2 0`、两份 `type:` 各 3 / `mana_cost` 各 0、禁词 0；③卡面剥 2 空格逐字 MATCH 14/15 行、`ConfigStore` diff 仅 +2 行且上下文不变。
+- 验收：2026-11-30 08:3x · S7 · **VERIFIED（3/3 + 真机）** · 静态三条逐字过（`check_skills` `共 12 个文件 · 0 条问题`、`check_skill_args -v` `已检查 12 份技能 · 2 个值域键`、`check_arg_keys -v` `已检查 14 份配置 · 37 处带 args 的原语调用 · 16 个原语`、`check_numeric` 4/0、`check_ability_refs` 0、`check_defaults` 77/77/0、`check_all` 75/75 红 0 EXIT=0；`git status` 恰 4 条、numstat `2	0`、两份 `type:` 各 3 / `mana_cost` 各 0 / 禁词 0；两份与卡面代码块**剥 2 空格后**零差异 15/16 行）。**真机**：构建 EXIT=0（jar **711570 B**，`unzip -l` 12 份 `defaults/skills/`）+ 测试服 1 启 1 停（`Done (2.546s)`，`stop` 后 25565/25567/25575/25577 **无 LISTEN**）。`reload` **79→81 份**、`skill list` **10→12 条**（32 条 effect、**原语 11→13 种**）。两条 `skill probe`：`blink_step` 3 effect / 掉血 **5** / B 组 6.25 / 比值 **1.25**；`void_grasp` 3 / **7** / 8.75 / **1.25**。**日志级行为证据**：`dash · [Minecraft] · look · 力度 1.20 · 上抛 0.25 · 速度 (1.200, 0.250, 0.000)`（A/B 各 1 条，与卡面 `power 1.2 / up 0.25` 逐字吻合）、`pull · 源 (-56.5, 72.0, 99.5) · 圈心 (-55.5, 72.0, 99.5) · 半径 0.0 · 强度 0.60 · 推动 1/1 · Cow(1.0格 Δ0.80)`（半径 **0.0** 证明卡面「显式写 0、不点缺省 6」生效）；redtale WARN/ERROR **0**（3 条 ERROR 全是 `RecipeManager` 第三方配方）。验后 `execute if entity @e[type=minecraft:arrow]` → `Test failed`（0 残留，本卡无投射原语）。S8 零偏差不打回。
+
+### T-0143 · [OPEN] 物品技能绑定 1→4：`demo_dagger` / `demo_battlestaff` / `demo_greataxe` 各挂一条技能（M5 出口「右键释放技能」，D1 / D33，内容面卡，池 C94）
+
+- 派单：S7 · 2026-11-30 08:3x（R148）、在制品 **1/3**（本卡）
+- 目标：M5 出口是「**右键释放技能**，冷却消耗正确」，但玩家侧获技路径现查只有 **2 条技能**（`demo_longsword` 的 `abilities` → `gale_slash`；技能树 2 个 `unlock_skill` 节点 → `gale_slash` / `quake_slam`）。12 条技能里 **10 条**没有任何玩家获取路径，其中 8 条连树都没有。本卡把 `abilities` 绑定从 **1 → 4**：给三把已存在的武器各挂一条，让 `blink_step`（`dash`）/ `shard_volley`（`projectile`）/ `ram_charge`（`knockback`）三条**首次可从玩家手上释放**。剩余 7 条转池 **C94**（下一张卡）。
+- 取证（R148 现查）：`grep -H "abilities" defaults/items/*.json5` → 只有 `demo_longsword` 一条 `abilities: ["redtale_project:gale_slash"]`；`grep -H "unlock_skill" defaults/skill_trees/*.json5` → 2 个节点（`gale_slash` / `quake_slam`）；`ContentItem.java:72-73` 右键分支取 `abilities().get(0)`（**只放第一条**，`use` / `repair` 段优先，`SkillEngine.cast` 不校验解锁 —— `grep -c unlock core/skill/SkillEngine.java` = **0**，所以挂上就能放）；`check_ability_refs.py` 已在役（现查 `已检查 15 份物品 · 12 条技能 id · 1 条 abilities 引用 · 0 条问题`）。
+- 独占文件（**唯一可写，3 份都是改已有文件**）：
+  - `src/main/resources/redtale/defaults/items/demo_dagger.json5`
+  - `src/main/resources/redtale/defaults/items/demo_battlestaff.json5`
+  - `src/main/resources/redtale/defaults/items/demo_greataxe.json5`
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改其它 `items/` 文件（尤其**不要动 `demo_longsword`**）；不改 `skills/` `mobs/` `skill_trees/`；不改任何 `src/main/java`（**本卡对 `ConfigStore` 是零改动**——没有新文件）；不改 `tools/**`、不改其它 `docs/**`；不新建脚本 / 语言键 / 贴图；不取构建锁、不执行 gradle、不启停任何服；**不碰 `E:/server-test/config/`**（三份都是**改已有文件**，按 R144-a 口径 live 同步归 S7，你改了源码侧就算完成）。
+- **接口（S7 定死。每份文件恰两处改动：先改 `rev` 行，再在 `weapon_attributes` 行之后插入 3 行。除这两处外一个字不动，行尾一律 LF）**：
+
+  改动 ① 三份都把 `  rev: 1,` 改成 `  rev: 2,`（D33：`abilities` 是定义型字段，改它必须 +1；**不要**给 rev 行加注释）。
+
+  改动 ② 在各自的 `  weapon_attributes: "…",` 行**紧后面**插入（含前面那个空行，共 3 行）：
+
+  `demo_dagger.json5`（`weapon_attributes: "bettercombat:dagger",` 之后）
+  ```
+  // 技能（M5 · R148 / T-0143）：右键释放，只认第一条（ContentItem:73）。
+  abilities: ["redtale_project:blink_step"],
+  ```
+  落盘后该位置应为「空行 + 上面两行」，即：
+  ```
+    weapon_attributes: "bettercombat:dagger",
+
+    // 技能（M5 · R148 / T-0143）：右键释放，只认第一条（ContentItem:73）。
+    abilities: ["redtale_project:blink_step"],
+  ```
+
+  `demo_battlestaff.json5`（`weapon_attributes: "bettercombat:staff",` 之后）
+  ```
+    // 技能（M5 · R148 / T-0143）：右键释放，只认第一条（ContentItem:73）。
+    abilities: ["redtale_project:shard_volley"],
+  ```
+
+  `demo_greataxe.json5`（`weapon_attributes: "bettercombat:axe",` 之后）
+  ```
+    // 技能（M5 · R148 / T-0143）：右键释放，只认第一条（ContentItem:73）。
+    abilities: ["redtale_project:ram_charge"],
+  ```
+
+  （三份的注释文字**逐字相同**，只有技能 id 不同；`blink_step` / `shard_volley` / `ram_charge` 都已在 `skills/` 里，不需要新建技能。）
+- **判据（只核三件）**：`abilities` 引用 **1→4 条**（`check_ability_refs -v` 的第三段读数）；三份 `rev` 从 1 到 2；`check_items` 仍 **31 个文件 · 0 条问题**。
+- **不核**（各有归属）：右键真机释放 → S7（`/redtale item list` 的 `技能 N` 列 + 真机右键）；`abilities` 只放第一条是引擎既定行为（`ContentItem:73`），不是本卡缺陷；`rev` 升级后存量物品登录即更新（U1~U10）需要玩家，欠账 D-02。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 对账：`cd /e/RedtaleProject && python tools/check_items.py` → `共 31 个文件 · 0 条问题` EXIT=0；`python tools/check_ability_refs.py -v` → `已检查 15 份物品 · 12 条技能 id · 4 条 abilities 引用` + `0 条问题`；`python tools/check_numeric.py` → `共 4 个文件 · 0 条问题`；`python tools/check_name_coercions.py` → 0；`python tools/check_defaults.py` → `清单 77 条 · 磁盘 77 个 · 问题 0 条`（**份数不变**，本卡不新增文件）；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
+  2. 形态：`git status --porcelain` → 恰 **4 条**（3 条 ` M src/main/resources/redtale/defaults/items/{demo_dagger,demo_battlestaff,demo_greataxe}.json5` + 1 条 ` M docs/TASKS.md`）；三份 `git diff --numstat` 各 `4	1`（+4 行 = 空行 + 注释 + `abilities` + ？**以你自己跑出来的数为准并写进进度行**，若与 `4	1` 不符先自查是不是多插了空行）；`grep -c "rev: 2,"` 三份各 **1**、`grep -c "abilities:"` 三份各 **1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/items/ | wc -l` = **0**。
+  3. 逐字：`git diff` 三份 → 只含上述两处改动（`rev` 行 + 插入 3 行），无其它行变动；注释文字与卡面逐字相同（含全角 `（` `）` 与 `：`）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
@@ -6541,6 +6594,8 @@ fi
 | C92 | ~~剩 5 个原语仍零内容：`dash` / `pull` / `message` / `grant_exp` / `chance`~~ → **`dash` + `pull` → T-0142（R147 派）**，剩 `message` / `grant_exp` / `chance` 转 C93 | `dash`（T-0031）与 `pull` 都有 INFO 日志面，走内容卡；`message` 只往聊天栏打文案、**无日志面**，判据只能靠 `skill probe` 的 effect 计数（弱判据）；`grant_exp` 要接 `core/progression` 才有可观测（exp 是否真加），`chance` 是概率包装、单次探针判不了真假（要跑 N 次统计） | 无 |
 | C93 | 剩 3 个原语仍零内容：`message` / `grant_exp` / `chance`（R147 新开，**未派**） | 三条都**缺可观测面**，不是「写份 JSON5」能收口的：`message` 只发 `Player#displayClientMessage`、控制台侧零痕迹（`skill probe` 的 FakePlayer 甚至可能收不到）；`grant_exp` 的落点 `core/progression` 有 `ProgressStore` 但 `/redtale` 无 exp 查询命令，探针判不出「加没加」；`chance` 是概率包一层，单次命中/未命中都无法证伪（要 N 次统计 + 期望值判据）。→ 三条各自需要先补观测面（`/redtale exp` 或 probe 回显 exp 前后值 / `chance` 加 `--repeat N` 统计），属 S7 跨文件改动，不派 S8 | 无 |
 | C90 | 「jar 默认 ↔ 已落地 live 配置」漂移的**运行期观测面**（C82 的第二次证据已到，R144 新开，**未派**） | R139-a 说「等第二份证据」——R144 就是第二份：三份新表自动补种成功、三只怪 `drops:` 行因 `Files.exists → continue` **永远到不了** live，`drop list` 直接报「未被引用」，差点写成 BOUNCED（真因是我方漏同步，不是 S8 错）。**候选设计**：`/redtale config drift`（只读、只 INFO 不红）——`ConfigStore` 逐份比对 jar 资源字节 vs live 文件，打印「N 份与 jar 默认不同」，`--verbose` 列文件名。**仍不立即派的理由**：① 判据必须造漂移才能验，属 S7 手工夹具；② 「本地改过」是合法状态，只能 INFO，无法做成 `check_*` 红尺（`check_all` 不可移植到机器本地路径）；③ 现有口径（`docs/HOT-UPDATE.md` §5.1 + R144-b）已足够我每轮手工执行。等第三份证据或 Aki 明确要观测面再派 | 无 |
+
+| C94 | 剩 7 条技能**无玩家获取路径**（R148 新开，**已派第一批**） | R148 现查玩家侧获技路径只有 2 条（`demo_longsword` 的 `abilities` → `gale_slash`、技能树的 2 个 `unlock_skill` → `gale_slash` / `quake_slam`）。12 条技能里 10 条无路可走，其中 8 条连树都没有。第一批 3 条已派 **T-0143**（`blink_step` / `shard_volley` / `ram_charge` 各挂一把已有武器）；**剩 7 条**：`arc_bolt` / `blood_mend` / `ember_burst` / `ember_ward` / `frost_lance` / `grave_bind` / `void_grasp`。第二批建议 3 条（法系两条挂 `demo_robe` 类法器或新法器 + 一条挂 `demo_spear`），一卡 ≤3 份文件 + `rev` +1。**注意**：`ember_ward` / `blood_mend` 是纯增益/自愈，右键释放后客户端无可见反馈，真机判据要看日志行（`buff` / `heal` 都有 INFO 面） | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

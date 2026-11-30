@@ -100,6 +100,8 @@ public final class ConfigStore {
             "skills/blood_mend.json5",
             "skills/ember_ward.json5",
             "skills/shard_volley.json5",
+            "skills/blink_step.json5",
+            "skills/void_grasp.json5",
             // 怪物（M6，R36）：两份示范 = 带装备的近战精英 + 双技能的施法者。
             // 没有它们 mobs/ 目录是空的，MobRegistry 恒为 0 只，M6 后面几步全都无从验起
             "mobs/ember_guard.json5",

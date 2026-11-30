@@ -3380,3 +3380,26 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R147-b | **`check_arg_keys` 的「N 份配置」= `skills/` + `scripts/`**：基线 12 = 10 技能 + 2 脚本。内容卡写这条读数前**必须跑派前副本**测真值（本轮卡面首版 12 份/33 处 → 真值 14 份/37 处）。同族提醒：派前副本预验不是形式，是唯一能抓到自己算错的地方。 |
 | R147-c | **比值行缺失 ≠ 回归**：`heal` 与 `damage` 同值时 `dealtA = 0`，`probe` 的 `dealtA > 0.0D` 守卫让比值行静默消失。验收这类技能要读 `heal` 日志行的 **before** 值（本轮 991.00 = 1000 − 9）。判 BOUNCED 前先确认「这行本来就该不该有」。 |
 | R147-d | **缺日志面的原语不派内容卡**：`message` / `grant_exp` / `chance` 三条连「执行了」都读不到（`message` 只发客户端聊天、`grant_exp` 无 exp 查询命令、`chance` 需 N 次统计）。内容卡的价值在于给实装接通配置**并能被看见**；看不见的接线等于把风险藏起来。→ 池 C93 归 S7，先补观测面再派。 |
+
+## R148 · 2026-11-30 08:3x~08:5x · 验 T-0142（技能 10→12，`dash` / `pull` 首次真机点亮）+ 派 T-0143（物品技能绑定 1→4）
+
+- **卡板**：T-0142 `[DONE]` → **`[VERIFIED]`**（3/3 + 真机，S8 零偏差）。① 静态逐字过：`check_skills` **12 文件/0**、`check_skill_args -v` **12 份 · 2 值域键**/0、`check_arg_keys -v` **14 份配置 · 37 处 · 16 原语**/0、`check_numeric` 4/0、`check_ability_refs` 1 份/0、`check_defaults` **77·77·0**、`check_all` **75/75 红 0**。② 形态：`git status` 恰 **4 条**（2 `??` skills + `ConfigStore` + 卡板）、`ConfigStore` numstat `2 0`、两份各 `type: "` = 3、`mana_cost` = 0、禁词 0。③ 逐字：两份与卡面代码块**剥 2 空格后** `diff` 零差异（15/16）。
+- **真机（构建 + 测试服 1 启 1 停）**：构建 EXIT=0（锁取删 31s，jar **711570 B**，R147 为 710267；`unzip -l` 确认 `defaults/skills/` **12 条**）；`Done (2.546s)` → 启动期 `ensureDefaults` 自动补种（`写盘 0 个文件`，本卡无 live 同步）→ `reload` **79→81 份**；`skill list` **12 条 · 32 条 effect · 原语 13 种**（R147 为 10 / 26 / 11）；停服优雅，25565/25567/25575/25577 **全部无 LISTEN**；**正式服未触碰**（25565 全程无监听）。
+- **两条 probe 逐字命中**：`blink_step` 3 effect / 掉血 **5** / B 组 6.25 / 比值 **1.25**；`void_grasp` 3 / **7** / 8.75 / **1.25**。
+- **日志级行为证据（`dash` / `pull` 的唯一可观测面）**：`dash · [Minecraft] · look · 力度 1.20 · 上抛 0.25 · 速度 (1.200, 0.250, 0.000)`（A/B 各 1 条）、`pull · 源 … · 圈心 … · 半径 0.0 · 强度 0.60 · 推动 1/1 · Cow(1.0格 Δ0.80)`（半径 **0.0** 证明「显式 0、不点亮缺省 6」生效）；`grep -cE "RedtaleProject.*(WARN|ERROR)"` = **0**（3 条 ERROR 全是 `RecipeManager` 第三方）；`execute if entity @e[type=minecraft:arrow]` → `Test failed`（0 残留）。
+- **真发现 ①（R148-a）12 条技能只有 2 条玩家拿得到**：`abilities` 全仓仅 `demo_longsword` 一条、`unlock_skill` 仅 2 个节点（`gale_slash` / `quake_slam`）⇒ M5 出口「右键释放技能」只被 2 条技能证明过；`mobs/` 的 10 处技能绑定服务怪物 AI，不算玩家路径。`skill probe` 走 FakePlayer 直调 `SkillEngine.cast`，**绕开了 `ContentItem.useAbility` 的右键分支与冷却门**。
+- **真发现 ②（R148-b）`cast` 不校验解锁**：`grep -c unlock core/skill/SkillEngine.java` = **0** ⇒ 物品 `abilities` 与技能树是两条独立路径，「没点树也能放」是现状不是 bug；加门槛属玩法决策，本轮不动。
+- **真发现 ③（R148-c）`abilities` 只放第一条且 `use`/`repair` 优先**：`ContentItem.java:63-74` 顺序 = `use` → `repair` → `abilities`，`useAbility` 取 `get(0)`，后面的静默不生效。一卡一件武器一条技能是引擎真实粒度。
+- **派 T-0143**（在制品 **1/3**）：`items/{demo_dagger,demo_battlestaff,demo_greataxe}.json5` 各两处改动（`rev` 1→2 + `weapon_attributes` 后插 3 行 = 空行/注释/`abilities`），`ConfigStore` **零改动**（无新文件）。配对：dagger→`blink_step`、battlestaff→`shard_volley`、greataxe→`ram_charge`。`rev` +1 依据 `demo_longsword` 已冻结的 D33 口径。剩 7 条转 **池 C94**（建议 3 条/卡；`ember_ward`/`blood_mend` 纯增益要走日志行判）。
+- **派前副本预验**（`build/abil_s7/`，已删）：`check_items --dir` **31 文件/0**、`check_ability_refs --dir -v` **15 份物品 · 12 条技能 id · 4 条 abilities 引用/0**（基线 1）、`check_numeric --dir` 4/0。
+- 门禁全 0：`check_all` 75/75、`check_tasks` **143 张卡 · 在制品 1 · 问题 0**、`check_ownership` 0、`check_rounds` 0、`check_checkall` 0。
+- 环境：构建 1 次（锁取删 31s）、测试服 **1 启 1 停**、**正式服未触碰**、旧 jar 备份 `.r148.bak`、夹具 `build/abil_s7/` 已删、`src/` 本轮只读（改动集中在 `docs/**` 与卡板）。
+- 收尾：`docs/ROUND-R148-SKILLBIND.md`、PLAN §13 R148 + §13.151、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0142 VERIFIED + T-0143 OPEN + 池 C94 新开）、`docs/CONTRACTS.md` §4.125、协作板 §3。
+
+### §13.151 R148 的三条口径（获技路径要靠数 / `cast` 无准入门 / `abilities` 只取第一条）
+
+| 编号 | 口径 |
+|---|---|
+| R148-a | **「技能全做」要连获技路径一起数**：`skills/` 份数增长只证明配置写得出来，不证明玩家拿得到。固定三查：`grep -H "abilities" defaults/items/*.json5`、`grep -H "unlock_skill" defaults/skill_trees/*.json5`、`grep -H "skill:" defaults/mobs/*.json5`（最后一条**只算怪物路径**，不计玩家可达）。判「M5 出口证明样本够不够」看前两条的并集条数。 |
+| R148-b | **`SkillEngine.cast` 无准入门**（`grep -c unlock` = 0）：物品 `abilities` 与技能树 `unlock_skill` 互不依赖，挂上即可放。要加门槛属玩法决策（D 级），**不得**当 bug 顺手修；卡面写「先点树才能放」就是写错。 |
+| R148-c | **`abilities` 只取第一条**（`ContentItem.useAbility` → `get(0)`），且右键优先级 `use` → `repair` → `abilities`。内容卡一件武器只能挂一条技能；写第二条既不生效也不告警，卡面不许写「挂两条以后再用」。 |
