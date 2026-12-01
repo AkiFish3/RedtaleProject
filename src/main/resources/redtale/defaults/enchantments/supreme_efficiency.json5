@@ -1,0 +1,25 @@
+{
+  // M4 一档 · 效率强化（T-0149 / R154）：1.21.1 **没有** `block_break_speed` 组件，
+  // 效率只能走 `minecraft:attributes` + 属性 `minecraft:player.mining_efficiency`（ENCHANT-API §1 F3/F7）。
+  // 曲线故意用 `linear` 而不是原版的 `levels_squared`：I 级就够用，满级 IV = 8+6×3 = **26**（= 原版效率 V 的读数）。
+  id: "redtale_project:supreme_efficiency",
+  description: "超级效率",
+  description_en: "Supreme Efficiency",
+  max_level: 4,
+  weight: 2,
+  anvil_cost: 4,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/mining",
+  min_cost: { base: 14, per_level_above_first: 16 },
+  max_cost: { base: 52, per_level_above_first: 16 },
+  effects: {
+    "minecraft:attributes": [
+      {
+        amount: { type: "minecraft:linear", base: 8.0, per_level_above_first: 6.0 },
+        attribute: "minecraft:player.mining_efficiency",
+        id: "redtale_project:enchantment.supreme_efficiency",
+        operation: "add_value",
+      },
+    ],
+  },
+}

@@ -6810,7 +6810,7 @@ fi
 
 - 2026-12-01 21:5x · 验收 **VERIFIED**（3/3 离线 + 真机，S8 零偏差）：① 新尺 `-v` 六行全 `· 池 sword_common`、末行 `共 6 件武器 · 6 命中词条池 · 0 条问题` EXIT=0；**尺的自证**（`git show HEAD:` 还原的未改副本 `--dir build/r154/defaults`）→ `6 件 · 3 命中 · 3 条问题` EXIT=1，三条逐字点名 `demo_battlestaff` / `demo_spear` / `demo_warhammer`；② `check_all` **76/76 · 红 0**、`check_checkall` **1 份清单 · 0 条问题**、`check_defaults` **82·82·0**；③ `git status` 恰 **4 条**、`sword_common` numstat `1	1`、`check_all.py` numstat `1	0`、新脚本 `wc -l` **95**（≤140）、CR **0**、禁词 **0**。真机：live `sword_common` 先 diff（只差卡面那 1 行、无历史漂移）再按 LF 写、备份 `.r153.bak`；构建 EXIT=0 jar **715340 B**（+13 B，jar 内 `applies_to` 6 基底已确认）、测试服 1 启 1 停（`Done (2.434s)`）→ `reload` **86 份**、`/redtale tooltip` 三把原零池武器全部摇出 **词条 3**（`demo_battlestaff` keen/ofthe_bear/runed、`demo_spear` executioner/of_ruin/runed、`demo_warhammer` sharp/of_the_bear/runed）、`demo_longsword` 回归 3 条、`validate` **18 件 / 2 池 / 12 定义 / 问题 0**、本模组 WARN/ERROR **0** · 词条池基底覆盖面 **6/6 收口**（护甲 4 基底早已在池内）
 
-### T-0149 · [OPEN] 附魔一档补 4 条：`supreme_protection` / `supreme_efficiency` / `supreme_unbreaking` / `multishot_plus`（M4 / D32 硬指标「只写 JSON5 不编译」，池 C101）
+### T-0149 · [VERIFIED] 附魔一档补 4 条：`supreme_protection` / `supreme_efficiency` / `supreme_unbreaking` / `multishot_plus`（M4 / D32 硬指标「只写 JSON5 不编译」，池 C101）
 
 - 派单：S7 · 2026-12-01 21:5x（R154）、在制品 **1/3**（本卡）
 - 目标：`PLAN.md` §10 一档（原版附魔强化）目标 **15~20 条**，而 `enchantments/` 现查只有 **5 条**（`super_sharpness` / `soul_reap` / `titan_grip` / `heavy_impact` / `ember_bite`）⇒ 一档内容是当前最大的**数量**缺口。D32 的硬指标正是「加第 N 个附魔只写 JSON5、不编译」，本卡补 4 条一档，四条只用 `ENCHANT-API.md` §1 F3 已核的 30 个组件里的 4 个：`damage_protection` / `attributes` / `item_damage` / `projectile_count` + `projectile_spread`。加完 `enchantments/` **5→9**。
@@ -7002,6 +7002,179 @@ fi
   2. 总闸门：`python tools/check_defaults.py` → `清单 86 条 · 磁盘 86 个 · 问题 0 条`；`python tools/check_all.py` → `共 76 个脚本 · 跑成 76 · 跳过 0 · 红 0` EXIT=0；`python tools/check_lang.py` → 0 条问题（**这条会抓「加了附魔没跑生成器」**）。
   3. 形态：`git status --porcelain` → 恰 **8 条**（4 `?? src/main/resources/redtale/defaults/enchantments/*.json5` + ` M ConfigStore.java` + ` M lang/en_us.json` + ` M lang/zh_cn.json` + ` M docs/TASKS.md`，**除这八项外不得有第九项**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `4	0`；`git diff --numstat src/main/resources/assets/redtale_project/lang/en_us.json` → `4	0`；`wc -l` 四份新文件 **30 / 25 / 50 / 34**（逐字照抄卡面，**行数必须相等**，不许自行增删注释）；`grep -c $'\r'` 四份新文件各 **0**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/enchantments/ | wc -l` = **0**。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-02 01:22 · 完成 · 新建 4 份 enchantments JSON5（supreme_protection 30 / supreme_efficiency 25 / supreme_unbreaking 50 / multishot_plus 34 行，逐字照卡面）+ ConfigStore.java +4 行 + lang/en_us.json / zh_cn.json 各 +4 键（由 gen_enchant_lang.py 生成） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：check_enchants 9/0、五项附魔尺各 0 条问题、check_defaults 86/86/0、check_all 76/76 红 0 EXIT=0、check_lang 0；git status 恰 8 条、numstat 4/0×3、新文件 CR 0、禁词 0；待 S7 live 补种 4 份并重启验 enchant list 10 条
+- 2026-12-02 04:1x · **S7 验收 → VERIFIED**（3/3 + 真机，S8 零偏差）：① 附魔面 `check_enchants` **9 文件/0** EXIT=0、五项附魔尺（cost/slot/definition_ints/exclusive `共 9 份`/args_sync）各 **0 条问题**；② 总闸门 `check_defaults` **86·86·0**、`check_all` **76/76 红 0** EXIT=0、`check_lang` 0；③ 形态 `git status` 恰 **8 条**、numstat **`4	0`** ×3（ConfigStore / en_us / zh_cn）、四份新文件 `wc -l` **30/25/50/34** 逐字相等、CR **0**、禁词 **0**。真机（构建 EXIT=0 jar **718775 B**，jar 内 `defaults/enchantments/` **9 份** + 测试服 **2 启 2 停**）：首启 `Done (2.493s)` 但 4 条 `TagLoader ... missing references` + 4 条 `Tried to load invalid item`（**R154-c 复现：新附魔首启只写完 datapack、注册表快照已定**）→ 重启 `Done (2.569s)` **TagLoader 0 / 无效物品 0**；`redtale enchant list` **10 条**（9 内容 + `frost_edge` 残留）、`redtale reload` **86→90 份**、`redtale status` 内容 18 件 / 基底 14；原版 `/enchant` 四条各命中一次并 `data get` 回读：`supreme_unbreaking 3` / `supreme_efficiency 4` / `supreme_protection 3` / `multishot_plus 1`；RedtaleProject WARN/ERROR **0**
+
+### T-0150 · [OPEN] 附魔一档补 4 条第二批：`endless_quiver` / `deep_pierce` / `master_angler` / `super_mending`（M4 / D32 硬指标「只写 JSON5 不编译」，池 C101 第二批）
+
+- 派单：S7 · 2026-12-02 04:2x（R155）、在制品 **1/3**（本卡）
+- 目标：`PLAN.md` §10 一档（原版附魔强化）目标 **15~20 条**，T-0149 验后 `enchantments/` 为 **9 条** ⇒ 仍缺 **6~11 条**。本卡补第二批 4 条，全部只用 `ENCHANT-API.md` §1 F3 的 30 个组件里**仓库尚未出现过**的 5 个：`ammo_use` / `projectile_piercing` / `fishing_time_reduction` / `fishing_luck_bonus` / `repair_with_xp`。加完 `enchantments/` **9→13**，仓库内 `effects` 组件种类 **8→13**。
+- 取证（R155 现查，零推断）：
+  - `ls src/main/resources/redtale/defaults/enchantments/` → **9 份**；`python tools/check_enchants.py` → `共 9 个文件 · 没有发现问题 ✓`。
+  - 四份 `effects` 形态**逐字取自原版 1.21.1 数据包**：从 `E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar` 解出 `data/minecraft/enchantment/{infinity,piercing,lure,luck_of_the_sea,mending}.json` 核对 —— **不是自创**。要照抄的四处细节：① `ammo_use` 那条看着奇怪的 `requirements.condition: minecraft:match_tool` + `predicate.items: minecraft:arrow` 是**原版 infinity 原文**，别删别改；② `projectile_piercing` 是 `add` + `linear(1.0, 1.0)`；③ 钓鱼两条是**两个独立组件**（`fishing_time_reduction` / `fishing_luck_bonus`），原版分属 `lure` 与 `luck_of_the_sea` 两条附魔；④ `repair_with_xp` 的效果类型是 `minecraft:multiply` + `factor`，不是 `add`。
+  - 互斥 tag 现查（原版 `data/minecraft/tags/enchantment/exclusive_set/`）：`bow.json` = `[minecraft:infinity, minecraft:mending]`、`crossbow.json` = `[minecraft:multishot, minecraft:piercing]` ⇒ 本卡 `endless_quiver` 挂 `bow`、`deep_pierce` 挂 `crossbow`（与 `multishot_plus` 三选一），钓鱼与修补**不写** `exclusive_set`（原版那两条也没有）。
+  - **派前已做真机预验**（S7 做，夹具 `/tmp/r155/` 已删）：四份临时投进 `E:/server-test/config/redtale_project/enchantments/` 并**重启两次**，注册表四条全部可被原版 `/enchant` 命中 —— `endless_quiver 1` → 弓、`deep_pierce IV` → 弩、`master_angler III` → 钓竿、`super_mending 1` → 钻石剑，`data get entity ... HandItems[0].components."minecraft:enchantments"` 逐条回读 `{levels:{"redtale_project:xxx":N}}`，全服 `TagLoader` **0 条**。⇒ **形态已被运行时证明有效，S8 照抄即可**。预验后 4 份 live 配置、4 份 datapack 产物已删，tags 回 9 条引用。
+  - 副本预验（整份 `defaults/` 拷贝 + 四份新文件）：`check_enchants --dir` → `共 13 个文件 · 没有发现问题`、五项附魔尺各 `0 条问题`（`check_enchant_exclusive` 打 `共 13 份`）。夹具 `/tmp/r155/` 已删。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/enchantments/endless_quiver.json5`（**新建**）
+  - `src/main/resources/redtale/defaults/enchantments/deep_pierce.json5`（**新建**）
+  - `src/main/resources/redtale/defaults/enchantments/master_angler.json5`（**新建**）
+  - `src/main/resources/redtale/defaults/enchantments/super_mending.json5`（**新建**）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**只加 4 行**，见下）
+  - `src/main/resources/assets/redtale_project/lang/en_us.json` / `zh_cn.json`（**只许由 `python tools/gen_enchant_lang.py` 生成**，不许手改；生成器幂等）
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改 `enchantments/` 已有 9 份；不改 `items/` / `scripts/` / `affixes/` / `affix_pools/` / `drops/` / `mobs/` / `spawn_rules/`；不改 `ConfigStore.java` 的**任何其它行**（含注释与空行）；不改任何 Java 逻辑、不新建 Java 类；不改 `tools/**`（生成器只许**执行**，不许改）；不改 `tags/`；不取构建锁、不执行 gradle、不启停任何服；**不碰 `E:/server-test/**`**（live 补种与真机验收归 S7）。
+- **接口（S7 定死。四份新文件完整内容逐字如下，行尾一律 LF、无 BOM）**：
+
+  `endless_quiver.json5`（**30 行**）：
+  ```json5
+  {
+    // M4 一档 · 箭矢不消耗（T-0150 / R155）：`minecraft:ammo_use` 形态逐字抄原版 `infinity`（含那条
+    // 看着奇怪的 `match_tool: minecraft:arrow` 条件 —— 原版就这么写，别删、别「修」）。
+    // 与 `infinity` / `mending` 同挂 `#minecraft:exclusive_set/bow`（该 tag 原版内容恰好就是这两条）。
+    id: "redtale_project:endless_quiver",
+    description: "无尽箭袋",
+    description_en: "Endless Quiver",
+    max_level: 1,
+    weight: 1,
+    anvil_cost: 8,
+    slots: ["mainhand"],
+    supported_items: "#minecraft:enchantable/bow",
+    min_cost: { base: 20, per_level_above_first: 0 },
+    max_cost: { base: 50, per_level_above_first: 0 },
+    exclusive_set: "#minecraft:exclusive_set/bow",
+    effects: {
+      "minecraft:ammo_use": [
+        {
+          effect: {
+            type: "minecraft:set",
+            value: 0.0,
+          },
+          requirements: {
+            condition: "minecraft:match_tool",
+            predicate: { items: "minecraft:arrow" },
+          },
+        },
+      ],
+    },
+  }
+  ```
+
+  `deep_pierce.json5`（**26 行**）：
+  ```json5
+  {
+    // M4 一档 · 穿透强化（T-0150 / R155）：`minecraft:projectile_piercing` 形态逐字抄原版 `piercing`。
+    // I 级穿 1 个、满级 IV 穿 4 个（曲线与原版同斜率），成本压低到 `base 3 / 每级 8`。
+    // 与 `piercing` / `multishot` 同挂 `#minecraft:exclusive_set/crossbow` ⇒ 三选一，不许叠。
+    id: "redtale_project:deep_pierce",
+    description: "深穿",
+    description_en: "Deep Pierce",
+    max_level: 4,
+    weight: 5,
+    anvil_cost: 2,
+    slots: ["mainhand"],
+    supported_items: "#minecraft:enchantable/crossbow",
+    min_cost: { base: 3, per_level_above_first: 8 },
+    max_cost: { base: 40, per_level_above_first: 8 },
+    exclusive_set: "#minecraft:exclusive_set/crossbow",
+    effects: {
+      "minecraft:projectile_piercing": [
+        {
+          effect: {
+            type: "minecraft:add",
+            value: { type: "minecraft:linear", base: 1.0, per_level_above_first: 1.0 },
+          },
+        },
+      ],
+    },
+  }
+  ```
+
+  `master_angler.json5`（**34 行**）：
+  ```json5
+  {
+    // M4 一档 · 钓鱼强化（T-0150 / R155）：`fishing_time_reduction` + `fishing_luck_bonus` 两条，
+    // 形态分别逐字抄原版 `lure` / `luck_of_the_sea`；数值各抬一档（III 级 = 降 18 tick / 幸运 +4.5，
+    // 原版 III 级是 15 / +3）。两条组件在原版就是分开的 enchantment，这里合成本模组的一条。
+    // 原版 `lure` / `luck_of_the_sea` 都没有 `exclusive_set`，本文件也不写 ⇒ 可与原版两条共存叠加。
+    id: "redtale_project:master_angler",
+    description: "渔猎精通",
+    description_en: "Master Angler",
+    max_level: 3,
+    weight: 2,
+    anvil_cost: 4,
+    slots: ["mainhand"],
+    supported_items: "#minecraft:enchantable/fishing",
+    min_cost: { base: 15, per_level_above_first: 9 },
+    max_cost: { base: 65, per_level_above_first: 9 },
+    effects: {
+      "minecraft:fishing_time_reduction": [
+        {
+          effect: {
+            type: "minecraft:add",
+            value: { type: "minecraft:linear", base: 6.0, per_level_above_first: 6.0 },
+          },
+        },
+      ],
+      "minecraft:fishing_luck_bonus": [
+        {
+          effect: {
+            type: "minecraft:add",
+            value: { type: "minecraft:linear", base: 1.5, per_level_above_first: 1.5 },
+          },
+        },
+      ],
+    },
+  }
+  ```
+
+  `super_mending.json5`（**26 行**）：
+  ```json5
+  {
+    // M4 一档 · 修补强化（T-0150 / R155）：`minecraft:repair_with_xp` 形态逐字抄原版 `mending`，
+    // 只把 `factor` 从 2.0 抬到 3.0（每点经验修 3 点耐久）。
+    // 原版 `mending` 无 `exclusive_set`，本文件同样不写 ⇒ 同一件装备同时挂两条时两条 effect 都会命中
+    // （修复量叠加）。这是「另做一条、不动原版」的既定代价，不加 tag、不改生成器。
+    id: "redtale_project:super_mending",
+    description: "超级修补",
+    description_en: "Super Mending",
+    max_level: 1,
+    weight: 1,
+    anvil_cost: 6,
+    slots: ["any"],
+    supported_items: "#minecraft:enchantable/durability",
+    min_cost: { base: 30, per_level_above_first: 0 },
+    max_cost: { base: 80, per_level_above_first: 0 },
+    effects: {
+      "minecraft:repair_with_xp": [
+        {
+          effect: {
+            type: "minecraft:multiply",
+            factor: 3.0,
+          },
+        },
+      ],
+    },
+  }
+  ```
+
+  `ConfigStore.java`：在 `              "enchantments/multishot_plus.json5",` 这行**紧后面**加 4 行（缩进 12 空格，**不加注释**，顺序与卡面一致）：
+  ```java
+              "enchantments/endless_quiver.json5",
+              "enchantments/deep_pierce.json5",
+              "enchantments/master_angler.json5",
+              "enchantments/super_mending.json5",
+  ```
+  （即 `ConfigStore.java` numstat **`4	0`**。）
+
+  最后跑一次 `python tools/gen_enchant_lang.py`（**只许执行**）：应打 `解析到 13 份附魔定义` 与两行 `（104 键，enchantment 键 9 → 13）`，`en_us.json` / `zh_cn.json` 各 +4 键（100→104，numstat 各 **`4	0`**）。
+- **判据（只核三件）**：`check_enchants` 文件数 **9→13** 且 0 问题；`check_defaults` 清单 **86→90**；`check_all` 仍 **76/76 · 红 0**。
+- **不核**（各有归属）：附魔在**注册表**里真有 13 条 + 四条的实际数值效果 → S7 重启验（R154-c：新增附魔必须重启，`/redtale reload` 同一次调用里注册表快照已定）；名称显示由 lang 生成器保证、S7 真机看；四条实际数值（省箭 / 穿透数 / 钓鱼 tick / 修复倍率）走原版 codec，不在本卡。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 附魔面：`cd /e/RedtaleProject && python tools/check_enchants.py` → `共 13 个文件 · 没有发现问题 ✓` EXIT=0；`python tools/check_enchant_cost_forms.py` / `check_enchant_slot_forms.py` / `check_enchant_definition_ints.py` / `check_enchant_exclusive.py` / `check_enchant_args_sync.py` → 各自 `0 条问题`（`check_enchant_exclusive` 应打 `共 13 份附魔互斥引用表`）。
+  2. 总闸门：`python tools/check_defaults.py` → `清单 90 条 · 磁盘 90 个 · 问题 0 条`；`python tools/check_all.py` → `共 76 个脚本 · 跑成 76 · 跳过 0 · 红 0` EXIT=0；`python tools/check_lang.py` → 0 条问题（**这条会抓「加了附魔没跑生成器」**）。
+  3. 形态：`git status --porcelain` → 恰 **8 条**（4 `?? src/main/resources/redtale/defaults/enchantments/*.json5` + ` M ConfigStore.java` + ` M lang/en_us.json` + ` M lang/zh_cn.json` + ` M docs/TASKS.md`，**除这八项外不得有第九项**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `4	0`；`git diff --numstat src/main/resources/assets/redtale_project/lang/en_us.json` → `4	0`；`wc -l` 四份新文件 **30 / 26 / 34 / 26**（逐字照抄卡面，**行数必须相等**，不许自行增删注释）；`grep -c $'\r'` 四份新文件各 **0**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/enchantments/ | wc -l` = **0**。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
 
@@ -7108,9 +7281,10 @@ fi
 | C99 | ~~8 只模板怪里 `ash_caster` 是唯一「非氛围怪却零掉落」的一只~~ → **T-0147（R152 派，掉落 6→7）** | R152 现查：`grep -l "drops:" mobs/*.json5 \| wc -l` = **6**（8 只里缺 `ash_caster` / `gloom_moth`），而 C71 明确 `gloom_moth` 是纯装饰、`drops` 留空 ⇒ 真缺口只剩 caster 原型一只。C88/C89 按「原型各一」取样时漏了 caster，属取样遗漏不是范围决策。纯内容：1 新表 + 1 行接线 + 1 行清单 | 无 |
 
 | C100 | ~~武器词条池只覆盖 3 个基底，`hammer` / `spear` / `staff` 三把现役武器零词条（R153 新开）~~ → **T-0148（R153 派 / R154 验）** | R153 现查：`applies_to` 只有 sword/axe/dagger + 4 防具基底；`items/` 带 `weapon_attributes` 的 6 件里 staff/spear/hammer 三件摇不出词条。`AffixRoller.poolFor` 无池即 `null`、零 WARN（`AffixRoller.java:52-72`），`check_affix_reach` 只数池数与段数、对基底覆盖面零可观测 ⇒ 同 C81（护甲零词条）的「沉默内容缺口 + 缺尺」族，本卡一手补池、一手补尺 | ~~无~~ 已收口（R154：`check_weapon_affix_pool` 6 件/6 命中/0 问题，反证 3/3 红，真机三把全摇出词条 3 条） |
-| C101 | 附魔**一档**内容量：`PLAN.md` §10 定 **15~20 条**，R154 现查只有 **5 条**（→ `T-0149` 派 4 条后 **9 条**，仍缺 **6~11 条**） | 一档 = 纯数据包透传原版组件，加一条只写 JSON5 不编译（D32 硬指标），是当前**唯一**既缺量又零风险的管线。剩余可做面（组件名全部在 `ENCHANT-API.md` §1 F3 的 30 个里，形态需逐条从 `E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar` 的 `data/minecraft/enchantment/*.json` 解出核对）：`minecraft:mob_experience` / `block_experience`（经验类）、`projectile_piercing`（穿透）、`ammo_use`（省箭）、`fishing_luck_bonus` / `fishing_time_reduction`（钓鱼）、`armor_effectiveness`、`smash_damage_per_fallen_block`（下落攻击）、`repair_with_xp` | 无（T-0149 验后继续，一条一批 4~5 份） |
+| C101 | 附魔**一档**内容量：`PLAN.md` §10 定 **15~20 条**，R154 现查只有 **5 条**（→ `T-0149` 验后 **9 条** → `T-0150` 派 4 条后 **13 条**，仍缺 **2~7 条**） | 一档 = 纯数据包透传原版组件，加一条只写 JSON5 不编译（D32 硬指标），是当前**唯一**既缺量又零风险的管线。剩余可做面（组件名全部在 `ENCHANT-API.md` §1 F3 的 30 个里，形态需逐条从 `E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar` 的 `data/minecraft/enchantment/*.json` 解出核对）：`minecraft:mob_experience` / `block_experience`（经验类）、`projectile_piercing`（穿透）、`ammo_use`（省箭）、`fishing_luck_bonus` / `fishing_time_reduction`（钓鱼）、`armor_effectiveness`、`smash_damage_per_fallen_block`（下落攻击）、`repair_with_xp`（**已用**：`ammo_use`/`projectile_piercing`/`fishing_time_reduction`/`fishing_luck_bonus`/`repair_with_xp` 五项进 `T-0150`）⇒ 剩 `mob_experience`/`block_experience`/`armor_effectiveness`/`smash_damage_per_fallen_block` 四项**原版数据包无样张**（见 C103） | 无（T-0150 验后继续，一批 4~5 份） |
 | C102 | 生成的 datapack **孤儿不清**（R154 新开，**未派**）：配置删掉后 `world/datapacks/redtale_project/data/redtale_project/enchantment/*.json` 仍在磁盘、**注册表照旧生效**（`frost_edge` 自 R24 起一直如此，R24 已记为「演练残留口径」），而 `check_enchants --datapack` 对「仅磁盘有」只打 `[提示]`、不改退出码 | 缺的是一把「配置面 ↔ 产物面」双向尺：目录数、文件名集合、以及**产物里的 effects 是否与配置一致**（配置改了但没重生成 = 静默用旧值）。**不立即派的理由**：① 这是 `check_enchants --datapack` 的既有缺口，改它要动 S7 的脚本（`tools/**` 归 S7）；② 是否「清理孤儿」属运行期行为（生成器删文件有风险，可能删到别的数据包），要先想清楚是「报红」还是「自动 prune」| 待定语义 |
 
+| C103 | 一档附魔**剩余 2~7 条**的组件面里，四项**没有原版样张**（R155 新开，**未派**）：`mob_experience` / `block_experience` / `armor_effectiveness` / `smash_damage_per_fallen_block` —— 原版 42 份 `data/minecraft/enchantment/*.json` 一条都不用它们（`grep` 现查 0 命中） | 形态只能靠读 codec（`javap -p -c` 解 `EnchantmentEffectComponents` + `LevelBasedValue`），属 R154-b「未见过的组件先真机预验」的**前置调研**，不能直接派 S8。有样张可走的只剩 `crossbow_charge_time`（`quick_charge.json`，但原版那条无 `exclusive_set`、与我们 `multishot_plus`/`deep_pierce` 同挂十字弩，会叠出负充能时长 ⇒ 需要 Aki 定「要不要钳制」或加互斥 tag = 改生成器）。**结论：一档 13 条已够验收 D32；再往上要先解决「无样张组件的形态取证」或「充能叠负」两条** | Aki/调研 |
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
 ## 7. 验收命令速查

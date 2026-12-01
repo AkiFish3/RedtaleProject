@@ -3537,3 +3537,29 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R154-a | **`/redtale tooltip <content>` 的词条是「每次调用现摇」的**（`ItemFactory.build` 每次都 `rollAffixes(content, random)`，见 `ItemFactory.java:104-147` 注释「生成时机 = 掉落时」）⇒ tooltip 只能证明「该基底命中池、能摇出词条」，**不能**当「某件已发放物品的词条」的证据；要验存量物品的词条必须 `data get` 读那件实体的 `components`。 |
 | R154-b | **仓库里没出现过的原版组件，先真机预验再派单**：派卡前把拟定的 JSON5 投进 live、**重启**、用原版 `/enchant` 命中一次，再删回原状。本轮四份附魔因此「一次派中」，S8 不需要试错。形态来源必须是**原版数据包本体**（客户端 jar 的 `data/minecraft/enchantment/*.json`），不许凭记忆写 —— `docs/ENCHANT-API.md` §1 F3 只给了 30 个组件名，`damage_protection` / `item_damage` / `projectile_count` 的**内部结构**只有原版文件能定。 |
 | R154-c | **新增附魔必须重启，改数值才够热更**：附魔是启动期 datapack registry（R21-c 老账）。`/redtale reload` 会在同一次调用里重生成 datapack 并触发重载，此时注册表快照已定 ⇒ `TagLoader ... missing references` + `/enchant` `Can't find element`；**再补一次原版 `/reload` 也不够**（本轮实测两次 reload 同报）。凡「新增附魔/新增 datapack registry 条目」的验收，**起服命令写重启，不写 reload**。 |
+
+## R155 · 2026-12-02 04:0x~04:3x · 验 T-0149（附魔一档 5→9 收口，四条注册表全命中）+ 「首启必刷两类错」定性 + 派 T-0150（一档 9→13，四条新组件面预验）
+
+- **验收 T-0149 → VERIFIED**（3/3 离线 + 真机，S8 零偏差）：① 附魔面 `check_enchants` **9 个文件/0** EXIT=0、五项附魔尺（`cost_forms` / `slot_forms` / `definition_ints` / `exclusive` **共 9 份** / `args_sync`）各 **0 条问题**；② 总闸门 `check_defaults` **86·86·0**、`check_all` **76/76 红 0** EXIT=0、`check_lang` **2 文件/0**；③ 形态 `git status` 恰 **8 条**、numstat **`4	0`** 三处（ConfigStore / en_us / zh_cn）、四份新文件 `wc -l` **30 / 25 / 50 / 34** 与卡面逐字相等、CR **0**、禁词 **0**。
+- **真机（构建 + 测试服 2 启 2 停）**：构建 EXIT=0（锁取删 40s，jar **718775 B**，R154 为 715340，+3435 B = 四份 JSON5；`unzip -l` 里 `defaults/enchantments/` **9 份**）。
+  - **首启 `Done (2.493s)` 但有两类报错**（各 4 条）：`TagLoader Couldn't load tag minecraft:{in_enchanting_table,on_random_loot,tradeable} ... missing references: redtale_project:{supreme_protection,supreme_efficiency,supreme_unbreaking,multishot_plus}` + `ItemStack Tried to load invalid item: 'Failed to get element redtale_project:supreme_unbreaking ...'`。
+  - **重启后 `Done (2.569s)`：TagLoader 0 / 无效物品 0 / RedtaleProject WARN·ERROR 0**。`redtale enchant list` **10 条**（9 内容 + `frost_edge` 残留，R24 口径）、`redtale reload` **86→90 份**（+4 = 四份新默认文件，第四份证据）、`redtale status` 内容 18 件 / 基底 14。
+  - **原版 `/enchant` 四条各命中一次**（`data get entity ... HandItems[0].components."minecraft:enchantments"` 回读）：`supreme_unbreaking 3`（钻石剑）、`supreme_efficiency 4`（钻石镐）、`supreme_protection 3`（钻石胸甲）、`multishot_plus 1`（弩）。附魔互斥/成本枝未变。
+- **真发现（R155-a）「首启必刷两类错」是 R154-c 的完整形态，不是内容事故**：新增附魔的那一启里，`ConfigStore` 先补种 JSON5 → 生成器写 datapack（`world/datapacks/.../enchantment/*.json` 确实多出 4 份）→ 但**本次启动的注册表快照已经定完** ⇒ tags 引用缺失 + 存档/进度里带这些附魔的物品解不出来。判「T-0149 失败」前必须先数重启次数；**第二次启动才是判据**（本轮 2 启：第 1 启 8 条错、第 2 启 0 条）。顺带确认：R154 预验的「残留」不止 config 与 datapack —— 存档面还留着 4 件带新附魔的物品，它们就是首启 4 条 `Tried to load invalid item` 的来源。
+- **派 T-0150**（在制品 **1/3**）：`enchantments/` 一档 **9→13**（`endless_quiver` 30 行 / `deep_pierce` 26 / `master_angler` 34 / `super_mending` 26，全文逐字给死）+ `ConfigStore` **+4 行** + 跑一次 `gen_enchant_lang.py`（100→104 键）。缺口靠数：§10 目标 **15~20** vs 现查 **9**，一档纯 JSON5 零编译（D32 硬指标）。五条新组件面 `ammo_use` / `projectile_piercing` / `fishing_time_reduction` / `fishing_luck_bonus` / `repair_with_xp` 全部**原版有样张**（`infinity` / `piercing` / `lure` / `luck_of_the_sea` / `mending`）。
+- **派前真机预验（R154-b 续）**：四份投进 live 并**重启两次**，`/enchant` 四条全命中（`endless_quiver 1` / `deep_pierce IV` / `master_angler III` / `super_mending 1`），`data get` 逐条回读、`TagLoader` **0**；预验后按「双盘 + reload」清场（`config` 4 份 + `datapack` 4 份删掉 → `redtale reload` 重写 tags 回 **9 条引用**）。副本预验 `check_enchants --dir` → `共 13 个文件 / 0`、五项附魔尺各 0（`exclusive` 打 `13 份`）。新开池 **C103**（一档再往上要先解决「无样张组件的形态取证」或「`crossbow_charge_time` 叠负」）。
+- 口径 §13.158 R155-a~d：首启两类错先数重启 / `/enchant` 只吃主手 / reload 份数是新增内容的第二证据 / 预验清场要「双盘 + reload 重写 tags」。
+- 七门禁全 0：`check_all` **76/76 红 0**、`check_tasks` **150 张卡 · 在制品 1 · 问题 0**、`check_contracts` **131 条/0**、`check_docs` **171 份/663 引用/0**、`check_rounds` 0、`check_ownership` 0、`check_checkall` 0。
+- 环境：构建 1 次（锁取删 40s）、测试服 **4 启 4 停**（验 T-0149 两启 + 预验两启）、**正式服未触碰**（25565~25579 全程无 LISTEN）、live jar `.r154.bak`、预验 4 份 live 配置与 4 份 datapack 产物已删、实体与掉落物已清、`/tmp/r155/` 与 `/tmp/vanilla-ench/` 夹具已删、工作区无锁。
+- 收尾：`docs/ROUND-R155-ENCH9.md`、PLAN §13 R155 + §13.158、ROUNDS、TASKS（T-0149 VERIFIED + T-0150 OPEN + 池 C101 收窄 / C103）、CONTRACTS §4.132、协作板 §3。
+- 下轮：验 T-0150（离线 `check_enchants` **13 文件/0**、`check_defaults` **90**、`check_all` **76/76**、`check_lang` 0；**必须重启**，`enchant list` 应 **14 条 = 13 内容 + `frost_edge` 残留**，`reload` 应 **90→94 份**，再用原版 `/enchant` 命中四条各一次 —— **护甲/副手附魔要先换主手**）；M7 真机与 Q-021~Q-026 等 Aki；C94 / C98 / C103 待拍板或调研。
+
+### §13.158 R155 的四条口径（首启两类错 / `/enchant` 只吃主手 / reload 份数 / 预验清场）
+
+| 编号 | 口径 |
+|---|---|
+| R155-a | **新增附魔的那一启「必刷两类错」，判失败前先数重启次数**：首启日志同时出现 `TagLoader Couldn't load tag minecraft:in_enchanting_table ... missing references: redtale_project:<新附魔>`（3 条 tag）与 `ItemStack Tried to load invalid item: 'Failed to get element redtale_project:<新附魔>'`（存档面物品解不出）。原因是 `ConfigStore` 补种 → 生成器写 datapack 发生在**注册表快照之后**，本次启动永远看不到。**第二次启动 0 条才是判据**（R154-c 的完整形态：光看 `/redtale reload` 两次都不够，必须重启一次）。存档面的 `invalid item` 不是内容错，是「注册表还没有」的正常后果。 |
+| R155-b | **原版 `/enchant` 只作用于主手**：给护甲/副手附魔必须先 `item replace entity <target> weapon.mainhand with <物品>` 换到主手再 `enchant`，否则报 `<物品> cannot support that enchantment` —— 这句长得像「附魔没注册」，实际是**槽位不对**。本轮 `supreme_protection` / `multishot_plus` 首跑即被这句误伤，换手后立刻命中。验注册表用 `/enchant`（真走 `Enchantment` 注册表查找），不要用自家命令（`redtale enchant list` 读的是配置面）。 |
+| R155-c | **`/redtale reload` 的份数随「新增默认文件」增长，是新增内容卡的第二证据**：T-0149 四份新 JSON5 ⇒ `reload` **86→90**；同时 `check_defaults` 86·86·0。**但删除文件时 reload 只打「删除 4 条」、datapack 产物不会自动删**（C102 的具体形态：配置面与产物面是两张盘）。 |
+| R155-d | **预验清场要「双盘 + reload 重写 tags」**：R154-b 的预验只删了 config 与 datapack 产物，**没重写 tags**，于是下一次启动 tags 里仍留着 4 条不存在的引用 → `TagLoader` 红。正确顺序：跑 `redtale reload`（以「删掉后的配置」重建 datapack 与 tags，验证 `in_enchanting_table.json` 引用数回到 9）→ 停服 → 再删 datapack 里的孤儿 json。任一顺序反了，下一轮验收会继承上一轮的假红。 |
+
