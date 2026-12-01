@@ -1929,3 +1929,16 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   - `tools/check_all.py` 在 `"check_affix_kind_sync.py",` 后 **+1 行**，脚本数 **75→76**。
   - **尺必须自证**：对未改 `applies_to` 的 `defaults` 副本跑，必须报 `共 6 件武器 · 3 命中词条池 · 3 条问题`（`demo_battlestaff` / `demo_spear` / `demo_warhammer`），EXIT=1。只报绿不报红的尺不算验收。
 - **词条覆盖面现状（C100）**：6 件带 `weapon_attributes` 的武器里 `staff` / `spear` / `hammer` 三件在本卡之前**摇不出任何词条**（`AffixRoller.poolFor` 返回 `null`、零 WARN）。`amulet` 基底（`demo_stew` / `gem_ruby` / `gem_sapphire`）**不是装备**，不进武器尺、也不加池。
+
+### 4.131 词条池 6/6 收口（T-0148 合流）+ 附魔一档 5→9 接口冻结（T-0149，R154 派）
+
+- **T-0148 → VERIFIED（已合流）**：`affix_pools/sword_common.json5` 的 `applies_to` 6 基底、`check_weapon_affix_pool.py` 95 行入库、`check_all` **76**。真机 `reload` **86 份**、`/redtale tooltip` 三把原零池武器（staff / spear / hammer）**全部摇出「词条 3」**、`validate` 18 件 / 问题 0 ⇒ 词条池基底覆盖面 **6/6 收口**（护甲 4 基底早已在 `armor_common` 内；`amulet` 基底非装备，不进尺）。
+- **尺自证口径（R154）**：凡「补覆盖面」类的尺（`check_weapon_affix_pool` 一类）必须在**改前副本**上报红才算验收。本轮反证读数 `6 件 · 3 命中 · 3 条问题` EXIT=1，三条逐字点名三个基底 —— 这一步不可省，否则尺可能是「照着改后结果写死的」。
+- **tooltip 口径（R154-a）**：`/redtale tooltip <content>` 每次都 `ItemFactory.build` → `rollAffixes(content, random)`（`ItemFactory.java:104-147`「生成时机 = 掉落时」）⇒ **词条是现摇的**。tooltip 只能证明「基底命中池且能摇出词条」，不能证明「某件已发放物品的词条」；验存量物品必须 `data get` 读该实体 `components`。
+- **T-0149 接口冻结（新）**：`defaults/enchantments/` 新增 4 份（`supreme_protection` 30 行 / `supreme_efficiency` 25 / `supreme_unbreaking` 50 / `multishot_plus` 34，全文在卡面，行数须逐字相等），`ConfigStore` 在 `"enchantments/ember_bite.json5",` 后 **+4 行**，`check_defaults` 82→**86**、`enchantments/` **5→9**，`check_enchants` 从 `共 5 个文件` → `共 9 个文件`。
+  - 组件面（`D32` 数据点）：新增 `minecraft:damage_protection` / `minecraft:item_damage` / `minecraft:projectile_count` / `minecraft:projectile_spread` 四个，仓库内 `effects` 组件种类 **5→8**（既有 `damage` / `attributes` / `knockback` / `post_attack`+`ignite` / `scripted`）。
+  - **内部结构来源**：必须照抄原版数据包本体（`E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar` 的 `data/minecraft/enchantment/{protection,efficiency,unbreaking,multishot}.json`）。`ENCHANT-API.md` §1 F3 只给组件**名**，`damage_protection` 的 `damage_source_properties` 条件、`item_damage` 的护甲/非护甲双分支、`projectile_count`+`projectile_spread` 的配对关系都只有原版文件能定。
+  - **`MINING_EFFICIENCY` 属性 id**：`minecraft:player.mining_efficiency`（原版 efficiency.json 实证，与 ENCHANT-API §1 F7 一致）。
+  - **派前已真机预验**（R154-b）：四条在测试服重启后全部被原版 `/enchant` 命中（`supreme_unbreaking III` / `supreme_protection III` / `supreme_efficiency IV` / `multishot_plus 1`），`data get` 回读 `{"minecraft:enchantments":{levels:{"redtale_project:supreme_efficiency":4}}}` ⇒ S8 拿到的卡面形态已被运行时证明有效。
+- **新增附魔必须重启（R154-c，复现 R21-c）**：附魔是**启动期 datapack registry**。`/redtale reload` 在同一次调用里重生成 datapack 并触发重载，注册表快照已定 ⇒ 日志 `TagLoader Couldn't load tag minecraft:in_enchanting_table ... missing references: redtale_project:supreme_*`、命令面 `Can't find element 'X' of type 'minecraft:enchantment'`；**再补一次原版 `/reload` 仍失败**（本轮两次 reload 同报），重启后 0 条报错。⇒ 凡「新增附魔 / 新增 datapack registry 条目」的验收，起服命令写**重启**，不写 reload；改已有附魔的数值才走热更。
+- **datapack 孤儿不清（C102）**：配置删掉后 `world/datapacks/redtale_project/data/redtale_project/enchantment/*.json` 仍在磁盘、注册表照旧生效（`frost_edge` 自 R24 起一直在，`enchant list` 因此长期比配置多 1 条）。`check_enchants --datapack` 对「仅磁盘有」只打 `[提示]`、不改退出码 ⇒ 目前靠人工口径（`enchant list` 条数 = 配置条数 + 1）判读。

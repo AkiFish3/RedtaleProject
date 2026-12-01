@@ -3518,3 +3518,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R153-b | **`build/libs` 只许 gradle 写，备份一律 `.bak` 同目录或 `E:/tmp`**：本轮一条 `cp live.jar build/libs/…` 把刚构建的新 jar 反向覆盖，靠 `stat` 的字节数（714714 vs 715327）才发现。凡「先备份再覆盖」的脚本，**源和目标必须一对一并写死方向**；覆盖前后各 `stat -c %s` 一次，数字对不上立刻停。 |
 | R153-c | **清场顺序：先杀怪 → 再清掉落 → 再读零基线**：首轮读到的 item 基线是 2，因为上一轮残留的一只 `ash_caster` 在被杀时掉了 2 件 —— 顺序反了就会把「上轮残留怪产出」误判成「本轮内容泄漏」。凡是「基线必须为 0」的验收，先 `execute if entity @e[type=<原型>]` 确认怪也归零。 |
 | R153-d | **真产出判据用 `execute as @e[type=item] run data get entity @s Item` 逐件打印**，不用 `execute if entity` 的计数：前者能读出 `id` / `count` / `components`，本轮正是靠它看到 `redtale_project:content: {content_id: "gem_ruby"}`，证明**裸名内容 id 走组件分支**而不是掉了个同名原版物。概率性条目（`chance 0.1`）要按期望值配击杀数（本轮 18 只，期望 40.5 件 / 实测 41 件）再下结论，单次未命中不算异常。 |
+
+## R154 · 2026-12-01 21:4x~22:0x · 验 T-0148（词条池基底 6/6 收口）+ 派 T-0149（附魔一档 5→9，**派前真机预验**）
+
+- T-0148 `[DONE]` → **VERIFIED**（3/3 + 真机，S8 零偏差）：静态 `check_weapon_affix_pool -v` 六行全命中、末行 `共 6 件武器 · 6 命中词条池 · 0 条问题`；**尺的自证**（`git show HEAD:` 还原未改副本）→ `3 命中 / 3 条问题` EXIT=1，逐字点名 staff/spear/hammer；`check_all` **76/76 红 0**、`check_checkall` 1 份/0、`check_defaults` 82·82·0；形态 4 条、numstat `1	1` / `1	0`、新尺 95 行、CR 0、禁词 0。构建 EXIT=0（jar **715340 B**，+13 B = 三份基底字面量；`unzip -p` 确认 jar 内 `applies_to` 6 基底）+ 测试服 1 启 1 停（`Done (2.434s)`）：`reload` **86 份**、`tooltip` 三把原零池武器**全部摇出 3 条词条**（staff keen/of_the_bear/runed、spear executioner/of_ruin/runed、hammer sharp/of_the_bear/runed）、longsword 回归 3 条、`validate` 18 件/问题 0、本模组 WARN/ERROR 0。
+- **派前真机预验（R154-b，新做法）**：T-0149 的四份附魔用的全是仓库里没出现过的组件（`damage_protection` / `item_damage` / `projectile_count` / `projectile_spread`）。S7 先解出原版 `data/minecraft/enchantment/{protection,efficiency,unbreaking,multishot}.json`（`E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar`）照抄形态，投进 live 并**重启**，四条全部被原版 `/enchant` 命中（`supreme_unbreaking III`/`supreme_protection III`/`supreme_efficiency IV`/`multishot_plus 1`，`data get` 回读 `{"minecraft:enchantments":{levels:{"redtale_project:supreme_efficiency":4}}}`），全服 tag 报错 0 ⇒ **S8 拿到的卡面形态已被运行时证明有效，不用试错**。预验后 4 份 live 配置与 4 份 datapack 产物均已删回原状。
+- **复现 R21-c（R154-c）**：新增附魔 = **必须重启**。`/redtale reload` 在同一次调用里重生成 datapack 并触发重载，注册表快照已定 ⇒ `TagLoader Couldn't load tag minecraft:in_enchanting_table ... missing references: supreme_*`，`/enchant` 报 `Can't find element ...`；**再单独 `/reload` 一次仍失败**（两次 reload 同报），重启后 0 条报错。T-0149「不核」栏已写死这条。
+- **派 T-0149**（在制品 1/3）：`enchantments/` 一档 **5→9**（`supreme_protection` 30 行 / `supreme_efficiency` 25 / `supreme_unbreaking` 50 / `multishot_plus` 34，全文逐字给死）+ `ConfigStore` **+4 行** + 跑一次 `gen_enchant_lang.py`（96→100 键，生成器幂等已验）。缺口靠数：`PLAN.md` §10 一档目标 **15~20** vs 现查 **5**，且一档纯 JSON5 零编译（D32 硬指标）。新开 **C101**（仍缺 6~11 条，列 8 个待做组件面）/ **C102**（生成的 datapack 孤儿不清，`frost_edge` 自 R24 起在盘）。
+- 口径 §13.157 R154-a~c：新增附魔要重启 / 未见过的组件先真机预验再派单 / tooltip 的词条是现摇的。
+- 七门禁全 0（check_all 76/76、check_tasks **149** 在制品 1、contracts 130、docs 170 份、rounds/ownership/checkall）。环境：构建 1 次（锁取删 7s）、测试服 **3 启 3 停**（验 T-0148 / 派前预验 / 预验重启取证）、**正式服未触碰**（四端口全程无 LISTEN）、live jar `.r153.bak`、live `sword_common.json5` `.r153.bak`、夹具 `build/r154` + `build/r154b` 已删、探针僵尸 5 只已 kill、预验 4 份 live 配置与 4 份 datapack 产物已删。
+- 收尾：`docs/ROUND-R154-AFFIX6.md`、PLAN §13 R154 + §13.157、ROUNDS、TASKS（T-0148 VERIFIED + T-0149 OPEN + 池 C100 收口/C101/C102）、CONTRACTS §4.131、协作板 §3。源码 `R154` 提交；镜像 `mail_sync_docs.py sync`。
+- 下轮：验 T-0149（离线 `check_enchants` **9 文件/0**、`check_defaults` **86**、`check_all` **76/76**；真机**必须重启**后 `/redtale enchant list` 应 10 条 = 9 内容 + `frost_edge` 残留，再用原版 `/enchant` 命中四条各一次）；之后继续 C101（经验/穿透/省箭/钓鱼四族）；M7 真机与 Q-021~Q-026 等 Aki；C94 / C98 待 Aki 拍板。
+
+### §13.157 R154 的三条口径（新增附魔 / 未见组件 / tooltip 现摇）
+
+| 编号 | 口径 |
+|---|---|
+| R154-a | **`/redtale tooltip <content>` 的词条是「每次调用现摇」的**（`ItemFactory.build` 每次都 `rollAffixes(content, random)`，见 `ItemFactory.java:104-147` 注释「生成时机 = 掉落时」）⇒ tooltip 只能证明「该基底命中池、能摇出词条」，**不能**当「某件已发放物品的词条」的证据；要验存量物品的词条必须 `data get` 读那件实体的 `components`。 |
+| R154-b | **仓库里没出现过的原版组件，先真机预验再派单**：派卡前把拟定的 JSON5 投进 live、**重启**、用原版 `/enchant` 命中一次，再删回原状。本轮四份附魔因此「一次派中」，S8 不需要试错。形态来源必须是**原版数据包本体**（客户端 jar 的 `data/minecraft/enchantment/*.json`），不许凭记忆写 —— `docs/ENCHANT-API.md` §1 F3 只给了 30 个组件名，`damage_protection` / `item_damage` / `projectile_count` 的**内部结构**只有原版文件能定。 |
+| R154-c | **新增附魔必须重启，改数值才够热更**：附魔是启动期 datapack registry（R21-c 老账）。`/redtale reload` 会在同一次调用里重生成 datapack 并触发重载，此时注册表快照已定 ⇒ `TagLoader ... missing references` + `/enchant` `Can't find element`；**再补一次原版 `/reload` 也不够**（本轮实测两次 reload 同报）。凡「新增附魔/新增 datapack registry 条目」的验收，**起服命令写重启，不写 reload**。 |
