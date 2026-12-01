@@ -6629,7 +6629,7 @@ fi
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - 2026-12-01 00:41 · 完成 · `src/main/resources/redtale/defaults/spawn_rules/overworld_stray_archer.json5`（新建 18 行）、`src/main/resources/redtale/defaults/spawn_rules/overworld_witch_caster.json5`（新建 16 行）、`src/main/java/com/redtale/project/core/config/ConfigStore.java`（+4 行：2 注释 + 2 清单） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_spawn_conditions.py -v` 3 份规则/0 条问题、`check_spawn.py` 1/0、`check_defaults.py` 79/79/0、`check_mobs.py` 17/0、`check_all.py` 75/75 红 0 EXIT=0；② `git status` 恰 4 条（2 `??` + ConfigStore/TASKS 2 ` M`）、ConfigStore numstat `4 0`、新文件 wc 18/16、id grep 各 1、禁词 0；③ 两新文件与卡面逐字 MATCH 18/16、ConfigStore 插入 4 行逐字 MATCH、新文件 CR=0 全 LF / ConfigStore CRLF 保持、clean_json5 解析打 `frost_archer` / `ash_caster` · 待 S7 live 补种 2 份 → `reload` 81→83 → `spawn list` 3 条 → `spawn replace probe` 验 stray/witch 命中；自然刷怪真命中仍挂 D-02
 
-### T-0146 · [OPEN] 刷怪替换 3→5：`skeleton`→`bone_summoner`、`goat`→`iron_horn_charger` 两条新规则（M6 出口「怪真在世界里出现」第二批，D26 / D4，内容面卡，池 C97）
+### T-0146 · [VERIFIED] 刷怪替换 3→5：`skeleton`→`bone_summoner`、`goat`→`iron_horn_charger` 两条新规则（M6 出口「怪真在世界里出现」第二批，D26 / D4，内容面卡，池 C97）
 
 - 派单：S7 · 2026-12-01 03:0x（R151）、在制品 **1/3**（本卡）
 - 目标：`spawn_rules/` 现为 **3 份** ⇒ 8 只模板怪里 **5 只**仍无自然刷怪入口（`stone_footman` / `bone_summoner` / `iron_horn_charger` / `gale_harrier` / `gloom_moth`，只能靠 `mob spawn`）。本卡再补 2 条，让 `bone_summoner`（summoner 原型）与 `iron_horn_charger`（charger 原型）首次有自然刷怪入口。规则 **3→5 条**；剩 3 只留池 **C98**。
@@ -6702,6 +6702,60 @@ fi
   1. 对账：`cd /e/RedtaleProject && python tools/check_spawn_conditions.py` → `共 5 份刷怪规则条件表 · 0 条问题` EXIT=0；`python tools/check_spawn.py` → 0 条问题 EXIT=0；`python tools/check_defaults.py` → `清单 81 条 · 磁盘 81 个 · 问题 0 条`；`python tools/check_mobs.py` → 0；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
   2. 形态：`git status --porcelain` → 恰 **4 条**（2 `?? src/main/resources/redtale/defaults/spawn_rules/{overworld_skeleton_summoner,overworld_goat_charger}.json5` + 1 条 ` M src/main/java/com/redtale/project/core/config/ConfigStore.java` + 1 条 ` M docs/TASKS.md`）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `4	0`；`wc -l` 两份新文件各 **18** / **16** 行（S7 派前实测，`wc -l` 数换行符）；`grep -c 'id: "redtale_project:overworld_'` 两份各 **1**；`grep -h "match:" src/main/resources/redtale/defaults/spawn_rules/*.json5` 五行**互不重叠**（`skeleton` / `goat` 不出现在前三条规则里）；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/spawn_rules/ | wc -l` = **0**。
   3. 逐字：两份新文件与卡面代码块**逐字相同**（注释含全角 `（` `）` `·` / `<=`）；`grep -c $'\r'` 两份各 **0**（全 LF）；`cd /e/RedtaleProject/tools && python -c "import sys;sys.path.insert(0,'.');from check_progress import clean_json5;import json;print(json.loads(clean_json5(open('../src/main/resources/redtale/defaults/spawn_rules/overworld_skeleton_summoner.json5',encoding='utf-8').read()))['mob'])"` 打 `bone_summoner`、同法换 `overworld_goat_charger` 打 `iron_horn_charger`（**本机没装 `json5` 模块，别用 `import json5`**，仓内 `clean_json5` 才是既有口径）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-01 04:46 · 完成 · src/main/resources/redtale/defaults/spawn_rules/overworld_skeleton_summoner.json5（新建 18 行）、src/main/resources/redtale/defaults/spawn_rules/overworld_goat_charger.json5（新建 16 行）、src/main/java/com/redtale/project/core/config/ConfigStore.java（+4 行：2 注释 + 2 清单） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_spawn_conditions.py -v` 5 份/7 维/0、`check_spawn.py` 1/0、`check_defaults.py` 81/81/0、`check_mobs.py` 19/0、`check_all.py` 75/75 红 0 EXIT=0；② `git status` 恰 4 条（2 `??` + ConfigStore/TASKS 2 ` M`）、ConfigStore numstat `4 0`、新文件 wc 18/16、id grep 各 1、5 条 match 零重叠、禁词 0；③ 两新文件与卡面逐字 MATCH 18/16、ConfigStore 插入 4 行逐字 MATCH、新文件 CR=0 全 LF / Java CRLF 保持、clean_json5 解析打 `bone_summoner` / `iron_horn_charger` · 待 S7 live 补种 2 份 → `reload` 83→85 → `spawn list` 5 条 → `spawn replace probe` 验 skeleton/goat 命中（CREATURE 类别路径真机未验，自然刷怪真命中仍挂 D-02）
+- 2026-12-01 09:3x · S7 验收 **VERIFIED**（3/3 + 真机，S8 零偏差）· 静态：`check_spawn_conditions.py` **5 份 · 0 问题**（`-v` 5 份/7 维）、`check_spawn` 1/0、`check_defaults` **81·81·0**、`check_mobs` 19/0、`check_all` **75/75 红 0**；`git status` 恰 4 条、ConfigStore numstat **`4	0`**、新文件 `wc -l` **18 / 16**、CR 各 0、`clean_json5` 解出 `bone_summoner` / `iron_horn_charger`（与卡面逐字一致，零差异）· 真机：构建 EXIT=0 jar **714714 B**（jar 内 `spawn_rules/` **5 份**）+ 测试服 1 启 1 停（`Done (2.262s)`）→ `reload` **83→85 份**、`spawn list` **5 条 · 引用怪物 5 只**、`spawn check` 0 问题；probe：`skeleton` @ midnight/`0 100 0` **可达 0.30**、`goat` @ day/`0 100 0` **可达 0.40**（`0 64 0` 条件不满足 = 亮度门在真算）、`cow` 五条全 `match 不符`、回归 `zombie`/`stray`/`witch` 零漂移 · **CREATURE 类别欠账已结**：`NaturalSpawner.spawnCategoryForPosition` → `isValidPositionForMob` → `EventHooks.checkSpawnPosition`（字节码 `offset 609`）→ `MobSpawnEvent.PositionCheck`，该方法按 `MobCategory` 参数化、`SPAWNING_CATEGORIES` 只滤掉 `MISC` ⇒ goat 规则不是死配置
+
+### T-0147 · [OPEN] 掉落 6→7：`ash_caster` 补掉落表 + 接线（M6 第四层最后一只真实缺口，D1 / D17，内容面卡，池 C99）
+
+- 派单：S7 · 2026-12-01 09:3x（R152）、在制品 **1/3**（本卡）
+- 目标：`drops/` 现为 **6 份**，`mobs/` **8 只**里有 `drops:` 的 **6 只** ⇒ `ash_caster`（caster 原型）是**唯一**还没产出的非氛围怪。C88/C89 两卡补 5 只时按「melee / ranged / summoner / charger / flyer 各一」取样，把 caster 漏在外面；`gloom_moth` 按 C71 定义 `drops` 留空，**不算缺口**。本卡补齐 `ash_caster`，掉落表 **6→7 张**、接线怪 **6→7 只**。
+- 取证（R152 现查，零推断）：
+  - `grep -l "drops:" mobs/*.json5 | wc -l` → **6**；`ls drops/` → **6 份**；`grep -H "drops:" mobs/*.json5` 缺 `ash_caster` / `gloom_moth` 两只。
+  - `mobs/ash_caster.json5` 现查：`base: "caster"`、`scale 1.0`、`level 8`、`undead: true`、`mainhand staff` / `head helmet`、两条技能（`ember_burst` 0.5 / `arc_bolt` 0.25）、**无 `drops:` 键**。
+  - `xp` 现役区间 **5~12**（`grep -h "xp:" drops/*.json5` → 5 / 6 / 7 / 9 / 10 / 12）；本表取 **8** = 该怪 `level: 8`，落在区间中部。
+  - 宝石内容 id 现查只有 `gem_ruby` / `gem_sapphire` 两个（`grep -rh 'id: "gem_' items/*.json5`）⇒ 火系主题取 `gem_ruby`。
+  - 字段语义照 `drops/ember_guard.json5` 头注释（`rolls` 次掷骰、`min`/`max` 区间、同 item 聚合、`xp` 白值加在原版经验上）；**内容 id 写裸名**（`gem_ruby`），原版物品写全名（`minecraft:coal`）。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/drops/ash_caster.json5`（**新建**）
+  - `src/main/resources/redtale/defaults/mobs/ash_caster.json5`（**只加 1 行**，见下）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**只加 1 行**，见下）
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改 `drops/` 其它 6 份、不改 `mobs/` 其它 7 只、不改 `items/` `skills/` `spawn_rules/`；不改 `ConfigStore.java` 的**任何其它行**（含注释与空行）；不做任何其它 Java 改动、不新建 Java 类；不改 `tools/**`、不改其它 `docs/**`；不新建脚本 / 语言键 / 贴图；不取构建锁、不执行 gradle、不启停任何服；**不碰 `E:/server-test/config/`**（新文件由 `ConfigStore` 启动期补种，归 S7）。
+- **接口（S7 定死。新文件的完整内容逐字如下，行尾一律 LF、无 BOM）**：
+
+  `src/main/resources/redtale/defaults/drops/ash_caster.json5`（**12 行**）：
+  ```
+  // 掉落表示范（M6 第四层 · R152 / T-0147）：灰烬术士死后掉什么。
+  // caster 原型是 8 只模板怪里最后一只零产出的（`gloom_moth` 按 C71 定义留空，不算缺口）。
+  // 火系主题：烈焰粉 + 煤炭 + 低概率红宝石；`xp` 取 8（= `level: 8`，落在现役 5~12 区间中部）。
+  {
+    id: "ash_caster",
+    xp: 8,
+    drops: [
+      { item: "minecraft:blaze_powder", min: 1, max: 2, chance: 0.5, rolls: 1 },
+      { item: "minecraft:coal", min: 1, max: 3, chance: 0.7, rolls: 1 },
+      { item: "gem_ruby", min: 1, max: 1, chance: 0.1, rolls: 1 },
+    ],
+  }
+  ```
+
+  `src/main/resources/redtale/defaults/mobs/ash_caster.json5`：在文件**末尾** `  ],`（`skills` 数组的收尾行）与 `}` 之间插 1 行，位置与 `stone_footman` / `bone_summoner` 一致（`drops:` 一律在 `skills:` 之后）：
+  ```json5
+    drops: "ash_caster",
+  ```
+
+  `src/main/java/com/redtale/project/core/config/ConfigStore.java`：在 `            "drops/gale_harrier.json5",` 这行**紧后面**加 1 行：
+  ```java
+              "drops/ash_caster.json5",
+  ```
+  （即：清单 **+1 行**，`ConfigStore.java` 的 numstat 应为 `1	0`；`drops/` 那六行之间原本没有注释，**本卡也不加注释**。）
+- **判据（只核三件）**：掉落表 **6→7 张**（`check_drop_rolls.py` / `check_drop_values.py` 读数）；`check_defaults` 清单 **81→82**；`check_all` 仍 **75/75 红 0**。
+- **不核**（各有归属）：真机是否真掉出来 → S7 起服验（`drop list` 7 张 + 打死一只看产出）；`xp` 是否与原版经验相加 → `MobDrops` 既有逻辑（R41 已验），不在本卡；`gloom_moth` 零掉落 → C71 定义如此。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 对账：`cd /e/RedtaleProject && python tools/check_drop_rolls.py` → `共 7 份掉落掷骰次数口径对账表 · 0 条问题` EXIT=0；`python tools/check_drop_values.py` → `共 7 份掉落数值边界口径对账表 · 0 条问题` EXIT=0；`python tools/check_mobs.py` → `共 20 个文件 · 0 条问题`；`python tools/check_defaults.py` → `清单 82 条 · 磁盘 82 个 · 问题 0 条`；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
+  2. 形态：`git status --porcelain` → 恰 **3 条**（1 `?? src/main/resources/redtale/defaults/drops/ash_caster.json5` + 1 条 ` M src/main/resources/redtale/defaults/mobs/ash_caster.json5` + 1 条 ` M src/main/java/com/redtale/project/core/config/ConfigStore.java`，另加 ` M docs/TASKS.md` 共 **4** 条 —— 报 4 条也判过，但**除这四项外不得有第五项**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `1	0`；`git diff --numstat src/main/resources/redtale/defaults/mobs/ash_caster.json5` → `1	0`；`wc -l` 新文件 **12** 行；`grep -c 'id: "ash_caster"'` 新文件 **1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/drops/ | wc -l` = **0**。
+  3. 逐字：新文件与卡面代码块**逐字相同**（注释含全角 `（` `）` `·` 与反引号）；`grep -c $'\r'` 新文件 **0**（全 LF）；`cd /e/RedtaleProject/tools && python -c "import sys;sys.path.insert(0,'.');from check_progress import clean_json5;import json;d=json.loads(clean_json5(open('../src/main/resources/redtale/defaults/drops/ash_caster.json5',encoding='utf-8').read()));print(d['id'],d['xp'],len(d['drops']))"` 打 `ash_caster 8 3`（**本机没装 `json5` 模块，别用 `import json5`**）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
@@ -6805,6 +6859,8 @@ fi
 | C97 | ~~8 只模板怪里 **5 只仍无自然刷怪入口**（R150 新开）~~ → **T-0145（R150 派 / R151 验，3 只）/ T-0146（R151 派，→5 只）** | R151 验后 3 只有自然入口（`ember_guard` / `frost_archer` / `ash_caster`，`reload` 81→83、`spawn list` 3 条、`probe` 逐条判据齐）；本卡拆出第二批 T-0146（`skeleton`→`bone_summoner`、`goat`→`iron_horn_charger`）→ 5 只。剩 3 只转 **C98** | C98（剩 3 只） |
 | C98 | 8 只模板怪里 **3 只仍无自然刷怪入口**（R151 新开）：`stone_footman` / `gale_harrier` / `gloom_moth` | 三条各有硬约束：① `stone_footman`（melee）最自然的 `match` 是 `zombie`/`husk`，但已被 `overworld_night_elite`（priority 100）占满 —— 要写就得先定「重叠优先级语义」（谁先判、被拒后是否让给下一条），属规则语义决策；② `gale_harrier`（flyer）只能接 `phantom`，而幻翼只在玩家长期不睡时生成 ⇒ 规则永远难命中，属「配了等于没配」；③ `gloom_moth`（ambient）接 `bat`，但 C71 明确 `drops` 留空、纯装饰，替换原版蝙蝠会破坏洞穴氛围且无可验产出。**不派的理由**：三条都不是「写份 JSON5」能收口的，需要先定语义（重叠优先级 / 是否接受极低命中率 / 氛围怪要不要进世界）| Aki 或 C97 后续 |
 
+
+| C99 | ~~8 只模板怪里 `ash_caster` 是唯一「非氛围怪却零掉落」的一只~~ → **T-0147（R152 派，掉落 6→7）** | R152 现查：`grep -l "drops:" mobs/*.json5 \| wc -l` = **6**（8 只里缺 `ash_caster` / `gloom_moth`），而 C71 明确 `gloom_moth` 是纯装饰、`drops` 留空 ⇒ 真缺口只剩 caster 原型一只。C88/C89 按「原型各一」取样时漏了 caster，属取样遗漏不是范围决策。纯内容：1 新表 + 1 行接线 + 1 行清单 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

@@ -3475,3 +3475,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R151-c | **`spawn replace probe` 的值是「每条规则一态」，三态齐才算判据**：`match 不符` / `条件不满足` / `可达 · 概率 X · 区块现存 N`。判「新规则真的生效」需要**两个方向的证据**：目标实体上该规则 `可达`，且无关实体（本轮 `cow`）上该规则 `match 不符`。只报「可达」可能只是 match 写成了 `*`。 |
 | R151-d | **「条件不满足」不是失败，是要逼出「可达」**：probe 的坐标/时间参与判定，`0 64 0` 白天 + `time:"night"` 必然不过；`time set midnight` + 抬到 `0 100 0`（露天）才转 `可达`。反之 y 太低会因 `outside`/`light` 假失败。**用「同一实体、两个坐标、两种时间」的四格读数证明条件门在真算**（本轮 `0 100 0` 可达 / `0 70 0` 不过），验完把 `time` 还原 `day`。 |
 | R151-e | **裸名第六十四次**：本轮仍在卡面/命令里踩到「只写一半名字」（`probe` 漏 `pos`、`spawn list` 记成 `spawn ls` 的记忆惯性）。凡是要 S8 复制粘贴的东西，一律从源码/`--help` 逐字抄，不凭上一轮记忆。 |
+
+### R152 · 2026-12-01 09:2x~09:4x · 验 T-0146（刷怪 3→5）+ 结掉 CREATURE 类别欠账 + 派 T-0147（掉落 6→7）
+
+- **验收 T-0146 → VERIFIED**（3/3 + 真机，S8 零偏差）：静态 `check_spawn_conditions` **5 份/0**、`check_spawn` 1/0、`check_defaults` **81·81·0**、`check_mobs` 19/0、`check_all` **75/75 红 0**；形态恰 4 条 / numstat **`4	0`** / 新文件 **18·16** 行 / CR 0 / 逐字零差异；构建 EXIT=0 jar **714714 B**（jar 内 `spawn_rules/` **5 份**）+ 测试服 1 启 1 停（`Done (2.262s)`）→ `reload` **83→85 份**、`spawn list` **5 条 · 引用怪物 5 只**、RedtaleProject WARN/ERROR 0。
+- **probe 五条**：`skeleton` @ midnight/`0 100 0` **可达 0.30**；`goat` @ day/`0 64 0` 条件不满足 → `0 100 0` **可达 0.40**；`cow` 五条全 `match 不符`；回归 `zombie` 0.25 / `stray` 0.35 / `witch`（`0 20 0` 暗处）0.50 零漂移。
+- **CREATURE 欠账结项（字节码取证）**：`NaturalSpawner.spawnCategoryForPosition` → `isValidPositionForMob`（`offset 402`）→ `EventHooks.checkSpawnPosition`（`offset 44`）→ `MobSpawnEvent.PositionCheck`；`spawnCategoryForPosition` 按 `MobCategory` 参数化、`SPAWNING_CATEGORIES` 只滤 `MISC` ⇒ **goat 规则不是死配置**。D-02（自然刷怪真命中要玩家在场）不变。
+- **派 T-0147**（在制品 1/3）：`drops/ash_caster.json5`（新建 12 行）+ `mobs/ash_caster.json5` **+1 行** + `ConfigStore` **+1 行**。缺口靠数：`grep -l "drops:" mobs/*.json5 | wc -l` = **6**，8 只里缺 `ash_caster` / `gloom_moth`，后者 C71 定义留空 ⇒ 真缺口只剩 caster 一只（C88/C89 按原型取样漏了它）。派前副本预验 `build/r152/`：7 份/0、7 份/0、20 文件/0、`clean_json5` 解出 `ash_caster 8 3`。新开池 **C99**。
+- 口径 §13.155 R152-a~c：份数结论只认全量点名 / 回归老规则按该规则的门挑坐标 / 字节码取证优先于「扔一只试试」。
+- 七门禁全 0（check_all 75/75、tasks **147** 在制品 1、contracts、docs、rounds/ownership/checkall）。环境：构建 1 次（锁取删 11s）、测试服 1 启 1 停、**正式服未触碰**（25565/25575 无 LISTEN）、`time` 还原 `day`、live jar `.r151.bak`、夹具 `build/r152/` 与 `/tmp/nsinspect/` 已删。
+- 收尾：`docs/ROUND-R152-SPAWN5.md`、PLAN §13 R152 + §13.155、ROUNDS、TASKS（T-0146 VERIFIED + T-0147 OPEN + 池 C99）、CONTRACTS §4.129、协作板 §3。
+- 下轮：验 T-0147（`reload` 85→86、`drop list` 7 张全被引用、`ash_caster` 真产出）；M7 真机等 Aki 桌面；C94 / C98 等 Aki 拍板；Q-021~Q-026 等 Aki。
+
+### §13.155 R152 的三条口径（全量点名 / 回归按门挑坐标 / 字节码优先）
+
+| 编号 | 口径 |
+|---|---|
+| R152-a | **「还剩几只」只认全量点名，不认「按原型取样所以应该齐了」**：C88/C89 按「melee / ranged / summoner / charger / flyer 各一」补掉落，两轮都判「缺口清零」，而 `grep -l "drops:" mobs/*.json5 \| wc -l` = 6 摊开看，`ash_caster`（caster 原型）从未被点名。凡「剩 N 只 / N 条」的结论，必须落一条能在当前树上重跑的全量命令 + 逐项点名；取样式的「应该齐了」一律不算。 |
+| R152-b | **回归老规则要按「该规则自己的条件门」挑坐标**：`witch_caster` 是 `light.max 7`，白天在 `0 100 0` 冒光处必然 `条件不满足`——读成「回归失败」就会把好规则判红。回归的正确姿势是「同实体、两个坐标（能过 / 不能过）各读一次」；只读一次「不过」分不清「门在算」和「规则坏了」。验完 `time` 还原 `day`。 |
+| R152-c | **能读字节码就别「扔一只试试」**：判「某类别生成是否走某个 NeoForge 钩子」，`javap -p -c` 解 `neoforge-<ver>-server.jar` 里的 `NaturalSpawner` 就能拿到调用链（`spawnCategoryForPosition` → `isValidPositionForMob` → `EventHooks.checkSpawnPosition`），比「刷半天天山羊看命不命中」快且可复现。**证据优先级：字节码 > 真机统计 > 记忆**；真机仍要跑，但只验「钩子挂上之后的业务分支」，不再验「钩子在不在」。 |

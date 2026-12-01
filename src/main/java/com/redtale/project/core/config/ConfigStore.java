@@ -132,6 +132,10 @@ public final class ConfigStore {
             // 不加这两行，两份新规则文件永远进不了 DEFAULT_FILES，jar 自带内容里就少两条规则
             "spawn_rules/overworld_stray_archer.json5",
             "spawn_rules/overworld_witch_caster.json5",
+            // 刷怪替换示范 4~5 条（M6 · R151 / T-0146）：skeleton/goat 两个原版怪各接一只模板怪 ——
+            // skeleton 走召唤原型，goat 是 CREATURE 类别（第一次验非怪物类别替换），两条都要进清单
+            "spawn_rules/overworld_skeleton_summoner.json5",
+            "spawn_rules/overworld_goat_charger.json5",
             // 刷怪替换的全局开关（M6 收口，R53）：开关是运行期状态，落盘在这里而不是规则目录 ——
             // 没有它，`replace off` 一重启就回「开」，运营以为关了其实没关
             "spawn.json5",
