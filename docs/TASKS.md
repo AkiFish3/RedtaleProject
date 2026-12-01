@@ -6706,7 +6706,7 @@ fi
 - 2026-12-01 04:46 · 完成 · src/main/resources/redtale/defaults/spawn_rules/overworld_skeleton_summoner.json5（新建 18 行）、src/main/resources/redtale/defaults/spawn_rules/overworld_goat_charger.json5（新建 16 行）、src/main/java/com/redtale/project/core/config/ConfigStore.java（+4 行：2 注释 + 2 清单） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_spawn_conditions.py -v` 5 份/7 维/0、`check_spawn.py` 1/0、`check_defaults.py` 81/81/0、`check_mobs.py` 19/0、`check_all.py` 75/75 红 0 EXIT=0；② `git status` 恰 4 条（2 `??` + ConfigStore/TASKS 2 ` M`）、ConfigStore numstat `4 0`、新文件 wc 18/16、id grep 各 1、5 条 match 零重叠、禁词 0；③ 两新文件与卡面逐字 MATCH 18/16、ConfigStore 插入 4 行逐字 MATCH、新文件 CR=0 全 LF / Java CRLF 保持、clean_json5 解析打 `bone_summoner` / `iron_horn_charger` · 待 S7 live 补种 2 份 → `reload` 83→85 → `spawn list` 5 条 → `spawn replace probe` 验 skeleton/goat 命中（CREATURE 类别路径真机未验，自然刷怪真命中仍挂 D-02）
 - 2026-12-01 09:3x · S7 验收 **VERIFIED**（3/3 + 真机，S8 零偏差）· 静态：`check_spawn_conditions.py` **5 份 · 0 问题**（`-v` 5 份/7 维）、`check_spawn` 1/0、`check_defaults` **81·81·0**、`check_mobs` 19/0、`check_all` **75/75 红 0**；`git status` 恰 4 条、ConfigStore numstat **`4	0`**、新文件 `wc -l` **18 / 16**、CR 各 0、`clean_json5` 解出 `bone_summoner` / `iron_horn_charger`（与卡面逐字一致，零差异）· 真机：构建 EXIT=0 jar **714714 B**（jar 内 `spawn_rules/` **5 份**）+ 测试服 1 启 1 停（`Done (2.262s)`）→ `reload` **83→85 份**、`spawn list` **5 条 · 引用怪物 5 只**、`spawn check` 0 问题；probe：`skeleton` @ midnight/`0 100 0` **可达 0.30**、`goat` @ day/`0 100 0` **可达 0.40**（`0 64 0` 条件不满足 = 亮度门在真算）、`cow` 五条全 `match 不符`、回归 `zombie`/`stray`/`witch` 零漂移 · **CREATURE 类别欠账已结**：`NaturalSpawner.spawnCategoryForPosition` → `isValidPositionForMob` → `EventHooks.checkSpawnPosition`（字节码 `offset 609`）→ `MobSpawnEvent.PositionCheck`，该方法按 `MobCategory` 参数化、`SPAWNING_CATEGORIES` 只滤掉 `MISC` ⇒ goat 规则不是死配置
 
-### T-0147 · [OPEN] 掉落 6→7：`ash_caster` 补掉落表 + 接线（M6 第四层最后一只真实缺口，D1 / D17，内容面卡，池 C99）
+### T-0147 · [VERIFIED] 掉落 6→7：`ash_caster` 补掉落表 + 接线（M6 第四层最后一只真实缺口，D1 / D17，内容面卡，池 C99）
 
 - 派单：S7 · 2026-12-01 09:3x（R152）、在制品 **1/3**（本卡）
 - 目标：`drops/` 现为 **6 份**，`mobs/` **8 只**里有 `drops:` 的 **6 只** ⇒ `ash_caster`（caster 原型）是**唯一**还没产出的非氛围怪。C88/C89 两卡补 5 只时按「melee / ranged / summoner / charger / flyer 各一」取样，把 caster 漏在外面；`gloom_moth` 按 C71 定义 `drops` 留空，**不算缺口**。本卡补齐 `ash_caster`，掉落表 **6→7 张**、接线怪 **6→7 只**。
@@ -6756,6 +6756,55 @@ fi
   1. 对账：`cd /e/RedtaleProject && python tools/check_drop_rolls.py` → `共 7 份掉落掷骰次数口径对账表 · 0 条问题` EXIT=0；`python tools/check_drop_values.py` → `共 7 份掉落数值边界口径对账表 · 0 条问题` EXIT=0；`python tools/check_mobs.py` → `共 20 个文件 · 0 条问题`；`python tools/check_defaults.py` → `清单 82 条 · 磁盘 82 个 · 问题 0 条`；`python tools/check_all.py` → `共 75 个脚本 · 跑成 75 · 跳过 0 · 红 0` EXIT=0。
   2. 形态：`git status --porcelain` → 恰 **3 条**（1 `?? src/main/resources/redtale/defaults/drops/ash_caster.json5` + 1 条 ` M src/main/resources/redtale/defaults/mobs/ash_caster.json5` + 1 条 ` M src/main/java/com/redtale/project/core/config/ConfigStore.java`，另加 ` M docs/TASKS.md` 共 **4** 条 —— 报 4 条也判过，但**除这四项外不得有第五项**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → `1	0`；`git diff --numstat src/main/resources/redtale/defaults/mobs/ash_caster.json5` → `1	0`；`wc -l` 新文件 **12** 行；`grep -c 'id: "ash_caster"'` 新文件 **1**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" src/main/resources/redtale/defaults/drops/ | wc -l` = **0**。
   3. 逐字：新文件与卡面代码块**逐字相同**（注释含全角 `（` `）` `·` 与反引号）；`grep -c $'\r'` 新文件 **0**（全 LF）；`cd /e/RedtaleProject/tools && python -c "import sys;sys.path.insert(0,'.');from check_progress import clean_json5;import json;d=json.loads(clean_json5(open('../src/main/resources/redtale/defaults/drops/ash_caster.json5',encoding='utf-8').read()));print(d['id'],d['xp'],len(d['drops']))"` 打 `ash_caster 8 3`（**本机没装 `json5` 模块，别用 `import json5`**）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-01 13:12 · 完成 · src/main/resources/redtale/defaults/drops/ash_caster.json5（新建 12 行）、src/main/resources/redtale/defaults/mobs/ash_caster.json5（+1 行 drops 接线）、src/main/java/com/redtale/project/core/config/ConfigStore.java（gale_harrier 后 +1 行清单） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：① check_drop_rolls.py 7 份/0、check_drop_values.py 7 份/0、check_mobs.py 20/0、check_defaults.py 82/82/0、check_all.py 75/75 红 0 EXIT=0；② git status 恰 4 条（1 ?? + 3 M）、ConfigStore numstat 1 0、mobs numstat 1 0、新文件 wc 12、id grep 1、禁词 0、CR 0；③ 新文件与卡面代码块剥 2 空格逐字 MATCH 12/12、mobs 尾部 drops 与 stone_footman 同形、ConfigStore diff 仅 +1 行、clean_json5 解析打 ash_caster 8 3 · 待 S7 live 同步 1 份 mobs（新掉落表自动补种）→ reload 85→86 → drop list 7 张 + 打死 ash_caster 验真产出
+
+- 2026-12-01 15:3x · 验收 **VERIFIED**（3/3 离线 + 真机，S8 零偏差）：① `check_drop_rolls` **7 份/0**、`check_drop_values` **7 份/0**、`check_mobs` **20 文件/0**、`check_defaults` **82·82·0**、`check_all` **75/75 红 0**；② `git status` 恰 **4 条**、ConfigStore numstat `1	0`、mobs numstat `1	0`、新文件 `wc -l` **12**、`id` grep 1、禁词 0、CR **0**；③ 新文件与卡面代码块剥 2 空格逐字 **12/12 MATCH**、`clean_json5` 解出 `ash_caster 8 3`。真机：构建 EXIT=0 jar **715327 B**、测试服 1 启 1 停（`Done (2.405s)`）→ `reload` **85→86 份**、`drop list` **7 张 · 被引用 7 张**（`ash_caster · xp 8 · 条目 3 · 引用 1 只：灰烬术士`）、**18 只击杀 = 22 堆 / 41 件**（`coal` 30 件 / `blaze_powder` 10 件 / `gem_ruby` 1 件，全在两表内，`gem_ruby` 走 `content_id` 分支首次取证；期望值 18×2.25≈40.5 件，实测 41）、RedtaleProject WARN/ERROR 0 · 掉落线 **7/7 收口**（`gloom_moth` 按 C71 留空）
+
+### T-0148 · [OPEN] 武器词条池覆盖面 3→6 基底（`hammer` / `spear` / `staff` 零词条）+ `tools/check_weapon_affix_pool.py` 首尺（M2 词条线 / D22，对账网第六十三例，池 C100）
+
+- 派单：S7 · 2026-12-01 15:3x（R153）、在制品 **1/3**（本卡）
+- 目标：`affix_pools/` 两个池的 `applies_to` 现查只覆盖 **sword / axe / dagger**（`sword_common`）与 **helmet / chestplate / leggings / boots**（`armor_common`）；而 `items/` 里带 `weapon_attributes` 的武器有 **6 件**，其中 **`demo_battlestaff`（staff）/ `demo_spear`（spear）/ `demo_warhammer`（hammer）三件摇不出任何词条**。`AffixRoller.poolFor()` 找不到池时**返回 null、零 WARN**（`AffixRoller.java:52-72`），`check_affix_reach` 只数「池数 / 有效槽位段」（改前改后都打 `2 个词条池 · 5 个有效槽位段`，**对基底覆盖面零可观测**）⇒ 与本轮补 `ash_caster` 掉落同一族：**沉默的内容缺口 + 缺一把能数它的尺**。本卡一手补内容（池 `applies_to` **3→6 基底**），一手补尺（新增 `tools/check_weapon_affix_pool.py`，此后任何「加了武器却没池」都会红）。
+- 取证（R153 现查，零推断）：
+  - `grep -h "applies_to" affix_pools/*.json5` → `["redtale_project:sword", "redtale_project:axe", "redtale_project:dagger"]` 与 `["redtale_project:helmet", …]`，**无 hammer / spear / staff**。
+  - `for f in items/*.json5; do … grep -c weapon_attributes …` → 带 `weapon_attributes` 的共 **6 件**：`demo_longsword`(sword) / `demo_greataxe`(axe) / `demo_dagger`(dagger) / `demo_battlestaff`(staff) / `demo_spear`(spear) / `demo_warhammer`(hammer)。命中池的只有前 3 件。
+  - 三条武器词条（`sharp` / `heavy` / `keen` / `executioner` / `of_the_bear` / `of_the_hunt` / `of_ruin` / `runed`）现查**全是基底无关的数值**（`attack_damage` / `physical_damage` / `undead_damage`），没有一条写死只给某基底 ⇒ 扩容不产生语义冲突。
+  - `AffixRoller.poolFor` 接受三种写法：`redtale_project:<基底>`、裸 `<基底>`、`*`（`AffixRoller.java:52-56`，R21-e 明确裸名只在校验面被拒，池面合法）。本卡沿用现有池的**全名写法**。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/affix_pools/sword_common.json5`（**只改 `applies_to` 1 行**，见下）
+  - `tools/check_weapon_affix_pool.py`（**新建**）
+  - `tools/check_all.py`（**只加 1 行**，见下）
+  - （卡板文件只许追加本卡进度行与状态行，按 §2 通用授权，**不列入独占清单**）
+- 禁止：不改 `affix_pools/armor_common.json5`、不改 `affixes/` 任何一份、不改 `items/` 任何一份（尤其不许给三把武器加词条字段）、不改 `ConfigStore.java`（**本卡零新文件、清单 82 不变**）、不改任何其它 Java、不改 `tools/` 里已有的任何脚本（含 `check_affix_reach.py` / `check_items.py` / `check_checkall.py`）、不新建脚本之外的资源、不取构建锁、不执行 gradle、不启停任何服、**不碰 `E:/server-test/config/`**（live 同步归 S7）。
+- **接口（S7 定死，逐字执行）**：
+
+  ① `affix_pools/sword_common.json5` 的 `applies_to` 行，**整行替换**为（其余行一字不动，行尾 LF）：
+  ```json5
+    applies_to: ["redtale_project:sword", "redtale_project:axe", "redtale_project:dagger", "redtale_project:hammer", "redtale_project:spear", "redtale_project:staff"],
+  ```
+  （即 numstat **`1	1`**：改 1 行、增 0 行、删 0 行。）
+
+  ② `tools/check_weapon_affix_pool.py`（新建，**≤140 行**，只读、零接线、不 import 任何第三方库）。判定与输出**逐字如下**，不许改文案：
+  - 参数：`--dir`（默认 `src/main/resources/redtale/defaults`）、`-v`（逐件打印）。**不要**加别的参数。
+  - 解析：`sys.path.insert(0, str(Path(__file__).resolve().parent))` 后 `from check_progress import clean_json5`，`json.loads(clean_json5(text))`（**本机没装 `json5` 模块，别 `import json5`**）。
+  - 取数：`<dir>/items/*.json5` 里 **`weapon_attributes` 键存在且非空** 的算武器；`id` 取解析出的 `id` 字段（缺则用文件 stem）；`base` 取 `base` 字段（缺则记问题）。池取 `<dir>/affix_pools/*.json5` 的 `applies_to`（缺失或空数组视为不命中任何基底）。
+  - 命中规则：`applies_to` 里出现 `redtale_project:<base>` / `<base>` / `*` 任一即命中；多池命中时取**文件名字典序第一个**（与 `poolFor` 的「配置顺序第一个」等价，本仓两池基底不重叠，不会歧义）。
+  - `-v` 每件一行（两空格缩进）：命中 `  {id} {base} · 池 {pool_id}`；未命中 `  {id} {base} · 无池`。
+  - 问题行（两空格缩进）：`  {id} {base}: 基底 {base} 未命中任何词条池（现有池：{', '.join(sorted(pool_ids))}）`；解析失败 `  {filename}: 解析失败 {e}`。
+  - 末行**必须**是：`共 {n} 件武器 · {hit} 命中词条池 · {len(problems)} 条问题`（n = 武器件数，hit = 命中件数）。
+  - 退出码：`0` = 0 条问题；`1` = 有问题（含解析失败）。
+
+  ③ `tools/check_all.py`：在 `TOOLS` 元组的 `"check_affix_kind_sync.py",` 那行**紧后面**加 1 行（缩进 4 空格，注释用 `#`）：
+  ```python
+      "check_weapon_affix_pool.py",    # 词条池基底覆盖面：带 weapon_attributes 的武器必须命中池（静默零词条）—— R153 接上
+  ```
+  （即 numstat **`1	0`**。）
+- **判据（只核三件）**：新尺读数 `共 6 件武器 · 6 命中词条池 · 0 条问题`；`check_all` **75→76**（`跑成 76 · 红 0`）；`check_checkall` 仍 0 条问题。
+- **不核**（各有归属）：词条实际摇出来的 tooltip → S7 起服验；`check_affix_reach` 的「5 个有效槽位段」**不变是正确预期**（它数的是池内 prefix/suffix/core 段数，不数基底），不要为了让它变数去改它。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 新尺：`cd /e/RedtaleProject && python tools/check_weapon_affix_pool.py -v` → 六行全 `· 池 sword_common`，末行 `共 6 件武器 · 6 命中词条池 · 0 条问题` EXIT=0；反证一条（只读、不改树）：`python tools/check_weapon_affix_pool.py --dir <你自己复制的、未改 `applies_to` 的 defaults 副本>` → 末行 `共 6 件武器 · 3 命中词条池 · 3 条问题` EXIT=1，三条问题点名 `demo_battlestaff` / `demo_spear` / `demo_warhammer`（**这条是尺的自证，不是可选项**：尺必须能在改前报红）。
+  2. 总闸门：`python tools/check_all.py` → `共 76 个脚本 · 跑成 76 · 跳过 0 · 红 0` EXIT=0；`python tools/check_checkall.py` → 0 条问题；`python tools/check_defaults.py` → `清单 82 条 · 磁盘 82 个 · 问题 0 条`（本卡零新配置）。
+  3. 形态：`git status --porcelain` → 恰 **4 条**（` M src/main/resources/redtale/defaults/affix_pools/sword_common.json5`、`?? tools/check_weapon_affix_pool.py`、` M tools/check_all.py`、` M docs/TASKS.md`，**除这四项外不得有第五项**）；`git diff --numstat src/main/resources/redtale/defaults/affix_pools/sword_common.json5` → `1	1`；`git diff --numstat tools/check_all.py` → `1	0`；新脚本 `wc -l` ≤ **140**；`grep -c $'\r'` 新脚本 **0**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" tools/check_weapon_affix_pool.py | wc -l` = **0**。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
@@ -6861,6 +6910,8 @@ fi
 
 
 | C99 | ~~8 只模板怪里 `ash_caster` 是唯一「非氛围怪却零掉落」的一只~~ → **T-0147（R152 派，掉落 6→7）** | R152 现查：`grep -l "drops:" mobs/*.json5 \| wc -l` = **6**（8 只里缺 `ash_caster` / `gloom_moth`），而 C71 明确 `gloom_moth` 是纯装饰、`drops` 留空 ⇒ 真缺口只剩 caster 原型一只。C88/C89 按「原型各一」取样时漏了 caster，属取样遗漏不是范围决策。纯内容：1 新表 + 1 行接线 + 1 行清单 | 无 |
+
+| C100 | ~~武器词条池只覆盖 3 个基底，`hammer` / `spear` / `staff` 三把现役武器零词条（R153 新开）~~ → **T-0148（R153 派）** | R153 现查：`applies_to` 只有 sword/axe/dagger + 4 防具基底；`items/` 带 `weapon_attributes` 的 6 件里 staff/spear/hammer 三件摇不出词条。`AffixRoller.poolFor` 无池即 `null`、零 WARN（`AffixRoller.java:52-72`），`check_affix_reach` 只数池数与段数、对基底覆盖面零可观测 ⇒ 同 C81（护甲零词条）的「沉默内容缺口 + 缺尺」族，本卡一手补池、一手补尺 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

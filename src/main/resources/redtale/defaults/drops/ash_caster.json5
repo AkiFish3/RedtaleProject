@@ -1,0 +1,12 @@
+// 掉落表示范（M6 第四层 · R152 / T-0147）：灰烬术士死后掉什么。
+// caster 原型是 8 只模板怪里最后一只零产出的（`gloom_moth` 按 C71 定义留空，不算缺口）。
+// 火系主题：烈焰粉 + 煤炭 + 低概率红宝石；`xp` 取 8（= `level: 8`，落在现役 5~12 区间中部）。
+{
+  id: "ash_caster",
+  xp: 8,
+  drops: [
+    { item: "minecraft:blaze_powder", min: 1, max: 2, chance: 0.5, rolls: 1 },
+    { item: "minecraft:coal", min: 1, max: 3, chance: 0.7, rolls: 1 },
+    { item: "gem_ruby", min: 1, max: 1, chance: 0.1, rolls: 1 },
+  ],
+}

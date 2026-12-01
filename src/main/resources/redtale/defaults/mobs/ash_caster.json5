@@ -25,4 +25,5 @@
     { skill: "redtale_project:ember_burst", cooldown_ticks: 200, chance: 0.5 },
     { skill: "redtale_project:arc_bolt", cooldown_ticks: 80, chance: 0.25 },
   ],
+    drops: "ash_caster",
 }
