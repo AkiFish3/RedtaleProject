@@ -1,0 +1,26 @@
+{
+  // M4 一档 · 修补强化（T-0150 / R155）：`minecraft:repair_with_xp` 形态逐字抄原版 `mending`，
+  // 只把 `factor` 从 2.0 抬到 3.0（每点经验修 3 点耐久）。
+  // 原版 `mending` 无 `exclusive_set`，本文件同样不写 ⇒ 同一件装备同时挂两条时两条 effect 都会命中
+  // （修复量叠加）。这是「另做一条、不动原版」的既定代价，不加 tag、不改生成器。
+  id: "redtale_project:super_mending",
+  description: "超级修补",
+  description_en: "Super Mending",
+  max_level: 1,
+  weight: 1,
+  anvil_cost: 6,
+  slots: ["any"],
+  supported_items: "#minecraft:enchantable/durability",
+  min_cost: { base: 30, per_level_above_first: 0 },
+  max_cost: { base: 80, per_level_above_first: 0 },
+  effects: {
+    "minecraft:repair_with_xp": [
+      {
+        effect: {
+          type: "minecraft:multiply",
+          factor: 3.0,
+        },
+      },
+    ],
+  },
+}

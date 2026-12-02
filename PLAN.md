@@ -3563,3 +3563,27 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R155-c | **`/redtale reload` 的份数随「新增默认文件」增长，是新增内容卡的第二证据**：T-0149 四份新 JSON5 ⇒ `reload` **86→90**；同时 `check_defaults` 86·86·0。**但删除文件时 reload 只打「删除 4 条」、datapack 产物不会自动删**（C102 的具体形态：配置面与产物面是两张盘）。 |
 | R155-d | **预验清场要「双盘 + reload 重写 tags」**：R154-b 的预验只删了 config 与 datapack 产物，**没重写 tags**，于是下一次启动 tags 里仍留着 4 条不存在的引用 → `TagLoader` 红。正确顺序：跑 `redtale reload`（以「删掉后的配置」重建 datapack 与 tags，验证 `in_enchanting_table.json` 引用数回到 9）→ 停服 → 再删 datapack 里的孤儿 json。任一顺序反了，下一轮验收会继承上一轮的假红。 |
 
+
+## R156 · 2026-12-02 10:2x~10:5x · 验 T-0150（附魔一档 9→13 收口）+ 真机定性「组件名写错 = 整条附魔静默不注册」+ 派 T-0151（effects 组件名白名单尺）
+
+- **验收 T-0150 → VERIFIED**（3/3 离线 + 真机，S8 零偏差）：① 附魔面 `check_enchants` **13 个文件/0** EXIT=0、五项附魔尺（`cost_forms` / `slot_forms` / `definition_ints` / `exclusive` **共 13 份** / `args_sync`）各 **0 条问题**；② 总闸门 `check_defaults` **90·90·0**、`check_all` **76/76 红 0** EXIT=0、`check_lang` **2 文件/0**；③ 形态 `git status` 恰 **8 条**、numstat **`4	0`** ×3（ConfigStore / en_us / zh_cn）、四份新文件 `wc -l` **30 / 26 / 34 / 26**、python 逐字比对 **4/4 MATCH**、CR 0、禁词 0。
+- **真机（构建 + 测试服 2 启 2 停）**：构建 EXIT=0（锁取删 23s，jar **722069 B**，R155 为 718775，+3294 B = 四份 JSON5；`unzip -l` 里 `defaults/enchantments/` **13 份**）。
+  - **第 1 启** `Done (2.426s)`：补种 4 份（config **9→13**）、datapack **10→14**，**TagLoader 0 / invalid item 0**；同启 `enchant list` 已 **14 条**（配置面），但 `/enchant redtale_project:endless_quiver` → **`Can't find element ... of type 'minecraft:enchantment'`** ⇒ **R154-c 第三次复现：必须重启**。
+  - **第 2 启** `Done (2.371s)`：`reload` **90→94 份**、`enchant list` **14 条 = 13 + `frost_edge` 残留**、`status` 内容 18 件/基底 14、`validate` 18 件/0、WARN·ERROR 0；原版 `/enchant` 四条全命中并 `data get` 回读 `endless_quiver 1` / `deep_pierce 4` / `master_angler 3` / `super_mending 1`（显示名 `Endless Quiver` / `Deep Pierce` / `Master Angler` / `Super Mending` ⇒ 104 个 lang 键生效）。
+- **真发现 ①（R156-a，本轮最强）组件名写错 = 整条附魔静默不注册**：`t156_typo` + `"minecraft:damage_typo"` 投 live 重启后 —— 生成器**照抄**进 `world/datapacks/.../enchantment/t156_typo.json`；启动日志 **0 条 WARN/0 条 ERROR 且全文不提**；`redtale enchant list` 照旧列 **15 条**（配置面）；只有原版 `/enchant` 报 `Can't find element`。源头 `EnchantmentGenerator.java:146-153` 原样透传 `effects`（只核 `max_level`/`weight`/`anvil_cost` 数字形态）、`check_enchants.py:110-131` 只捞 `scripted` 的 script 引用 ⇒ 六把附魔尺 + `check_numeric` 的反事实**逐字全绿**。
+- **真发现 ②（R156-b）「首启必刷两类错」不是必然**：R155 首启 8 条、R156 首启 **0 条**，差别在补种/生成与 tags 重写的时机。能断言的强断言只有「新增附魔必须重启」；判据写「重启后 `/enchant` 命中」，不写「首启有没有报错」。
+- **派 T-0151**（在制品 1/3）：新建 `tools/check_enchant_effects.py`（≤200 行）+ `check_all` **+1 行**（76→77）。接口冻结：白名单 = `ENCHANT-API.md` §1 F3 的 **30 个** `EnchantmentEffectComponents` 名（**不带 `minecraft:` 前缀**，30 条逐字写进卡面）；三条判据（`effects` 是对象 / 键名 ∈ 白名单 / 组件值是非空 list 且每项含 `effect.type`）；**`effect.type` 值域不核**（无权威表，会误报）。基线 **13 份 / 15 处 / 13 种**，末行写死 `共 13 份附魔 · 15 处组件引用 · 0 条问题`。卡内自带自证：注入 `damage_typo` 副本必报恰 1 条 EXIT=1、不存在目录打 `目录读取失败` 不抛栈。新开池 **C104**。
+- 口径 §13.159 R156-a~d：组件名写错=整条不注册 / 只断「必须重启」 / 临时件清场三步 / 判「有没有校验」先读透传分支再双向坐实。
+- 七门禁全 0（`check_all` 76/76、`check_tasks` **151 张卡 · 在制品 1 · 0 问题**、`check_contracts` **132 条/0**、docs、rounds/ownership/checkall）。
+- 环境：构建 1 次（锁取删 23s）、测试服 **3 启 3 停**（验 T-0150 两启 + R156-a 真机反事实一启）、**正式服未触碰**（25565~25579 全程无 LISTEN）、live jar `.r155.bak`、夹具 `E:/tmp/r156cf` 与 live/datapack 的 `t156_typo` 全部已删、探针 3 只僵尸已 kill、无锁。
+- 收尾：`docs/ROUND-R156-ENCH13.md`、PLAN §13 R156 + §13.159、ROUNDS、TASKS（T-0150 VERIFIED + T-0151 OPEN + 池 C104）、CONTRACTS §4.133、协作板 §3。
+- 下轮：验 T-0151（`check_enchant_effects` 干净面 13/15/0 + 反事实恰 1 条 EXIT=1 + `check_all` **77/77**）；M7 真机与 Q-021~Q-026 等 Aki；C94 / C98 待 Aki；C103（无样张组件）待调研。
+
+### §13.159 R156 的四条口径（组件名 / 首启判据 / 清场三步 / 判有没有校验）
+
+| 编号 | 口径 |
+|---|---|
+| R156-a | **组件名写错 = 整条附魔静默不注册**：生成器把 `effects` 原样写进 datapack，未知组件让整条 `Enchantment` 解码失败 ⇒ 注册表里没有它，而**日志零提示**、`redtale enchant list` 照旧列出（读配置面）。判「附魔在不在」只有原版 `/enchant` 一条真判据；`enchant list` 的条数不是注册表条数。 |
+| R156-b | **只断言「新增附魔必须重启」，「首启必刷两类错」不是判据**：R155 首启 8 条（TagLoader 4 + invalid item 4）、R156 首启 0 条，同一份代码差别只在补种/生成与 tags 重写的先后。凡新增 datapack registry 条目的验收，起服＝重启，判据＝重启后 `/enchant` 命中；首启有没有报错只记录、不判红。 |
+| R156-c | **临时验件清场三步**：删 `config/.../enchantments/<临时>.json5` → `redtale reload`（重建 datapack 与 tags）→ 停服后手删 `world/datapacks/.../enchantment/<临时>.json`。`reload` **不删产物**（本轮 reload 后 datapack 仍 15 份即是证据），漏删会让下轮继承"幽灵附魔"。 |
+| R156-d | **判「有没有校验」先读透传分支，再双向坐实**：`EnchantmentGenerator` 的 `PASS_THROUGH` 与 `numericKey()` 两句就说明 `effects` 内部零校验；光读源码只算「怀疑」，要再加反事实（写错 → 六把尺全绿 EXIT=0）+ 真机（`/enchant` 不认）双向证据，才配叫「洞」并派尺。 |
