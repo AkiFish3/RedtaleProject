@@ -1,0 +1,18 @@
+// 职业示范 3（M7 · R158 / T-0153）：技能树 `classes` 要对齐 jobs/，而 `mage_arcane` 树需要 mage 职业存在。
+// 与 miner / warrior 并列（一个玩家可同时持有全部职业，各存各自 total_exp，不做转职）。
+// 曲线比战士缓（base 85 / growth 1.09），换来的是一条法力自建属性。
+{
+  id: "redtale_project:mage",
+  name: "法师",
+  max_level: 60,
+  curve: {
+    mode: "geometric",
+    base: 85.0,
+    growth: 1.09,
+  },
+  attributes: {
+    "redtale_project:magical_damage": 0.01,
+    "redtale_project:mana_regeneration": 0.5,
+  },
+  exp_sources: ["kill", "primitive"],
+}

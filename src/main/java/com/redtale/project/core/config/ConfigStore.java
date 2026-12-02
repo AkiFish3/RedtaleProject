@@ -161,8 +161,10 @@ public final class ConfigStore {
             // 它同时需要两样东西存在才不告警：`jobs/warrior.json5`（classes 对齐 jobs/）
             // 与 `skills/quake_slam.json5`（unlock_skill 对齐 skills/）
             "jobs/warrior.json5",
+            "jobs/mage.json5",
             "skills/quake_slam.json5",
             "skill_trees/warrior_vanguard.json5",
+            "skill_trees/mage_arcane.json5",
             // 专业（D24 · R65）：没有这两份默认文件，professions/ 恒为空，ProfessionRegistry 恒 0 个专业，
             // 「挖方块发经验」这条永远没有内容可验。mining 同时演示精确 id / tag / default 三种写法，
             // smelting 演示一个专业吃两个源（smelt + craft）

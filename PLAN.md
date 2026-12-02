@@ -3625,3 +3625,23 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R158-b | **探针残留实体可能「死而未被移除」**：`Health 0` 的实体既不进 `@e` 也不响应 `kill`，只在启动期留 `Tried to load invalid item`；`save-all flush` 是清场手段。定位要解压 `world/entities/*.mca` 搜字节（`grep` 对 zlib 段无效、选择器看不见死亡实体）。 |
 | R158-c | **基线读数随内容增长，判据取「子集复现」**：卡面写死的份数是派单时点；同一把尺在「剔掉本轮新增文件」的副本上读出逐字原基线，才算「尺没被放松」。硬对绝对值会把正常增长判成回归。 |
 | R158-d | **注册表类内容的验收要有反向控制**：正例只证「注册成功」，再加一条同附魔对不合法基底被拒（`stick` × `meteor_fall`），才证「标签门在生效」。同 R32 的 A/B 组、R157-c 的隔离探针一脉。 |
+
+## R159 · 2026-12-03 05:0x~05:3x · 验 T-0153（技能树 1→2 棵真机收口）+ 纠偏 `reload` 份数口径 + 派 T-0154（战士树扩枝，`unlock_skill` 11→12）
+
+- **验收 T-0153 → VERIFIED**（3/3 + 真机，S8 零偏差）：离线 ① `check_trees` **`共 2 个文件 · 0 条问题`**、`check_tree_reach -v` **`已检查 2 棵树 · 26 个节点 · 0 个不可达`**；② `check_defaults` **`96 · 96 · 0`**、`check_all` 末行 **`77 个脚本 · 跑成 77 · 跳过 0 · 红 0`**；③ 形态 `git status` 恰 4 条、ConfigStore numstat `2	0`、新文件 `wc -l` **18 / 89**、CR 0、禁词 0、`clean_json5`（树 16 节点 / `max_points` 36 / `unlock_skill` 9；职业 `redtale_project:mage` / `max_level` 60）。
+- **真机（构建 1 次 + 测试服 1 启 1 停）**：构建 EXIT=0（锁取删 <1s，jar **727134 B**，+2277 B；jar 内 `defaults/jobs/` **3 份**、`defaults/skill_trees/` **2 份**）。启 `Done (2.268s)`：live 补种 2 份（职业 2→**3**、树 1→**2**）、**RedtaleProject WARN/ERROR 0、invalid item 0**（R158 `save-all flush` 清场见效）；`reload` → **`2 棵技能树`**、`（100 份配置文件）`；`tree list` **`2 棵 · 26 节点 · 57 点`**；`tree skills mage_arcane` **9 条点名全对**；`tree state mage_arcane` **`上限 36 点 · 节点 16 个`**。
+- **口径 §13.162 R159-a**：`reload` 的「份」= **live 全量**，不是默认清单条数。现查 live **100** = 默认 **96** + **4 份 Nov-16 遗留探针**（`items/probe_hungry` / `t_test_sword` / `t_upg_sword` / `weapon_attributes/test_sword`）；回查 R156 `reload` 90→94 时 `check_defaults` 也是 90（同样多 4）⇒ 卡面「94→96」是我方记账错误。**以后写卡只写份数增量**（本卡 +2），不写绝对值。
+- **派 T-0154**（在制品 1/3）：战士树 `pos[3,*]` 第 4 列 3 节点（`charge_1` 1 点 / `ram` 3 点含 `unlock_skill ram_charge` / `charge_2` 2 点）、`max_points` 21→25（Σcost 19→25）、注释 1 行同步。做完节点 **10→13**、`unlock_skill` **11→12**（12 条技能全部有解锁链）。派前副本预验 `check_trees` 2/0、`check_tree_reach` **29 节点/0**、文件 80 行。
+- 七门禁全 0（`check_all` **77/77 红 0**、`check_tasks` **154 卡 · 在制品 1 · 0 问题**、`check_contracts` **134 条 · 0 问题**、`check_docs` **175 份 / 672 引用 / 0 问题**、`check_rounds` / `check_ownership` / `check_checkall` 各 0）。
+- 环境：构建 1 次、测试服 **1 启 1 停**（`Done (2.268s)`，RCON `stop` 干净、25567/25577 仅 TIME_WAIT）、**正式服未触碰**（25565~25579 全程无 LISTEN）、live jar 留 `.r158.bak`、夹具 `E:/tmp/r159card` 已删、无锁。
+- **新欠账 D-03**：玩家侧技能树取证（点数来源 / 点节点真解锁技能）需真人上线；控制台不读玩家存档。与 D-02（装备属性/附魔行为）同族。
+- 收尾：`docs/ROUND-R159-TREE2.md`、PLAN §13 R159 + §13.162、ROUNDS、TASKS（T-0153 VERIFIED + T-0154 OPEN + 池 C106 收口/C107/C108）、协作板 §3 三行。
+- 下轮：验 T-0154（离线 `check_trees` 2/0、`check_tree_reach` **29 节点/0**、`check_defaults` 96·96·0、`check_all` 77/77；真机**先按 §R144-b 手工同步 live `warrior_vanguard.json5`** → 重启 → `tree list` 13 节点 / `tree skills warrior_vanguard` 3 条、`ram_charge` 出现在声明集里）；C108 二档附魔待 Aki 定「行为面口径」；M7 真机与 Q-021~Q-026 等 Aki。
+
+### §13.162 R159 的口径（`reload` 份数定义）
+
+| 编号 | 口径 |
+|---|---|
+| R159-a | **`reload` 的「N 份配置文件」= live 目录全量，不是 `check_defaults` 的默认条数。** 差值恒等于 live 里**不在 jar 默认清单内的残留文件**（现为 4 份 Nov-16 验收夹具）。写卡一律写**增量**（「本卡 +2 份」），不写绝对值；验真机时先数 live 目录的 `*.json5` 份数与 `check_defaults` 相减，差不是 4 就先查是不是新残留。 |
+| R159-b | **控制台不读玩家存档**：`tree state` / `tree skills` 在控制台只报「上限 / 声明集」，玩家侧已点、已解锁一律不可见 ⇒ 技能树类验收的真机上限就是「声明面 + 上限面」，玩家面一律记欠账（D-03），不要写成「已验」。 |
+| R159-c | **`ensureDefaults` 只补缺不覆盖**：改**已存在**的默认文件（本卡 T-0154 就是改 `warrior_vanguard.json5`）时，live 永远拿不到新内容，必须 S7 手工按 §R144-b（先 `diff` 后 LF 写入）同步后再验；不新建文件的卡也就没有「补种」这一步可依赖。 |

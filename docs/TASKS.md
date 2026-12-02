@@ -7404,7 +7404,7 @@ fi
 
 
 
-### T-0153 · [OPEN] 第二条技能树 `mage_arcane` + `mage` 职业：12 条技能里 9 条接上玩家获取路径（M7 / D25，池 C106）
+### T-0153 · [VERIFIED] 第二条技能树 `mage_arcane` + `mage` 职业：12 条技能里 9 条接上玩家获取路径（M7 / D25，池 C106）
 
 - 派单：S7 · 2026-12-02 23:0x（R158）、在制品 **1/3**（本卡）
 - 目标：新建 `jobs/mage.json5` + `skill_trees/mage_arcane.json5`，把 **9 条**「只有物品绑定、没有解锁链」的技能挂上 `unlock_skill` ⇒ `/redtale skill cast <id>` 对它们有真实解锁路径（R148-a 的欠账：全仓 `unlock_skill` 只有 2 个节点，`gale_slash` / `quake_slam`）。做完：技能树 **1→2 棵**、职业 **2→3 条**、`unlock_skill` 节点 **2→11 个**。
@@ -7545,6 +7545,50 @@ fi
   3. 形态：`git status --porcelain` → 恰 **4 条**（2 个 `??` 新建 + ` M ConfigStore.java` + ` M docs/TASKS.md`，**不得有第五条**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → **`2	0`**；两份新文件 `wc -l` = **18** / **89**、CR **0**、`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants"` = **0**；`python -c` 用 `clean_json5` 逐份解析成功且 `mage_arcane` 的 `nodes` 恰 **16** 个键、`mage` 的 `id` 为 `redtale_project:mage`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - 派前副本预验（R158 现跑，`E:/tmp/r158card/defaults`，已删）：两文件逐字同卡面 → `check_trees --dir` **`共 2 个文件 · 0 条问题`**、`check_tree_reach --trees … -v` **`已检查 2 棵树 · 26 个节点 · 0 个不可达`** / `共 2 份技能树可达性表 · 0 条问题`、`clean_json5` 两份解析 OK（16 节点 / `max_level` 60）、`wc -l` 18 / 89、CR 0、禁词 0 ⇒ 卡面形态**已被尺证明**，S8 只做落盘 + 接线 + 跑同一套命令。
+- 2026-12-03 01:58 · 完成 · `src/main/resources/redtale/defaults/jobs/mage.json5`（新建 18 行）、`src/main/resources/redtale/defaults/skill_trees/mage_arcane.json5`（新建 89 行）、`src/main/java/com/redtale/project/core/config/ConfigStore.java`（两锚点各 +1，numstat `2 0`）、`docs/TASKS.md`（OPEN→DOING→DONE + 本行） · 构建 N/A（卡禁 gradle/锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_trees` `共 2 个文件 · 0 条问题` EXIT=0、`check_tree_reach -v` `已检查 2 棵树 · 26 个节点 · 0 个不可达` / `共 2 份技能树可达性表 · 0 条问题` EXIT=0（`unlock_skill` 新增 9 条，连同在役 2 条=11）；② `check_defaults` `清单 96 条 · 磁盘 96 个 · 问题 0 条` EXIT=0、`check_all` 末行 `共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`；③ `git status --porcelain` 恰 4 条（2 `??` + ConfigStore/TASKS 各 ` M`）、ConfigStore numstat `2 0`、新文件 `wc -l` 18/89、CR 0、禁词 0、`clean_json5` 两文件解析 OK（树 `mage_arcane` / `classes:["mage"]` / `max_points:36` / `nodes` 16、职业 `redtale_project:mage` / `max_level` 60）；收尾 `check_tasks` 153 卡/在制品 1/问题 0、`check_ownership` 0。未碰 tools/skills/lang/live/server，未启停任何服。待 S7 验收：live 补种 2 份（职业 2→3、树 1→2）→ `reload` 94→96 → `tree state` / `tree skills` 与 9 条技能解锁路径真机确认。
+- 2026-12-03 05:0x · **S7 验收 → VERIFIED（3/3 + 真机）** · ① `check_trees` **`共 2 个文件 · 0 条问题`** EXIT=0、`check_tree_reach -v` **`已检查 2 棵树 · 26 个节点 · 0 个不可达`** / `共 2 份技能树可达性表 · 0 条问题` EXIT=0。② `check_defaults` **`清单 96 条 · 磁盘 96 个 · 问题 0 条`**、`check_all` 末行 **`共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`**。③ 形态：`git status --porcelain` **恰 4 条**（2 `??` + ConfigStore/TASKS 各 ` M`）、ConfigStore numstat **`2	0`**、新文件 `wc -l` **18 / 89**、CR **0**、禁词 **0**、`clean_json5` 两份解析 OK（树 `mage_arcane` / `nodes` **16** / `classes:["mage"]` / `max_points` **36** / `unlock_skill` **9**；职业 `redtale_project:mage` / `max_level` **60**）。
+- **真机（构建 1 次 + 测试服 1 启 1 停）**：构建 EXIT=0（锁取删 <1s，jar **727134 B**，R158 为 724857，+2277 B = 两份新 JSON5；`unzip -l` 里 `defaults/jobs/` **3 份**、`defaults/skill_trees/` **2 份**）。启 `Done (2.268s)`：live **补种 2 份**（`jobs/` 2→**3** 含 `mage.json5`、`skill_trees/` 1→**2** 含 `mage_arcane.json5`）；`redtale reload` → **`2 棵技能树`**、`… （100 份配置文件）`（= 96 默认 + 4 份 Nov-16 遗留探针文件 `probe_hungry`/`t_test_sword`/`t_upg_sword`/`test_sword`，R159-a）；`tree list` **`技能树 2 棵 · 节点 26 个 · 点数上限 57`**（`mage_arcane · 节点 16 · 点数 36` / `warrior_vanguard · 节点 10 · 点数 21`）；`tree skills mage_arcane` **声明技能 9 条**（逐条点名 9 个 id 全对）；`tree state mage_arcane` **`上限 36 点 · 节点 16 个（控制台不读玩家存档）`**；RedtaleProject WARN/ERROR **0**、`Tried to load invalid item` **0**。**玩家侧解锁链未真机取证**（控制台不读玩家存档，需真人上线，留 D-02 同族欠账 D-03）。
+
+---
+
+### T-0154 · [OPEN] 战士树扩枝：`unlock_skill` 11→12，`ram_charge` 接上解锁链（M7 / D25，池 C107）
+
+- 派单：S7 · 2026-12-03 05:1x（R159）、在制品 **1/3**（本卡）
+- 目标：在 `skill_trees/warrior_vanguard.json5` 里加 **1 条 `unlock_skill` 分支（3 个节点）**，把 `redtale_project:ram_charge`（T-0153 明确留给战士线的最后一条无解锁链技能）挂上玩家获取路径。做完：节点 **10→13**、`unlock_skill` **11→12**（**12 条技能全部有解锁链**）、`max_points` **21→25**（Σcost 25）。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/skill_trees/warrior_vanguard.json5`
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `mage_arcane.json5`；不改 `skills/**`（`ram_charge` 已存在，本卡只引用）；不改 `jobs/**`；不改 `ConfigStore.java`（本文件早已在清单里，**不许再动**）；不改任何 `tools/**`；不改 `lang`（树节点 `name` 直接写中文，同 R28-b）；不取构建锁、不跑 gradle（**无 Java 改动**）、不启停任何服、**不碰 `E:/server-test/**`**（卡验收全离线）。
+- **改动一：2 行既有内容（只改数值/注释，其余一字不动）**
+  - 第 10 行注释整行替换为（逐字）：
+    ```
+    // `max_points: 25` 是显式给定值；13 个节点的 cost 合计是 25（25 点要 25 级，见 §4）。
+    ```
+  - `  max_points: 21,` → `  max_points: 25,`（缩进 2 空格不变）
+- **改动二：在 `unyielding` 那段之前插入 3 个节点（逐字，含空行）**
+  ```json5
+      charge_1: { name: "突进 I", cost: 1, pos: [3, 1],
+                  requires: ["root"],
+                  effects: [{ type: "attribute", attribute: "redtale_project:physical_damage",
+                              operation: "add_value", value: 0.05 }] },
+
+      ram: { name: "破阵冲锋", cost: 3, pos: [3, 2],
+             requires: ["charge_1"],
+             effects: [{ type: "unlock_skill", skill: "redtale_project:ram_charge" }] },
+
+      charge_2: { name: "突进 II", cost: 2, pos: [3, 3],
+                  requires: ["ram"],
+                  effects: [{ type: "attribute", attribute: "minecraft:generic.attack_speed",
+                              operation: "add_multiplied_total", value: 0.05 }] },
+  ```
+  插入位置 = `    unyielding: { name: "不屈", cost: 3, pos: [2, 3],` 那行**之前**（插完 `charge_2` 与 `unyielding` 之间留一个空行）。
+- 验收（**三条，全部离线**）：
+  1. 树面两把尺：`python tools/check_trees.py` → **`共 2 个文件 · 0 条问题`** EXIT=0（它会核 `max_points ≥ Σcost`、`unlock_skill ↔ skills/`、`attribute ↔ 80 条表`、`classes ↔ jobs/`）；`python tools/check_tree_reach.py -v` → 首行 **`已检查 2 棵树 · 29 个节点 · 0 个不可达`**、末行 **`共 2 份技能树可达性表 · 0 条问题`** EXIT=0（26→29）。
+  2. 清单与总闸门：`python tools/check_defaults.py` → **`清单 96 条 · 磁盘 96 个 · 问题 0 条`**（不新建文件，**份数不变**）；`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`**（没碰工具，不许变）。
+  3. 形态：`git status --porcelain` → 恰 **2 条**（` M src/main/resources/redtale/defaults/skill_trees/warrior_vanguard.json5` + ` M docs/TASKS.md`，**不得有第三条**）；`git diff --numstat src/main/resources/redtale/defaults/skill_trees/warrior_vanguard.json5` → **`15	1`**（+14 行新增 + 1 行改注释，`max_points` 那行算替换故合计 `15 1`；若你的编辑器把它算成 `15 2` 照样接受，**在进度行写实际值**）；文件 `wc -l` = **80**、CR **0**、禁词 0；`python -c` 用 `check_progress.clean_json5` 解析成功且 `nodes` 恰 **13** 个键、`max_points` **25**、`unlock_skill` 节点 **3** 个（`gale` / `quake` / `ram`）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 派前副本预验（R159 现跑，`E:/tmp/r159card/defaults`，已删）：按上面两处改动做出副本 → `check_trees --dir` **`共 2 个文件 · 0 条问题`**、`check_tree_reach --trees … -v` **`已检查 2 棵树 · 29 个节点 · 0 个不可达`** / `共 2 份技能树可达性表 · 0 条问题`、文件 **80 行**、`clean_json5` 解析 OK ⇒ 卡面形态**已被尺证明**，S8 只做落盘 + 跑同一套命令。
+- 附注（S7 自己看，S8 不用管）：live 里 `warrior_vanguard.json5` 自 R50 就存在，`ensureDefaults` 只补缺不覆盖 ⇒ 真机验收前 S7 手工按 §R144-b 同步 live（先 `diff` 后按 LF 写入），本卡不要求 S8 动 live。
 
 ---
 
@@ -7660,7 +7704,9 @@ fi
 | C104 | ~~`effects` 组件键名零对账：写错一个字母 = 整条附魔静默不注册~~ → **T-0151（R156 派）** | R156 真机取证：`id: redtale_project:t156_typo` + `"minecraft:damage_typo"` 投 live 重启后，生成器原样写进 datapack、**日志 0 条 WARN/ERROR 且全文不提**、`enchant list` 照旧列 15 条（配置面），只有原版 `/enchant` 报 `Can't find element`。源头 `EnchantmentGenerator.java:146-153` 原样透传 `effects`、`check_enchants.py:110-131` 只捞 `scripted` 的 script 引用 ⇒ 六把附魔尺 + `check_numeric` 反事实全绿。白名单 = `ENCHANT-API.md` §1 F3 的 30 个组件（javap 实测）。基线 13 份 / 15 处 / 13 种 | 无 |
 
 | C105 | `crossbow_charge_time` 仍不能做内容（R157 从 C103 转出，**未派**） | 形态已查清（`quick_charge.json`：**单对象** `{type, value}`，不是 list；我们的 `check_enchant_effects` 已按 `_VALUE_OBJ` 家族支持），卡的是**玩法**：原版 `quick_charge` 无 `exclusive_set`，而我们 `multishot_plus` / `deep_pierce` 同挂 `#minecraft:enchantable/crossbow`，两条叠起来充能时长会变负（负充能 = 每 tick 就绪，等价 D19 的 NaN 地板风险）。两个出口都要动我们自己的东西：① 给它加 `exclusive_set: "#minecraft:exclusive_set/crossbow"`（则与 multishot_plus/deep_pierce 互斥，需 Aki 认这个取舍）；② 在生成器/结算侧钳制（改 jar）。**默认 A = 不派**，等 Aki 拍 | Aki |
-| C106 | ~~12 条技能里 10 条「没有玩家获取路径」，`unlock_skill` 全仓只有 2 个节点~~ → **T-0153（R158 派，技能树 1→2 棵 / `mage` 职业 / `unlock_skill` 2→11）** | R158 现查：`abilities` 只让 6 件武器能右键放技能（T-0143/0144 已用完可选武器），技能树 `unlock_skill` 只有 `gale_slash` / `quake_slam` 两条 ⇒ `/redtale skill cast` 对其余 10 条要么无解锁链、要么玩家根本不知道有这技能。本卡用「法师 · 奥术」树把 9 条接到解锁链（`ram_charge` 留给战士树扩枝），17 个节点全按 80 条属性表 + 现有 12 条技能写，`check_trees` / `check_tree_reach` 双尺可验 | 无 |
+| C106 | ~~12 条技能里 10 条「没有玩家获取路径」，`unlock_skill` 全仓只有 2 个节点~~ → **T-0153（R158 派 / R159 验，技能树 1→2 棵 / `mage` 职业 / `unlock_skill` 2→11 收口）** | R158 现查：`abilities` 只让 6 件武器能右键放技能（T-0143/0144 已用完可选武器），技能树 `unlock_skill` 只有 `gale_slash` / `quake_slam` 两条 ⇒ `/redtale skill cast` 对其余 10 条要么无解锁链、要么玩家根本不知道有这技能。本卡用「法师 · 奥术」树把 9 条接到解锁链（`ram_charge` 留给战士树扩枝），17 个节点全按 80 条属性表 + 现有 12 条技能写，`check_trees` / `check_tree_reach` 双尺可验。**R159 验**：树 2 棵 / 节点 26 / `tree skills mage_arcane` 9 条点名全对。**残余 1 条 `ram_charge` 转 C107** | 已收口（C107 接残余） |
+| C107 | ~~`ram_charge` 是全仓唯一「有技能、有解锁原语、无解锁链」的一条~~ → **T-0154（R159 派，战士树扩枝 3 节点 / `unlock_skill` 11→12）** | R159 现查：12 条技能里 11 条已挂 `unlock_skill`，唯一缺口 `redtale_project:ram_charge`（T-0153 明确留给战士线）。战士树现有 10 节点 Σcost 19 / `max_points` 21，第 4 列（`pos[3,*]`）全空 ⇒ 加 3 节点（1+3+2=6）后 Σ25、`max_points` 21→25 正好吃满。纯 JSON5 + 2 行改数值/注释，`check_trees`（含 `max_points ≥ Σcost`）+ `check_tree_reach`（29 节点）双尺可验，派前副本预验 0 问题 | 无 |
+| C108 | **二档附魔 0 条**（`PLAN.md` §10 二档 10~15 条：吸血=伤害+自愈、荆棘强化、经验加成）（R159 新开，**未派**） | 一档 17 条已达标（C101），二档仍是 0：二档要「原版组件**组合**」，而一档 17 条全是单组件。**不立即派的理由**：组合里真正有玩法含义的那几条（吸血 / 反伤 / 周期 buff）都要 `minecraft:post_attack` / `minecraft:tick` + `redtale_project:scripted` 调脚本层，而**行为面至今不可验**（D-02：无真人玩家时 `entity-tick` 不跑、附魔行为打不出来；`/enchant` 只能证「注册成功」）。要么先补行为观测面（S7 跨文件），要么接受「只验注册不验行为」再派 —— 需 Aki 定口径 | Aki / D-02 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
