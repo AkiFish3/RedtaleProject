@@ -3587,3 +3587,19 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R156-b | **只断言「新增附魔必须重启」，「首启必刷两类错」不是判据**：R155 首启 8 条（TagLoader 4 + invalid item 4）、R156 首启 0 条，同一份代码差别只在补种/生成与 tags 重写的先后。凡新增 datapack registry 条目的验收，起服＝重启，判据＝重启后 `/enchant` 命中；首启有没有报错只记录、不判红。 |
 | R156-c | **临时验件清场三步**：删 `config/.../enchantments/<临时>.json5` → `redtale reload`（重建 datapack 与 tags）→ 停服后手删 `world/datapacks/.../enchantment/<临时>.json`。`reload` **不删产物**（本轮 reload 后 datapack 仍 15 份即是证据），漏删会让下轮继承"幽灵附魔"。 |
 | R156-d | **判「有没有校验」先读透传分支，再双向坐实**：`EnchantmentGenerator` 的 `PASS_THROUGH` 与 `numericKey()` 两句就说明 `effects` 内部零校验；光读源码只算「怀疑」，要再加反事实（写错 → 六把尺全绿 EXIT=0）+ 真机（`/enchant` 不认）双向证据，才配叫「洞」并派尺。 |
+
+### R157 · 2026-12-02 16:3x~17:0x · 裁 S8 的 NEED-S7（T-0151 判据③）+ 真机定向四组件（C103 结项）+ 派 T-0152（附魔 13→17）
+
+- **T-0151 不验，先裁**：S8 报 NEED-S7（判据③「每项必须含 `effect.type`」与基线两条 `minecraft:attributes` 冲突），本轮复现逐字一致 —— 干净面 `共 13 份附魔 · 15 处组件引用 · 2 条问题` EXIT=1，两条均点名 `supreme_efficiency` / `titan_grip` 的 `attributes`。**裁定 A（扩展版 A+）**：`javap -p` 解 `server-1.21.1-…-srg.jar` 的 `EnchantmentEffectComponents` —— 30 个字段里 **23 个**是 `List<ConditionalEffect<…>>`/`List<TargetedConditionalEffect<…>>`（原判据只对这批成立），其余 7 个是 `attributes`（`List<EnchantmentAttributeEffect>`）、`crossbow_charge_time`/`trident_spin_attack_strength`（**单对象** `EnchantmentValueEffect`，连 list 都不是）、`crossbow_charging_sounds`（`List<ChargingSounds>`）、`trident_sound`（`List<Holder<SoundEvent>>`）、`prevent_*`（`Unit`）；原版样张 `quick_charge.json`/`riptide.json`/`binding_curse.json` 逐条对上。卡面已改：判据③换家族表、新增判据④（未知组件只报一条就 `continue`）、验收②加 `operation` typo 子证。**S8 已交的 149 行不用重写**。
+- **C103 结项（本轮最实质）**：C103 一直写着四项「无原版样张、不能派」——本轮三证推翻：① `javap` 证明四项**全是一族**（与在役 `minecraft:damage` 同形）；② `javap EnchantmentHelper` 有 `processMobExperience`/`processBlockExperience`/`modifyArmorEffectiveness`/`modifyFallBasedDamage` 四个消费者（不是死配置）；③ **真机 4/4**：四条单组件探针（`t157a~d`）投 live，第二启后原版 `/enchant` 四条全命中（`Applied enchantment … I`）。清场：删 config → `reload`（94→90 份）→ 停服 → 删 `t157*.json` ⇒ 回 **13 配置 / 14 产物**、三条 tag 里 `t157` 引用 0。
+- **派 T-0152**（在制品 2/3）：`deep_delve`（block_experience）/`hunter_insight`（mob_experience）/`plated_core`（armor_effectiveness）/`meteor_fall`（smash_damage_per_fallen_block）四份 JSON5 逐字给死 + `ConfigStore` 恰 +4 行 + `gen_enchant_lang.py`（104→108 键）。做完一档 **13→17**，`PLAN.md` §10 的 15~20 达标，C101 收口。新开 **C105**（`crossbow_charge_time` 只剩玩法取舍：叠负充能 ⇒ 互斥 or 钳制，待 Aki）。
+- 门禁：`check_tasks` 152 卡/在制品 2/0、`check_checkall` 0；`check_all` **红 1**（即 `check_enchant_effects` 自身，等 S8 改家族分支）——本轮不粉饰。
+- 环境：测试服 **3 启 3 停**（首启写产物 + 四探针启 + 二次注册启）、**正式服未触碰**（25565~25579 全程无 LISTEN）、live 回 13/14、探针实体已 kill、无锁、未构建（本轮无 Java 改动）。
+
+### §13.160 R157 的三条口径（无样张 ≠ 形态未知 / 生成与注册分两启 / 探针要隔离）
+
+| 编号 | 口径 |
+|---|---|
+| R157-a | **「无原版样张」不等于「形态未知」**：先 `javap -p` 读字段泛型得到形态家族，再找同族在役条目对照，最后才决定要不要做前置调研。C103 一条「四项无样张 ⇒ 不能派」压了两轮，实际 `javap` 一句就结。 |
+| R157-b | **生成与注册分两启**：`_probe.json5` 首次上 live 的那个启动只把产物写进 `world/datapacks/…`，注册表在同启已定 ⇒ `/enchant` 报 `Can't find element` 是**预期**、不是失败；第二启才命中。R154-c 说的「必须重启」= 这个两启语义（复证 R155/R156 各两启）。 |
+| R157-c | **多组件探针失败时信息量为零**：一条探针挂四个组件，任一键坏就整条不注册，报错还是同一句。拆成 N 条单组件探针一次启动即可定位全部（本轮 4 条一次验完）。 |

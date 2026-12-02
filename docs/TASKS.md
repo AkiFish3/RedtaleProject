@@ -7178,7 +7178,7 @@ fi
 - 2026-12-02 05:26 · 完成 · 新建 4 份附魔 JSON5（endless_quiver 30 / deep_pierce 26 / master_angler 34 / super_mending 26 行，卡面逐字 MATCH）+ ConfigStore.java +4 行（multishot_plus 后）+ lang/en_us.json / zh_cn.json 各 +4 键（仅由 gen_enchant_lang.py 生成） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：check_enchants 13 文件/0 问题、五项附魔尺各 0 条问题（exclusive 共 13 份）、check_defaults 90/90/0、check_all 76/76 红 0 EXIT=0、check_lang 0；git status 恰 8 条、numstat 4/0×3、新文件 wc 30/26/34/26、禁词 0、四份与卡面逐字 MATCH；CR 0 由 python 字节核（本机 grep -c $'\r' 对纯 LF 文件亦全行命中，该命令在本环境不可用）；待 S7 live 补种 4 份并重启验注册 13 条 / enchant list 14 条（含 frost_edge 残留）/ 原版 /enchant 四条命中
 - 2026-12-02 10:2x · **S7 验收 → VERIFIED**（3/3 + 真机，S8 零偏差）：① 附魔面 `check_enchants` **13 文件/0** EXIT=0、五项附魔尺各 **0 条问题**（`exclusive` 打 `共 13 份附魔互斥引用表`）；② 总闸门 `check_defaults` **90·90·0**、`check_all` **76/76 红 0** EXIT=0、`check_lang` **2 文件/0**；③ 形态 `git status` 恰 **8 条**、numstat **`4	0`** ×3、四份新文件 `wc -l` **30/26/34/26** 逐字相等（python 逐字比对 4/4 MATCH，差量仅我方比对脚本的行尾空行）、CR **0**、禁词 **0**。真机（构建 EXIT=0 jar **722069 B**，jar 内 `defaults/enchantments/` **13 份** + 测试服 **2 启 2 停**）：第 1 启 `Done (2.426s)` 补种 4 份（config 9→13、datapack 10→14）且**本轮零 TagLoader/零 invalid item**（R155-a 的「首启必刷」不是必然，取决于写盘时机，见 R156-b）；同启 `enchant list` 已 14 条（配置面）但 `/enchant redtale_project:endless_quiver` 报 `Can't find element` ⇒ **R154-c 第三次复现：必须重启**；第 2 启 `Done (2.371s)` 后 `reload` **90→94 份**、`enchant list` **14 条**（13 + `frost_edge` 残留）、四条 `/enchant` 全部命中并回读 `endless_quiver 1` / `deep_pierce 4` / `master_angler 3` / `super_mending 1`（显示名 `Endless Quiver`/`Deep Pierce`/`Master Angler`/`Super Mending` ⇒ lang 键生效）、`validate` 18 件/0、RedtaleProject WARN/ERROR **0**
 
-### T-0151 · [OPEN] `tools/check_enchant_effects.py` —— 附魔 `effects` 组件名白名单对账（M4 / D32，对账网第 65 例，池 C104）
+### T-0151 · [DOING] `tools/check_enchant_effects.py` —— 附魔 `effects` 组件名白名单对账（M4 / D32，对账网第 65 例，池 C104）
 
 - 派单：S7 · 2026-12-02 10:5x（R156）、在制品 **1/3**（本卡）
 - 目标：给 `enchantments/*.json5` 的 `effects` 加一把离线尺 —— 组件键必须是 `EnchantmentEffectComponents` **那 30 个**之一。现在写错一个字母的后果是**整条附魔静默不进注册表**（见下「证据②」），而 6 把附魔尺 + `check_numeric` 一把都不读组件键名。
@@ -7211,7 +7211,27 @@ fi
   - **三条判据**（只核这三件，多一条都不要）：
     1. `effects` 存在且不是对象（`dict`）→ `effects 不是对象`；`effects` 缺失 / `null` → **不报**（不是每份附魔都必须有 effects）。
     2. 每个组件键的形态必须是 `minecraft:<name>` 且 `<name>` ∈ `COMPONENTS`，否则 → `未知组件 <key>（不在 EnchantmentEffectComponents 的 30 个里）`。命名空间不是 `minecraft:` 的一律按未知处理。
-    3. 每个组件的值必须是**非空 list**，且每项是对象、含 `effect`（dict）、`effect.type` 是非空字符串且含 `:`，否则 → `组件 <key> 第 <i> 项形态不符（缺 effect.type / 不是对象 / 组件值不是非空 list）`（`i` 从 1 起）。
+    3. 每个组件的值**按「形态家族」核**（表见下）。默认家族（23 个 `ConditionalEffect` 类）：值必须是非空 list、每项是对象、含 `effect`（dict）、`effect.type` 非空字符串且含 `:`，否则 → `组件 <key> 第 <i> 项形态不符（缺 effect.type / 不是对象 / 组件值不是非空 list）`（`i` 从 1 起）。**原卡「一律非空 list + 每项含 effect.type」只对默认家族成立**（R157 裁定 A+，S8 的 NEED-S7 成立）。
+    4. 组件名不在 `COMPONENTS` 里（判据②命中）→ **只报未知、`continue`，不再跑形态判据**（一次错误只报一条）。
+  - **形态家族表（R157 裁定，`javap -p` 实测 `EnchantmentEffectComponents` 字段类型；常量名照抄，S8 不得改名）**：
+    ```python
+    # 默认分支 = COMPONENTS 减下五族 = 23 项 List<ConditionalEffect<…>> / List<TargetedConditionalEffect<…>>
+    _ATTR       = {"attributes"}                                            # List<EnchantmentAttributeEffect>
+    _VALUE_OBJ  = {"crossbow_charge_time", "trident_spin_attack_strength"}   # EnchantmentValueEffect（单对象，不是 list）
+    _SOUNDS     = {"crossbow_charging_sounds"}                              # List<CrossbowItem.ChargingSounds>
+    _SOUND_IDS  = {"trident_sound"}                                         # List<Holder<SoundEvent>>
+    _UNIT       = {"prevent_equipment_drop", "prevent_armor_change"}        # Unit
+    _OPERATIONS = ("add_value", "add_multiplied_base", "add_multiplied_total")
+    ```
+    | 族 | 值形态（不符即报） | 消息（`i` 从 1 起） |
+    |---|---|---|
+    | 默认 23 项 | 非空 list；每项 dict；`effect` 是 dict；`effect.type` 非空 str 含 `:` | `组件 <key> 第 <i> 项形态不符（缺 effect.type / 不是对象 / 组件值不是非空 list）` |
+    | `_ATTR` | 非空 list；每项 dict；`attribute` 非空 str 含 `:`；`operation` ∈ `_OPERATIONS`；`id` 非空 str 含 `:`；`amount` 键存在（**内部形态不核**） | `组件 <key> 第 <i> 项形态不符（attributes 条目需 attribute/id 含冒号、operation ∈ 三种、含 amount）` |
+    | `_VALUE_OBJ` | 是 dict；`type` 非空 str 含 `:`；`value` 键存在 | `组件 <key> 形态不符（单对象需 type 含冒号 + value）` |
+    | `_SOUNDS` | 非空 list；每项 dict；`start` / `end` 非空 str 含 `:`（`mid` 可选不核） | `组件 <key> 第 <i> 项形态不符（需 start/end 音效 id）` |
+    | `_SOUND_IDS` | 非空 list；每项非空 str 含 `:` | `组件 <key> 第 <i> 项形态不符（需音效 id 字符串）` |
+    | `_UNIT` | 是 dict 且为空 `{}` | `组件 <key> 形态不符（Unit 组件应为空对象 {}）` |
+    - 形态依据（原版样张，均在 `E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar` 的 `data/minecraft/enchantment/`）：`attributes` = `efficiency.json` / `titan_grip` 同形；`crossbow_charge_time` + `crossbow_charging_sounds` = `quick_charge.json`（前者是**单对象**、后者 list 无 `effect`）；`trident_sound` + `trident_spin_attack_strength` = `riptide.json`（前者 list of 字符串）；`prevent_armor_change` = `binding_curse.json`（`{}`）。
   - **不核**（各有归属，写错会误报）：`effect.type` 的**值域**（全仓无权威表，含 `:scripted` 等自有类型）；`requirements` / `exclusive` / `probability` 等条目内其它键；`LevelBasedValue` 内部；生成的 datapack 产物（`--datapack` 面属 C102）。
   - 输出：先逐条 `[问题] …`，最后**固定末行** `共 {份数} 份附魔 · {组件引用总数} 处组件引用 · {问题数} 条问题`；`-v` 时在末行前多打一行 `已检查 {份数} 份 · 组件 {distinct 数} 种：<升序逗号分隔>`。目录读不到时打 `[问题] enchantments 目录读取失败` + `共 0 份附魔 · 0 处组件引用 · 1 条问题`，返回 1（**不抛栈**）。
   - `tools/check_all.py`：在 `"check_weapon_affix_pool.py",` 那行**紧后面**加 1 行（**不加注释以外的任何东西**，缩进 4 空格）：
@@ -7220,9 +7240,164 @@ fi
     ```
 - 验收（**三条，全部离线，不需要构建 / 起服**）：
   1. 干净面：`cd /e/RedtaleProject && python tools/check_enchant_effects.py` → 末行 **`共 13 份附魔 · 15 处组件引用 · 0 条问题`** EXIT=0；`python tools/check_enchant_effects.py -v` → 末行前恰 1 行汇总（含 `组件 13 种`）。
-  2. 自证（反事实，**必须实际跑**）：`cp -r src/main/resources/redtale/defaults E:/tmp/r156s8` → 把 `E:/tmp/r156s8/enchantments/super_sharpness.json5` 里的 `"minecraft:damage"` 改成 `"minecraft:damage_typo"` → `python tools/check_enchant_effects.py --dir E:/tmp/r156s8` → **恰 1 条**问题、点名 `minecraft:damage_typo`、末行 `1 条问题`、EXIT=**1**；`python tools/check_enchant_effects.py --dir E:/tmp/no_such_dir` → `[问题] enchantments 目录读取失败` + `1 条问题`、EXIT=1、**无 traceback**。跑完删掉 `E:/tmp/r156s8`。
+  2. 自证（反事实，**必须实际跑**）：`cp -r src/main/resources/redtale/defaults E:/tmp/r156s8` → 把 `E:/tmp/r156s8/enchantments/super_sharpness.json5` 里的 `"minecraft:damage"` 改成 `"minecraft:damage_typo"` → `python tools/check_enchant_effects.py --dir E:/tmp/r156s8` → **恰 1 条**问题、点名 `minecraft:damage_typo`、末行 `1 条问题`、EXIT=**1**（改名后**不得**再连带第 2 条形态问题，见判据④）；再把 `E:/tmp/r156s8/enchantments/supreme_efficiency.json5` 的 `operation: "add_value"` 改成 `"add_value_typo"` → 同一命令 **恰 1 条**、点名 `attributes 条目`、EXIT=1（**证明 `_ATTR` 分支真的在核**）；`python tools/check_enchant_effects.py --dir E:/tmp/no_such_dir` → `[问题] enchantments 目录读取失败` + `1 条问题`、EXIT=1、**无 traceback**。跑完删掉 `E:/tmp/r156s8`。
   3. 总闸门与形态：`python tools/check_all.py` → **`共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`** EXIT=0；`python tools/check_checkall.py` → `0 条问题`；`wc -l tools/check_enchant_effects.py` **≤200**；`git status --porcelain` → 恰 **3 条**（`?? tools/check_enchant_effects.py` + ` M tools/check_all.py` + ` M docs/TASKS.md`，**不得有第四条**）；`git diff --numstat tools/check_all.py` → **`1	0`**；`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants" tools/check_enchant_effects.py | wc -l` = **0**。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- **R157 裁定（S7 · 2026-12-02 16:4x）**：NEED-S7 **成立**，采纳 **A（扩展版 A+）**。核对证据：`javap -p` 解 `server-1.21.1-…-srg.jar` 的 `EnchantmentEffectComponents` —— 30 个字段里 **23 个**是 `List<ConditionalEffect<…>>` / `List<TargetedConditionalEffect<…>>`，其余 7 个是 `attributes`（`List<EnchantmentAttributeEffect>`）、`crossbow_charge_time` / `trident_spin_attack_strength`（单 `EnchantmentValueEffect`，**不是 list**）、`crossbow_charging_sounds`（`List<ChargingSounds>`）、`trident_sound`（`List<Holder<SoundEvent>>`）、`prevent_equipment_drop` / `prevent_armor_change`（`Unit`）；原版样张 `quick_charge.json` / `riptide.json` / `binding_curse.json` 逐条对上。**S8 已交的 149 行不用重写**，只改 `check_effects` 的形态分支（按上面家族表 + 判据④），重跑三条验收后改 `[DONE]`。
+- 2026-12-02 16:4x · S7：已复现 S8 报告（干净面 `共 13 份附魔 · 15 处组件引用 · 2 条问题` EXIT=1，两条均 `attributes`；`-v` 组件 13 种）；卡面判据③换成家族表、判据④（未知即 continue）、验收②加 `operation` typo 子证。等 S8 改分支。
+- NEED-S7（**R157 归档，S8 原文**，裁定已出）: 判据③与卡面基线/验收①互斥 —— 白名单里 `minecraft:attributes` 的合法条目形态是 `{attribute, amount, operation, id}`（卡面点名的 `docs/ENCHANT-API.md` §1 F7 原文），没有 `effect` / `effect.type`；基线 13 份中 `supreme_efficiency.json5`、`titan_grip.json5` 各 1 处。按冻结判据③逐字实现 → 干净面 `2 条问题` EXIT=1（要求 0）、反事实 typo `3 条问题`（要求恰 1）、`check_all` 红 1（要求红 0） · 原因：判据③写「每个组件的每项都必须含 effect.type」未给属性型组件留分支，而基线含 2 处合法属性条目 · 建议 S7 二选一：A（推荐）在判据③补一句「`minecraft:attributes` 按 ENCHANT-API §1 F7 属性条目形态核，不核 `effect.type`」后 S8 改 `check_effects` 一处分支重跑三条验收；B 改基线与验收期望为 2 条问题（会把合法原版形态判红，不建议）。S8 停手、保持 DOING，已写工具与接线不清场。
+- 2026-12-02 13:5x · 做到哪：`tools/check_enchant_effects.py` 149 行（30 白名单逐字、骨架同源、`--dir`/`-v`、目录失败无 traceback）+ `tools/check_all.py` 接线 +1 行（76→77）；验收①~③已实跑，反事实 typo 命中、缺失目录 EXIT=1 无栈、形态 git 恰 3 条 / numstat `1	0` / CR 0 / 禁词 0 / `check_checkall` 0 条问题 · 卡在哪：判据③与基线互斥，干净面 `共 13 份附魔 · 15 处组件引用 · 2 条问题` EXIT=1、`check_all` `77/77/红 1` EXIT=1（详见上条 NEED-S7） · 下轮从哪继续：按 S7 对 NEED-S7 的裁定改 `check_effects` 的属性组件分支（≤3 行），重跑三条验收后改 DONE + 协作板补行；本轮未取构建锁、未构建、未启停任何服。
+
+### T-0152 · [OPEN] 附魔一档补 4 条第三批：`deep_delve` / `hunter_insight` / `plated_core` / `meteor_fall`（M4 / D32 硬指标，池 C101+C103 收口）
+
+- 派单：S7 · 2026-12-02 16:5x（R157）、在制品 **2/3**（T-0151 + 本卡）
+- 目标：把 C103 判为「无原版样张、不能派」的四项组件一次做成内容 —— `mob_experience` / `block_experience` / `armor_effectiveness` / `smash_damage_per_fallen_block`。做完一档 **13→17 条**（`PLAN.md` §10 目标 15~20 达标）。
+- 为什么现在能派（R157 判据，四条证据）：
+  - **形态已定，不需要样张**：`javap -p` 解 `server-1.21.1-…-srg.jar` 的 `EnchantmentEffectComponents`，四项**全是** `List<ConditionalEffect<EnchantmentValueEffect>>` —— 与已在役的 `minecraft:damage`（`super_sharpness.json5`）**同一形态家族**，条目 = `{effect: {type: "minecraft:add", value: <LevelBasedValue>}}`。
+  - **消费者存在**（`javap EnchantmentHelper`）：`processMobExperience` / `processBlockExperience` / `modifyArmorEffectiveness` / `modifyFallBasedDamage` —— 四个组件都真被原版算进去，不是死配置。
+  - **R157 真机预验 4/4**：四条单组件探针（`t157a`~`t157d`，形态与本卡代码块逐字同族）投 live **跑两启**后，原版 `/enchant … redtale_project:t157<a|b|c|d> 1` **四条全命中**。清场已做（config 13 / 产物 14 / 三条 tag 里 `t157` 引用 0）。
+  - **标签现查**（客户端 jar `data/minecraft/tags/item/enchantable/`）：`mining` / `weapon` / `armor` / `mace` 四个基底标签都在；互斥集 `exclusive_set/{mining,damage,armor}` 也在。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/enchantments/deep_delve.json5`（新建）
+  - `src/main/resources/redtale/defaults/enchantments/hunter_insight.json5`（新建）
+  - `src/main/resources/redtale/defaults/enchantments/plated_core.json5`（新建）
+  - `src/main/resources/redtale/defaults/enchantments/meteor_fall.json5`（新建）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**只许在 `"enchantments/super_mending.json5",` 那行后面追加 4 行**）
+  - `src/main/resources/assets/redtale_project/lang/*.json`（**只许由 `python tools/gen_enchant_lang.py` 生成**，不手改）
+- 禁止：不改任何 `tools/**`（T-0151 的东西另算）；不改 `src/main/java/**` 里除 `ConfigStore.java` 的任何文件；不改别的 JSON5；不取构建锁、不跑 gradle、不启停任何服、**不碰 `E:/server-test/**`**（本次验收全离线）。
+- **四份内容（逐字照抄，数字/键名一律不许改；唯一允许的差异是注释）**：
+
+  `deep_delve.json5`：
+  ```json5
+  {
+    // M4 一档 · 挖掘经验（T-0152 / R157）：`minecraft:block_experience` 与 `minecraft:damage` 同族
+    // （List<ConditionalEffect<EnchantmentValueEffect>>，R157 javap + 真机 4/4 预验）
+    id: "redtale_project:deep_delve",
+    description: "深掘",
+    description_en: "Deep Delve",
+    max_level: 3,
+    weight: 2,
+    anvil_cost: 4,
+    slots: ["mainhand"],
+    supported_items: "#minecraft:enchantable/mining",
+    min_cost: { base: 5, per_level_above_first: 8 },
+    max_cost: { base: 25, per_level_above_first: 8 },
+    exclusive_set: "#minecraft:exclusive_set/mining",
+    effects: {
+      // I 级 +25% 方块经验，每级再 +25%
+      "minecraft:block_experience": [
+        {
+          effect: {
+            type: "minecraft:add",
+            value: { type: "minecraft:linear", base: 0.25, per_level_above_first: 0.25 },
+          },
+        },
+      ],
+    },
+  }
+  ```
+
+  `hunter_insight.json5`：
+  ```json5
+  {
+    // M4 一档 · 击杀经验（T-0152 / R157）：`minecraft:mob_experience`，形态同 `minecraft:damage`
+    id: "redtale_project:hunter_insight",
+    description: "猎魂",
+    description_en: "Hunter's Insight",
+    max_level: 3,
+    weight: 3,
+    anvil_cost: 4,
+    slots: ["mainhand"],
+    supported_items: "#minecraft:enchantable/weapon",
+    min_cost: { base: 5, per_level_above_first: 10 },
+    max_cost: { base: 30, per_level_above_first: 10 },
+    exclusive_set: "#minecraft:exclusive_set/damage",
+    effects: {
+      // I 级 +50% 生物经验，每级再 +50%
+      "minecraft:mob_experience": [
+        {
+          effect: {
+            type: "minecraft:add",
+            value: { type: "minecraft:linear", base: 0.5, per_level_above_first: 0.5 },
+          },
+        },
+      ],
+    },
+  }
+  ```
+
+  `plated_core.json5`：
+  ```json5
+  {
+    // M4 一档 · 护甲有效性（T-0152 / R157）：`minecraft:armor_effectiveness`，形态同 `minecraft:damage`
+    // 语义 = 乘在护甲减伤有效性上（`EnchantmentHelper.modifyArmorEffectiveness`）
+    id: "redtale_project:plated_core",
+    description: "硬芯",
+    description_en: "Plated Core",
+    max_level: 3,
+    weight: 2,
+    anvil_cost: 4,
+    slots: ["armor"],
+    supported_items: "#minecraft:enchantable/armor",
+    min_cost: { base: 6, per_level_above_first: 9 },
+    max_cost: { base: 28, per_level_above_first: 9 },
+    exclusive_set: "#minecraft:exclusive_set/armor",
+    effects: {
+      // I 级 +10% 护甲有效性，每级再 +10%
+      "minecraft:armor_effectiveness": [
+        {
+          effect: {
+            type: "minecraft:add",
+            value: { type: "minecraft:linear", base: 0.1, per_level_above_first: 0.1 },
+          },
+        },
+      ],
+    },
+  }
+  ```
+
+  `meteor_fall.json5`：
+  ```json5
+  {
+    // M4 一档 · 下落攻击（T-0152 / R157）：`minecraft:smash_damage_per_fallen_block`，形态同 `minecraft:damage`
+    // 只对重锤生效（原版 `#minecraft:enchantable/mace`）；本模组暂无 mace 基底，属「先备好接口」
+    id: "redtale_project:meteor_fall",
+    description: "坠星",
+    description_en: "Meteor Fall",
+    max_level: 3,
+    weight: 2,
+    anvil_cost: 5,
+    slots: ["mainhand"],
+    supported_items: "#minecraft:enchantable/mace",
+    min_cost: { base: 8, per_level_above_first: 10 },
+    max_cost: { base: 30, per_level_above_first: 10 },
+    effects: {
+      // 每格下落高度额外 +0.5 伤害，每级再 +0.5
+      "minecraft:smash_damage_per_fallen_block": [
+        {
+          effect: {
+            type: "minecraft:add",
+            value: { type: "minecraft:linear", base: 0.5, per_level_above_first: 0.5 },
+          },
+        },
+      ],
+    },
+  }
+  ```
+- `ConfigStore.java` 追加 4 行（缩进 12 空格，位置与顺序照写，**不要重排别的行**）：
+  ```java
+              "enchantments/deep_delve.json5",
+              "enchantments/hunter_insight.json5",
+              "enchantments/plated_core.json5",
+              "enchantments/meteor_fall.json5",
+  ```
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 静态附魔尺：`python tools/check_enchants.py` → **17 文件 / 0 问题**；`python tools/check_enchant_exclusive.py` / `check_enchant_args_sync.py` / `check_enchant_cost_forms.py` / `check_enchant_slot_forms.py` / `check_enchant_definition_ints.py` 各 `0 条问题`；`python tools/check_enchant_effects.py` → 末行 **`共 17 份附魔 · 19 处组件引用 · 0 条问题`**、`-v` 含 **`组件 17 种`**（**前提：T-0151 的形态家族分支已改完**；若还没改，本轮先只交 T-0151，本卡留 OPEN 别硬跑）。
+  2. 清单与 lang：`python tools/check_defaults.py` → **`清单 94 条 · 磁盘 94 个 · 问题 0 条`**；`python tools/gen_enchant_lang.py` 跑一遍后 `python tools/check_lang.py` → `0 条问题`，且**再跑一遍 `gen_enchant_lang.py` 零 diff**；`git diff --numstat src/main/resources/assets/redtale_project/lang/en_us.json` 非空且只增不减（`0` 删除列）。
+  3. 形态：`git status --porcelain` → 恰 **8 条**（4 个 `??` 新建 + ` M ConfigStore.java` + ` M` 两个 lang 文件 + ` M docs/TASKS.md`，**不得有其它的**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → **`4	0`**；四份新文件 `wc -l` 各 ≤35、CR 0、`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants"` = **0**；`python -c` 用 `clean_json5` 逐份解析成功。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+
+
 
 ## 6. 派单池（S7 用，S8 不看）
 
@@ -7329,11 +7504,13 @@ fi
 | C99 | ~~8 只模板怪里 `ash_caster` 是唯一「非氛围怪却零掉落」的一只~~ → **T-0147（R152 派，掉落 6→7）** | R152 现查：`grep -l "drops:" mobs/*.json5 \| wc -l` = **6**（8 只里缺 `ash_caster` / `gloom_moth`），而 C71 明确 `gloom_moth` 是纯装饰、`drops` 留空 ⇒ 真缺口只剩 caster 原型一只。C88/C89 按「原型各一」取样时漏了 caster，属取样遗漏不是范围决策。纯内容：1 新表 + 1 行接线 + 1 行清单 | 无 |
 
 | C100 | ~~武器词条池只覆盖 3 个基底，`hammer` / `spear` / `staff` 三把现役武器零词条（R153 新开）~~ → **T-0148（R153 派 / R154 验）** | R153 现查：`applies_to` 只有 sword/axe/dagger + 4 防具基底；`items/` 带 `weapon_attributes` 的 6 件里 staff/spear/hammer 三件摇不出词条。`AffixRoller.poolFor` 无池即 `null`、零 WARN（`AffixRoller.java:52-72`），`check_affix_reach` 只数池数与段数、对基底覆盖面零可观测 ⇒ 同 C81（护甲零词条）的「沉默内容缺口 + 缺尺」族，本卡一手补池、一手补尺 | ~~无~~ 已收口（R154：`check_weapon_affix_pool` 6 件/6 命中/0 问题，反证 3/3 红，真机三把全摇出词条 3 条） |
-| C101 | 附魔**一档**内容量：`PLAN.md` §10 定 **15~20 条**，R154 现查只有 **5 条**（→ `T-0149` 验后 **9 条** → `T-0150` 派 4 条后 **13 条**，仍缺 **2~7 条**） | 一档 = 纯数据包透传原版组件，加一条只写 JSON5 不编译（D32 硬指标），是当前**唯一**既缺量又零风险的管线。剩余可做面（组件名全部在 `ENCHANT-API.md` §1 F3 的 30 个里，形态需逐条从 `E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar` 的 `data/minecraft/enchantment/*.json` 解出核对）：`minecraft:mob_experience` / `block_experience`（经验类）、`projectile_piercing`（穿透）、`ammo_use`（省箭）、`fishing_luck_bonus` / `fishing_time_reduction`（钓鱼）、`armor_effectiveness`、`smash_damage_per_fallen_block`（下落攻击）、`repair_with_xp`（**已用**：`ammo_use`/`projectile_piercing`/`fishing_time_reduction`/`fishing_luck_bonus`/`repair_with_xp` 五项进 `T-0150`）⇒ 剩 `mob_experience`/`block_experience`/`armor_effectiveness`/`smash_damage_per_fallen_block` 四项**原版数据包无样张**（见 C103） | 无（T-0150 验后继续，一批 4~5 份） |
+| C101 | 附魔**一档**内容量：`PLAN.md` §10 定 **15~20 条**，R154 现查只有 **5 条**（→ `T-0149` 验后 **9 条** → `T-0150` 派 4 条后 **13 条** → **`T-0152`（R157 派）+4 = 17 条，达标**） | 一档 = 纯数据包透传原版组件，加一条只写 JSON5 不编译（D32 硬指标），是当前**唯一**既缺量又零风险的管线。剩余可做面（组件名全部在 `ENCHANT-API.md` §1 F3 的 30 个里，形态需逐条从 `E:/client/rt-test/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar` 的 `data/minecraft/enchantment/*.json` 解出核对）：`minecraft:mob_experience` / `block_experience`（经验类）、`projectile_piercing`（穿透）、`ammo_use`（省箭）、`fishing_luck_bonus` / `fishing_time_reduction`（钓鱼）、`armor_effectiveness`、`smash_damage_per_fallen_block`（下落攻击）、`repair_with_xp`（**已用**：`ammo_use`/`projectile_piercing`/`fishing_time_reduction`/`fishing_luck_bonus`/`repair_with_xp` 五项进 `T-0150`）⇒ 剩 `mob_experience`/`block_experience`/`armor_effectiveness`/`smash_damage_per_fallen_block` 四项**原版数据包无样张**（见 C103） | 无（T-0150 验后继续，一批 4~5 份） |
 | C102 | 生成的 datapack **孤儿不清**（R154 新开，**未派**）：配置删掉后 `world/datapacks/redtale_project/data/redtale_project/enchantment/*.json` 仍在磁盘、**注册表照旧生效**（`frost_edge` 自 R24 起一直如此，R24 已记为「演练残留口径」），而 `check_enchants --datapack` 对「仅磁盘有」只打 `[提示]`、不改退出码 | 缺的是一把「配置面 ↔ 产物面」双向尺：目录数、文件名集合、以及**产物里的 effects 是否与配置一致**（配置改了但没重生成 = 静默用旧值）。**不立即派的理由**：① 这是 `check_enchants --datapack` 的既有缺口，改它要动 S7 的脚本（`tools/**` 归 S7）；② 是否「清理孤儿」属运行期行为（生成器删文件有风险，可能删到别的数据包），要先想清楚是「报红」还是「自动 prune」| 待定语义 |
 
-| C103 | 一档附魔**剩余 2~7 条**的组件面里，四项**没有原版样张**（R155 新开，**未派**）：`mob_experience` / `block_experience` / `armor_effectiveness` / `smash_damage_per_fallen_block` —— 原版 42 份 `data/minecraft/enchantment/*.json` 一条都不用它们（`grep` 现查 0 命中） | 形态只能靠读 codec（`javap -p -c` 解 `EnchantmentEffectComponents` + `LevelBasedValue`），属 R154-b「未见过的组件先真机预验」的**前置调研**，不能直接派 S8。有样张可走的只剩 `crossbow_charge_time`（`quick_charge.json`，但原版那条无 `exclusive_set`、与我们 `multishot_plus`/`deep_pierce` 同挂十字弩，会叠出负充能时长 ⇒ 需要 Aki 定「要不要钳制」或加互斥 tag = 改生成器）。**结论：一档 13 条已够验收 D32；再往上要先解决「无样张组件的形态取证」或「充能叠负」两条** | Aki/调研 |
+| C103 | ~~一档附魔剩余 2~7 条的组件面里，四项「没有原版样张」~~ → **R157 结项，`T-0152`（R157 派）** | R157 三证：① `javap -p` 解 `EnchantmentEffectComponents` —— 四项**全是** `List<ConditionalEffect<EnchantmentValueEffect>>`，与在役 `minecraft:damage` 同族，「无样张」不等于「形态未知」；② `javap EnchantmentHelper` 有 `processMobExperience` / `processBlockExperience` / `modifyArmorEffectiveness` / `modifyFallBasedDamage` 四个消费者；③ 真机预验 **4/4**（四条单组件探针，两启后 `/enchant` 全命中，清场已做）。**剩下真正卡住的只有 `crossbow_charge_time`**（`quick_charge.json` 的条目是**单对象**不是 list，且原版无 `exclusive_set`、与我们 `multishot_plus`/`deep_pierce` 同挂十字弩会叠出负充能时长 ⇒ 需 Aki 定「钳制」还是「加互斥 tag = 改生成器」）→ 转 C105 | Aki（仅剩 crossbow_charge_time） |
 | C104 | ~~`effects` 组件键名零对账：写错一个字母 = 整条附魔静默不注册~~ → **T-0151（R156 派）** | R156 真机取证：`id: redtale_project:t156_typo` + `"minecraft:damage_typo"` 投 live 重启后，生成器原样写进 datapack、**日志 0 条 WARN/ERROR 且全文不提**、`enchant list` 照旧列 15 条（配置面），只有原版 `/enchant` 报 `Can't find element`。源头 `EnchantmentGenerator.java:146-153` 原样透传 `effects`、`check_enchants.py:110-131` 只捞 `scripted` 的 script 引用 ⇒ 六把附魔尺 + `check_numeric` 反事实全绿。白名单 = `ENCHANT-API.md` §1 F3 的 30 个组件（javap 实测）。基线 13 份 / 15 处 / 13 种 | 无 |
+
+| C105 | `crossbow_charge_time` 仍不能做内容（R157 从 C103 转出，**未派**） | 形态已查清（`quick_charge.json`：**单对象** `{type, value}`，不是 list；我们的 `check_enchant_effects` 已按 `_VALUE_OBJ` 家族支持），卡的是**玩法**：原版 `quick_charge` 无 `exclusive_set`，而我们 `multishot_plus` / `deep_pierce` 同挂 `#minecraft:enchantable/crossbow`，两条叠起来充能时长会变负（负充能 = 每 tick 就绪，等价 D19 的 NaN 地板风险）。两个出口都要动我们自己的东西：① 给它加 `exclusive_set: "#minecraft:exclusive_set/crossbow"`（则与 multishot_plus/deep_pierce 互斥，需 Aki 认这个取舍）；② 在生成器/结算侧钳制（改 jar）。**默认 A = 不派**，等 Aki 拍 | Aki |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

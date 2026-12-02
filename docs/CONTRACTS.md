@@ -1964,3 +1964,19 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **组件名写错 = 整条附魔静默不注册（R156-a，本轮真机新证据）**：`EnchantmentGenerator.java:146-153` 对 `effects` 原样透传、只核 `max_level`/`weight`/`anvil_cost` 的数字形态；`check_enchants.py:110-131` 只从 effects 里捞 `scripted` 的 script 引用。把组件键写成 `"minecraft:damage_typo"` 后：生成器照抄进 `world/datapacks/.../enchantment/<id>.json`、**启动日志 0 条 WARN/0 条 ERROR 且全文不提该 id**、`redtale enchant list` 照旧列出（配置面）、原版 `/enchant` 报 `Can't find element ... of type 'minecraft:enchantment'`。⇒ 判「附魔在不在」只有 `/enchant` 一条真判据；`enchant list` 是配置面（R155-b 的延伸）。
 - **首启两类错不是必然（R156-b，修正 R155-a 的强表述）**：T-0150 的第 1 启 **零** `TagLoader` / **零** invalid item（配置 9→13、datapack 10→14 均正常补种），同启 `/enchant` 仍报 `Can't find element` ⇒ **「要重启」是必然，「首启必刷两类错」取决于补种与 tags 重写的先后**。判据统一为「重启后 `/enchant` 命中」，不把「首启有没有报错」当判据。
 - **临时验件清场的三步（R156-c）**：① 删 `config/.../enchantments/<临时>.json5` → ② `redtale reload`（重建 datapack 与 tags）→ ③ 停服后手删 `world/datapacks/redtale_project/data/redtale_project/enchantment/<临时>.json`（孤儿不自清，R155-c）。本轮 `t156_typo` 按此清场，目录回 **13 配置 / 14 产物**。
+
+### 4.134 附魔 `effects` 的**形态家族表**（改写 §4.133 判据③，T-0151 裁定 A+）+ 四项「无样张」组件真机转正（T-0152，R157）
+
+- **【改写 §4.133 第三条判据】**「组件值必须是非空 list、每项含 `effect.type`」只对 **23 个** `List<ConditionalEffect<…>>` / `List<TargetedConditionalEffect<…>>` 组件成立。`javap -p` 解 `server-1.21.1-…-srg.jar` 的 `EnchantmentEffectComponents`，30 个字段按泛型分五族（唯一口径，`tools/` 下新建 `check_enchant_effects.py` 照抄）：
+  | 族 | 组件 | 值形态 |
+  |---|---|---|
+  | 默认（23 项） | 其余全部 | 非空 list；每项 dict；`effect.type` 非空且含 `:` |
+  | `_ATTR` | `attributes` | 非空 list；每项 dict；`attribute` / `id` 非空含 `:`；`operation` ∈ `add_value` / `add_multiplied_base` / `add_multiplied_total`；`amount` 存在（内部不核） |
+  | `_VALUE_OBJ` | `crossbow_charge_time`、`trident_spin_attack_strength` | **单对象**（不是 list）：`type` 非空含 `:` + `value` 存在 |
+  | `_SOUNDS` | `crossbow_charging_sounds` | 非空 list；每项 `{start, end}`（`mid` 可选） |
+  | `_SOUND_IDS` | `trident_sound` | 非空 list of 音效 id 字符串 |
+  | `_UNIT` | `prevent_equipment_drop`、`prevent_armor_change` | 空对象 `{}` |
+- **新增判据④**：组件名不在白名单 → 只报「未知组件」并 `continue`，不再跑形态（一次错误只报一条）。读数：干净面 **13 份 / 15 处 / 13 种 / 0 条**。
+- **四项「无样张」组件转正（C103 结项）**：`mob_experience` / `block_experience` / `armor_effectiveness` / `smash_damage_per_fallen_block` 全属默认族，与在役 `minecraft:damage` 同形；`javap EnchantmentHelper` 有 `processMobExperience` / `processBlockExperience` / `modifyArmorEffectiveness` / `modifyFallBasedDamage` 四个消费者；R157 真机单组件探针 **4/4** 命中（`/enchant … redtale_project:t157<a|b|c|d> 1` 全 `Applied`）。
+- **生成与注册分两启（R157-b，复证 R154-c）**：新附魔配置首次上 live 的那个启动只负责把产物写进 `world/datapacks/…`（`enchant list` 立刻可见，是配置面）；**注册表同启已定**，`/enchant` 报 `Can't find element` 属预期；**第二启**才真正注册。验收口径因此固定为「第二启后 `/enchant` 命中」，与「首启有没有报错」无关。
+- **T-0152 接口（新）**：`defaults/enchantments/` **13→17**，四份 `deep_delve` / `hunter_insight` / `plated_core` / `meteor_fall`；`ConfigStore` 在 `"enchantments/super_mending.json5",` 后 **+4 行**（`git diff --numstat` = `4 0`）；lang 由 `gen_enchant_lang.py` 生成 **104→108** 键。`check_defaults` 期望 **94·94·0**、`check_enchant_effects` 期望 **17 份 / 19 处 / 17 种 / 0 条**。
