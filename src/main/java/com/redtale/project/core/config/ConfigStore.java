@@ -92,6 +92,10 @@ public final class ConfigStore {
             "enchantments/deep_pierce.json5",
             "enchantments/master_angler.json5",
             "enchantments/super_mending.json5",
+            "enchantments/deep_delve.json5",
+            "enchantments/hunter_insight.json5",
+            "enchantments/plated_core.json5",
+            "enchantments/meteor_fall.json5",
             // 附魔脚本化的执行体（M4）：soul_reap 的 script id 是 enchants/soul_reap，
             // 没有这份文件 post_attack 会走「脚本不存在」分支（只 WARN 一次）
             "scripts/enchants_soul_reap.json5",

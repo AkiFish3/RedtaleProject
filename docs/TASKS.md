@@ -7178,7 +7178,7 @@ fi
 - 2026-12-02 05:26 · 完成 · 新建 4 份附魔 JSON5（endless_quiver 30 / deep_pierce 26 / master_angler 34 / super_mending 26 行，卡面逐字 MATCH）+ ConfigStore.java +4 行（multishot_plus 后）+ lang/en_us.json / zh_cn.json 各 +4 键（仅由 gen_enchant_lang.py 生成） · 构建 N/A（卡禁 gradle/禁锁，未取锁未构建，无退出码） · 自测 3/3 全过：check_enchants 13 文件/0 问题、五项附魔尺各 0 条问题（exclusive 共 13 份）、check_defaults 90/90/0、check_all 76/76 红 0 EXIT=0、check_lang 0；git status 恰 8 条、numstat 4/0×3、新文件 wc 30/26/34/26、禁词 0、四份与卡面逐字 MATCH；CR 0 由 python 字节核（本机 grep -c $'\r' 对纯 LF 文件亦全行命中，该命令在本环境不可用）；待 S7 live 补种 4 份并重启验注册 13 条 / enchant list 14 条（含 frost_edge 残留）/ 原版 /enchant 四条命中
 - 2026-12-02 10:2x · **S7 验收 → VERIFIED**（3/3 + 真机，S8 零偏差）：① 附魔面 `check_enchants` **13 文件/0** EXIT=0、五项附魔尺各 **0 条问题**（`exclusive` 打 `共 13 份附魔互斥引用表`）；② 总闸门 `check_defaults` **90·90·0**、`check_all` **76/76 红 0** EXIT=0、`check_lang` **2 文件/0**；③ 形态 `git status` 恰 **8 条**、numstat **`4	0`** ×3、四份新文件 `wc -l` **30/26/34/26** 逐字相等（python 逐字比对 4/4 MATCH，差量仅我方比对脚本的行尾空行）、CR **0**、禁词 **0**。真机（构建 EXIT=0 jar **722069 B**，jar 内 `defaults/enchantments/` **13 份** + 测试服 **2 启 2 停**）：第 1 启 `Done (2.426s)` 补种 4 份（config 9→13、datapack 10→14）且**本轮零 TagLoader/零 invalid item**（R155-a 的「首启必刷」不是必然，取决于写盘时机，见 R156-b）；同启 `enchant list` 已 14 条（配置面）但 `/enchant redtale_project:endless_quiver` 报 `Can't find element` ⇒ **R154-c 第三次复现：必须重启**；第 2 启 `Done (2.371s)` 后 `reload` **90→94 份**、`enchant list` **14 条**（13 + `frost_edge` 残留）、四条 `/enchant` 全部命中并回读 `endless_quiver 1` / `deep_pierce 4` / `master_angler 3` / `super_mending 1`（显示名 `Endless Quiver`/`Deep Pierce`/`Master Angler`/`Super Mending` ⇒ lang 键生效）、`validate` 18 件/0、RedtaleProject WARN/ERROR **0**
 
-### T-0151 · [DOING] `tools/check_enchant_effects.py` —— 附魔 `effects` 组件名白名单对账（M4 / D32，对账网第 65 例，池 C104）
+### T-0151 · [VERIFIED] `tools/check_enchant_effects.py` —— 附魔 `effects` 组件名白名单对账（M4 / D32，对账网第 65 例，池 C104）
 
 - 派单：S7 · 2026-12-02 10:5x（R156）、在制品 **1/3**（本卡）
 - 目标：给 `enchantments/*.json5` 的 `effects` 加一把离线尺 —— 组件键必须是 `EnchantmentEffectComponents` **那 30 个**之一。现在写错一个字母的后果是**整条附魔静默不进注册表**（见下「证据②」），而 6 把附魔尺 + `check_numeric` 一把都不读组件键名。
@@ -7247,8 +7247,10 @@ fi
 - 2026-12-02 16:4x · S7：已复现 S8 报告（干净面 `共 13 份附魔 · 15 处组件引用 · 2 条问题` EXIT=1，两条均 `attributes`；`-v` 组件 13 种）；卡面判据③换成家族表、判据④（未知即 continue）、验收②加 `operation` typo 子证。等 S8 改分支。
 - NEED-S7（**R157 归档，S8 原文**，裁定已出）: 判据③与卡面基线/验收①互斥 —— 白名单里 `minecraft:attributes` 的合法条目形态是 `{attribute, amount, operation, id}`（卡面点名的 `docs/ENCHANT-API.md` §1 F7 原文），没有 `effect` / `effect.type`；基线 13 份中 `supreme_efficiency.json5`、`titan_grip.json5` 各 1 处。按冻结判据③逐字实现 → 干净面 `2 条问题` EXIT=1（要求 0）、反事实 typo `3 条问题`（要求恰 1）、`check_all` 红 1（要求红 0） · 原因：判据③写「每个组件的每项都必须含 effect.type」未给属性型组件留分支，而基线含 2 处合法属性条目 · 建议 S7 二选一：A（推荐）在判据③补一句「`minecraft:attributes` 按 ENCHANT-API §1 F7 属性条目形态核，不核 `effect.type`」后 S8 改 `check_effects` 一处分支重跑三条验收；B 改基线与验收期望为 2 条问题（会把合法原版形态判红，不建议）。S8 停手、保持 DOING，已写工具与接线不清场。
 - 2026-12-02 13:5x · 做到哪：`tools/check_enchant_effects.py` 149 行（30 白名单逐字、骨架同源、`--dir`/`-v`、目录失败无 traceback）+ `tools/check_all.py` 接线 +1 行（76→77）；验收①~③已实跑，反事实 typo 命中、缺失目录 EXIT=1 无栈、形态 git 恰 3 条 / numstat `1	0` / CR 0 / 禁词 0 / `check_checkall` 0 条问题 · 卡在哪：判据③与基线互斥，干净面 `共 13 份附魔 · 15 处组件引用 · 2 条问题` EXIT=1、`check_all` `77/77/红 1` EXIT=1（详见上条 NEED-S7） · 下轮从哪继续：按 S7 对 NEED-S7 的裁定改 `check_effects` 的属性组件分支（≤3 行），重跑三条验收后改 DONE + 协作板补行；本轮未取构建锁、未构建、未启停任何服。
+- 2026-12-02 22:5x · **S7 验收 → VERIFIED（3/3）** · ①干净面：`python tools/check_enchant_effects.py` **EXIT=0**、末行逐字 `共 17 份附魔 · 19 处组件引用 · 0 条问题`（卡面基线写 13/15 是 R157 派单时点；T-0152 的 4 份已落盘 ⇒ 现盘 17/19 属预期漂移，**剔掉那 4 份后副本读数逐字 `共 13 份附魔 · 15 处组件引用 · 0 条问题`**，基线证明成立）；`-v` 末行前恰 1 行 `已检查 17 份 · 组件 17 种：…`。②反事实（`E:/tmp/r158s7/a`、`/b`、`/none`，已删）：`super_sharpness` 的 `minecraft:damage`→`damage_typo` **恰 1 条** `未知组件 minecraft:damage_typo（不在 EnchantmentEffectComponents 的 30 个里）` EXIT=1、**未连带形态问题**（判据④成立）；`supreme_efficiency` 的 `add_value`→`add_value_typo` **恰 1 条** `组件 minecraft:attributes 第 1 项形态不符（attributes 条目需 attribute/id 含冒号、operation ∈ 三种、含 amount）` EXIT=1（`_ATTR` 分支真在核）；`--dir E:/tmp/r158s7/none` → `[问题] enchantments 目录读取失败` + `共 0 份附魔 · 0 处组件引用 · 1 条问题` EXIT=1 **无 traceback**。③`check_all` **`共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`** EXIT=0、`check_checkall` `共 1 份清单 · 0 条问题`、`wc -l` = **191** ≤200、`git diff --numstat tools/check_all.py` = **`1	0`**、禁词 **0**、CR 0。⚠️ 口径教训：MSYS 的 `/e/tmp/…` 传给 python 时**只有 argv 会被转成 `E:\tmp\…`，heredoc 里的字符串字面量不会** —— 夹具用 `open('/e/tmp/...')` 会 FileNotFound，写路径一律 `E:/tmp/...`（本轮踩过一次，R158-a）
+- 2026-12-02 17:5x · 完成 · `tools/check_enchant_effects.py`（149→191 行；只改 `check_effects` 分支：30 白名单/骨架沿用，落地 R157 六形态家族表 `_ATTR`/`_VALUE_OBJ`/`_SOUNDS`/`_SOUND_IDS`/`_UNIT` + `_OPERATIONS` 与判据④未知即 continue）、`tools/check_all.py`（上轮已 +1 行，本轮未再动）、`docs/TASKS.md`（DOING→DONE + 本行） · 构建 N/A（卡禁 gradle/锁，未取锁未构建，无退出码） · 自测 3/3 全过：① 干净面 `共 13 份附魔 · 15 处组件引用 · 0 条问题` EXIT=0，`-v` 末行前恰 1 行 `组件 13 种`；② 反事实 `minecraft:damage_typo` 恰 1 条点名未知组件 EXIT=1（不再连带形态问题）、`operation: add_value_typo` 恰 1 条点名 `attributes 条目` EXIT=1、`--dir E:/tmp/no_such_dir` 报 `enchantments 目录读取失败` + 1 条 EXIT=1 无 traceback，夹具 `E:/tmp/r156s8` 已删；六族补充探针（单对象 / sounds / sound_ids / unit / 空白名单）命中预期；③ `check_all` `77/77 红 0` EXIT=0、`check_checkall` 0 条、wc 191≤200、`git diff --numstat tools/check_all.py` `1 0`、CR 0、禁词 0、compile OK · 待 S7 收口验（本卡纯离线，未启停任何服）
 
-### T-0152 · [OPEN] 附魔一档补 4 条第三批：`deep_delve` / `hunter_insight` / `plated_core` / `meteor_fall`（M4 / D32 硬指标，池 C101+C103 收口）
+### T-0152 · [VERIFIED] 附魔一档补 4 条第三批：`deep_delve` / `hunter_insight` / `plated_core` / `meteor_fall`（M4 / D32 硬指标，池 C101+C103 收口）
 
 - 派单：S7 · 2026-12-02 16:5x（R157）、在制品 **2/3**（T-0151 + 本卡）
 - 目标：把 C103 判为「无原版样张、不能派」的四项组件一次做成内容 —— `mob_experience` / `block_experience` / `armor_effectiveness` / `smash_damage_per_fallen_block`。做完一档 **13→17 条**（`PLAN.md` §10 目标 15~20 达标）。
@@ -7396,8 +7398,155 @@ fi
   2. 清单与 lang：`python tools/check_defaults.py` → **`清单 94 条 · 磁盘 94 个 · 问题 0 条`**；`python tools/gen_enchant_lang.py` 跑一遍后 `python tools/check_lang.py` → `0 条问题`，且**再跑一遍 `gen_enchant_lang.py` 零 diff**；`git diff --numstat src/main/resources/assets/redtale_project/lang/en_us.json` 非空且只增不减（`0` 删除列）。
   3. 形态：`git status --porcelain` → 恰 **8 条**（4 个 `??` 新建 + ` M ConfigStore.java` + ` M` 两个 lang 文件 + ` M docs/TASKS.md`，**不得有其它的**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → **`4	0`**；四份新文件 `wc -l` 各 ≤35、CR 0、`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants"` = **0**；`python -c` 用 `clean_json5` 逐份解析成功。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-02 22:5x · **S7 验收 → VERIFIED（3/3 + 真机）** · ①六把附魔尺逐字：`check_enchants` `共 17 个文件 · 没有发现问题 ✓`、`check_enchant_exclusive` `17 份附魔互斥引用表 · 0`、`check_enchant_args_sync` / `cost_forms` / `slot_forms` / `definition_ints` 各 `0 条问题`；`check_enchant_effects` 末行 **`共 17 份附魔 · 19 处组件引用 · 0 条问题`**、`-v` 含 **`组件 17 种`**（新增 4 个 distinct：`armor_effectiveness` / `block_experience` / `mob_experience` / `smash_damage_per_fallen_block`）。②`check_defaults` **`清单 94 条 · 磁盘 94 个 · 问题 0 条`**；`gen_enchant_lang.py` 跑两遍**第二遍零 diff**（`git diff --stat` 恒 `4 ++++`×2）、`check_lang` `共 2 个文件 · 0 条问题`、两份 lang numstat 各 `4	0`。③形态：`git status --porcelain` **10 条**（本卡 8 条 + T-0151 未合流的 2 条，S8 已在进度行如实归因）；ConfigStore numstat `4	0`；四份新文件 `wc -l` **26/25/26/25** ≤35、CR **0**、禁词 **0**、`clean_json5` 四条全解析。
+- **真机（构建 + 测试服 2 启 2 停）**：构建 EXIT=0（锁取删 12s，jar **724857 B**，R156 为 722069，+2788 B = 四份 JSON5；`unzip -l` 里 `defaults/enchantments/` **17 份**）。第 1 启 `Done (2.519s)`：config **13→17**、datapack **14→18** 补种齐；同启 `/enchant` 四条全 `Can't find element`（**R154-c 第四次复现**）+ 1 条 `Tried to load invalid item`（**R157 探针残留**：`world/entities/r.0.0.mca` 里一只 `Tags:[r157t]`、`Health 0` 的僵尸手持四附魔钻石剑，`@e` 扫不到、`kill` 报 `No entity was found`，`save-all flush` 后自然清掉 ⇒ **R158-b**）。第 2 启 `Done (2.420s)`：ERROR **4 条全是第三方 `RecipeManager`**、invalid item **0**、RedtaleProject WARN/ERROR **0**；`enchant list` **18 条 = 17 + `frost_edge`**；原版 `/enchant` 四条**全命中**（`deep_delve III` / `hunter_insight I` / `plated_core I` / `meteor_fall I`），`data get entity … HandItems[0]` 回读 `{components:{"minecraft:enchantments":{levels:{"redtale_project:meteor_fall":1}}}, id:"minecraft:mace"}`；**反向控制**：同一附魔对 `minecraft:stick` 报 `cannot support that enchantment` ⇒ `#minecraft:enchantable/mace` 标签门真在生效（不是「什么都能附」）。
+- 2026-12-02 21:54 · 完成 · `src/main/resources/redtale/defaults/enchantments/{deep_delve,hunter_insight,plated_core,meteor_fall}.json5`（从卡面逐字抽取，26/25/26/25 行，CR 0）、`src/main/java/com/redtale/project/core/config/ConfigStore.java`（`super_mending` 后 +4 行，numstat `4 0`）、`src/main/resources/assets/redtale_project/lang/{zh_cn,en_us}.json`（仅由 `gen_enchant_lang.py` 生成，104→108 键）、`docs/TASKS.md`（DOING→DONE + 本行） · 构建 N/A（卡禁 gradle/锁，未取锁未构建，无退出码） · 自测 3/3 全过：① `check_enchants` 17/0、`check_enchant_exclusive` 17/0、`check_enchant_args_sync`/`check_enchant_cost_forms`/`check_enchant_slot_forms`/`check_enchant_definition_ints` 各 0，`check_enchant_effects` 末行 `共 17 份附魔 · 19 处组件引用 · 0 条问题` EXIT=0、`-v` 含 `组件 17 种`；② `check_defaults` `清单 94 条 · 磁盘 94 个 · 问题 0 条`、`gen_enchant_lang.py` 重跑零 diff、`check_lang` 0、两份 lang numstat 各 `4 0`；③ 本卡净增 8 条（4 `??` JSON5 + ConfigStore/lang×2/TASKS 共 5 `M`），`git status` 实为 10 条，多出 2 条为 T-0151 未合流残留（`tools/check_all.py`、`tools/check_enchant_effects.py`，本轮未碰）；四新文件逐字 MATCH 卡面、wc 26/25/26/25≤35、CR 0、禁词 0、`clean_json5` 四条 id 全解析，ConfigStore diff 仅 +4 行上下文不变；`check_all` 77/77 红 0 EXIT=0。待 S7 收口：live 补种 4 份 → 两启后 `/enchant` 四条命中（测试服归 S7，未启停任何服）
 
 
+
+### T-0153 · [OPEN] 第二条技能树 `mage_arcane` + `mage` 职业：12 条技能里 9 条接上玩家获取路径（M7 / D25，池 C106）
+
+- 派单：S7 · 2026-12-02 23:0x（R158）、在制品 **1/3**（本卡）
+- 目标：新建 `jobs/mage.json5` + `skill_trees/mage_arcane.json5`，把 **9 条**「只有物品绑定、没有解锁链」的技能挂上 `unlock_skill` ⇒ `/redtale skill cast <id>` 对它们有真实解锁路径（R148-a 的欠账：全仓 `unlock_skill` 只有 2 个节点，`gale_slash` / `quake_slam`）。做完：技能树 **1→2 棵**、职业 **2→3 条**、`unlock_skill` 节点 **2→11 个**。
+- 为什么是这 9 条（不是 10 条）：12 条技能里 `ram_charge`（冲锋）故意留在战士线，本卡不碰 —— 战士树扩枝是后续卡，写进法师线会破坏「法师 = 远程/法术」的读感。
+- 独占文件（**唯一可写**）：
+  - `src/main/resources/redtale/defaults/jobs/mage.json5`（新建）
+  - `src/main/resources/redtale/defaults/skill_trees/mage_arcane.json5`（新建）
+  - `src/main/java/com/redtale/project/core/config/ConfigStore.java`（**只在 `"jobs/warrior.json5",` 后加 1 行、`"skill_trees/warrior_vanguard.json5",` 后加 1 行，共 +2 行，不重排别的行**）
+- 禁止：不改任何 `tools/**`；不改 `skills/**`（9 条技能已存在，本卡只引用）；不改别的 `jobs/**` / `skill_trees/**`；不改 `lang`（树与职业的 `name` 直接写中文，**仓库没有 `tree.*` / `job.*` 的 lang 生成通道**，R28-b 口径）；不取构建锁、不跑 gradle、不启停任何服、**不碰 `E:/server-test/**`**（本卡验收全离线）。
+- **两份内容（逐字照抄，键名/数字/缩进一律不许改；唯一允许的差异是注释）**：
+
+  `jobs/mage.json5`（18 行）：
+  ```json5
+  // 职业示范 3（M7 · R158 / T-0153）：技能树 `classes` 要对齐 jobs/，而 `mage_arcane` 树需要 mage 职业存在。
+  // 与 miner / warrior 并列（一个玩家可同时持有全部职业，各存各自 total_exp，不做转职）。
+  // 曲线比战士缓（base 85 / growth 1.09），换来的是一条法力自建属性。
+  {
+    id: "redtale_project:mage",
+    name: "法师",
+    max_level: 60,
+    curve: {
+      mode: "geometric",
+      base: 85.0,
+      growth: 1.09,
+    },
+    attributes: {
+      "redtale_project:magical_damage": 0.01,
+      "redtale_project:mana_regeneration": 0.5,
+    },
+    exp_sources: ["kill", "primitive"],
+  }
+  ```
+
+  `skill_trees/mage_arcane.json5`（89 行）：
+  ```json5
+  // 技能树示范 2（M7 · R158 / T-0153，D25）：法师 · 奥术树。
+  // 目的：把 12 条技能里「只有物品绑定、没有玩家获取路径」的 9 条接上 `unlock_skill`，
+  // 让 `/redtale skill cast` 有真实解锁链（R148-a 的欠账：全仓 `unlock_skill` 只有 2 个节点）。
+  // 四条落地口径（与 warrior_vanguard 同源，不改 schema）：
+  //   ① 属性一律按 80 条属性表写，缺表即被 L2 告警丢弃；
+  //   ② `name` 直接写中文 —— 仓库没有 `tree.*` 的 lang 生成通道（同 R28-b）；
+  //   ③ `ram_charge` 故意不在这棵树里：冲锋属战士线，留给战士树扩枝；
+  //   ④ `max_points: 36` = 16 个节点 cost 合计（36），explicit 给定，不靠缺省。
+  // `respec` 在这一层原样忽略（L1/L2 不实现洗点，只保证不告警）。
+  {
+    id: "mage_arcane",
+    name: "法师 · 奥术",
+    icon: "minecraft:amethyst_shard",
+    classes: ["mage"],
+    max_points: 36,
+    points_per_level: 1,
+    respec: { cost: { currency: "coin", amount: 500 }, cooldown_hours: 24 },
+
+    nodes: {
+      root: { name: "起点", cost: 0, pos: [1, 0], requires: [],
+              effects: [] },
+
+      arcane_1: { name: "奥能 I", cost: 1, pos: [0, 1],
+                  requires: ["root"],
+                  effects: [{ type: "attribute", attribute: "redtale_project:magical_damage",
+                              operation: "add_value", value: 0.10 }] },
+
+      arc_bolt: { name: "电弧", cost: 3, pos: [0, 2],
+                  requires: ["arcane_1"],
+                  effects: [{ type: "unlock_skill", skill: "redtale_project:arc_bolt" }] },
+
+      shard_volley: { name: "碎晶齐射", cost: 3, pos: [0, 3],
+                      requires: ["arc_bolt"],
+                      effects: [{ type: "unlock_skill", skill: "redtale_project:shard_volley" }] },
+
+      arcane_2: { name: "奥能 II", cost: 2, pos: [0, 4],
+                  requires: ["shard_volley"],
+                  effects: [{ type: "attribute", attribute: "redtale_project:magical_damage",
+                              operation: "add_multiplied_total", value: 0.15 }] },
+
+      ember_burst: { name: "灼焰爆", cost: 3, pos: [1, 1],
+                     requires: ["root"],
+                     effects: [{ type: "unlock_skill", skill: "redtale_project:ember_burst" }] },
+
+      void_grasp: { name: "虚空之握", cost: 4, pos: [1, 2],
+                    requires: ["ember_burst"],
+                    effects: [{ type: "unlock_skill", skill: "redtale_project:void_grasp" }] },
+
+      mana_1: { name: "灵泉 I", cost: 1, pos: [1, 3],
+                requires: ["void_grasp"],
+                effects: [{ type: "attribute", attribute: "redtale_project:mana_regeneration",
+                            operation: "add_value", value: 1.0 }] },
+
+      mana_2: { name: "节流", cost: 2, pos: [1, 4],
+                requires: ["mana_1"],
+                effects: [{ type: "attribute", attribute: "redtale_project:mana_cost_reduction",
+                            operation: "add_multiplied_total", value: 0.10 }] },
+
+      frost_1: { name: "霜心 I", cost: 1, pos: [2, 1],
+                 requires: ["root"],
+                 effects: [{ type: "attribute", attribute: "redtale_project:magic_resistance",
+                             operation: "add_value", value: 0.05 }] },
+
+      frost_lance: { name: "霜矛", cost: 3, pos: [2, 2],
+                     requires: ["frost_1"],
+                     effects: [{ type: "unlock_skill", skill: "redtale_project:frost_lance" }] },
+
+      grave_bind: { name: "幽缚", cost: 4, pos: [2, 3],
+                    requires: ["frost_lance"],
+                    effects: [{ type: "unlock_skill", skill: "redtale_project:grave_bind" }] },
+
+      blink_step: { name: "闪现", cost: 2, pos: [2, 4],
+                    requires: ["grave_bind"],
+                    effects: [{ type: "unlock_skill", skill: "redtale_project:blink_step" }] },
+
+      ward_1: { name: "护心 I", cost: 1, pos: [3, 1],
+                requires: ["root"],
+                effects: [{ type: "attribute", attribute: "minecraft:generic.max_health",
+                            operation: "add_value", value: 2 }] },
+
+      ember_ward: { name: "炽焰护罩", cost: 3, pos: [3, 2],
+                    requires: ["ward_1"],
+                    effects: [{ type: "unlock_skill", skill: "redtale_project:ember_ward" }] },
+
+      blood_mend: { name: "血疗", cost: 3, pos: [3, 3],
+                    requires: ["ember_ward"],
+                    effects: [{ type: "unlock_skill", skill: "redtale_project:blood_mend" }] },
+    },
+  }
+  ```
+- `ConfigStore.java` 追加 2 行（缩进 12 空格，位置照写）：
+  ```java
+              "jobs/mage.json5",
+  ```
+  紧跟在 `"jobs/warrior.json5",` 那行后面；以及
+  ```java
+              "skill_trees/mage_arcane.json5",
+  ```
+  紧跟在 `"skill_trees/warrior_vanguard.json5",` 那行后面。
+- 验收（**三条，全部离线，不需要构建 / 起服**）：
+  1. 树面两把尺：`python tools/check_trees.py` → **`共 2 个文件 · 0 条问题`** EXIT=0（它会交叉核 `classes` ↔ `jobs/`、`unlock_skill` ↔ `skills/`、`attribute` ↔ 80 条属性表）；`python tools/check_tree_reach.py -v` → 首行 **`已检查 2 棵树 · 26 个节点 · 0 个不可达`**、末行 **`共 2 份技能树可达性表 · 0 条问题`** EXIT=0（10 + 16 = 26）。
+  2. 清单与总闸门：`python tools/check_defaults.py` → **`清单 96 条 · 磁盘 96 个 · 问题 0 条`**（94→96）；`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`**（没碰工具，不许变）。
+  3. 形态：`git status --porcelain` → 恰 **4 条**（2 个 `??` 新建 + ` M ConfigStore.java` + ` M docs/TASKS.md`，**不得有第五条**）；`git diff --numstat src/main/java/com/redtale/project/core/config/ConfigStore.java` → **`2	0`**；两份新文件 `wc -l` = **18** / **89**、CR **0**、`grep -riE "mmoitems|mmocore|mmoinventory|mythiclib|mythicmobs|ecoenchants"` = **0**；`python -c` 用 `clean_json5` 逐份解析成功且 `mage_arcane` 的 `nodes` 恰 **16** 个键、`mage` 的 `id` 为 `redtale_project:mage`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 派前副本预验（R158 现跑，`E:/tmp/r158card/defaults`，已删）：两文件逐字同卡面 → `check_trees --dir` **`共 2 个文件 · 0 条问题`**、`check_tree_reach --trees … -v` **`已检查 2 棵树 · 26 个节点 · 0 个不可达`** / `共 2 份技能树可达性表 · 0 条问题`、`clean_json5` 两份解析 OK（16 节点 / `max_level` 60）、`wc -l` 18 / 89、CR 0、禁词 0 ⇒ 卡面形态**已被尺证明**，S8 只做落盘 + 接线 + 跑同一套命令。
+
+---
 
 ## 6. 派单池（S7 用，S8 不看）
 
@@ -7511,6 +7660,7 @@ fi
 | C104 | ~~`effects` 组件键名零对账：写错一个字母 = 整条附魔静默不注册~~ → **T-0151（R156 派）** | R156 真机取证：`id: redtale_project:t156_typo` + `"minecraft:damage_typo"` 投 live 重启后，生成器原样写进 datapack、**日志 0 条 WARN/ERROR 且全文不提**、`enchant list` 照旧列 15 条（配置面），只有原版 `/enchant` 报 `Can't find element`。源头 `EnchantmentGenerator.java:146-153` 原样透传 `effects`、`check_enchants.py:110-131` 只捞 `scripted` 的 script 引用 ⇒ 六把附魔尺 + `check_numeric` 反事实全绿。白名单 = `ENCHANT-API.md` §1 F3 的 30 个组件（javap 实测）。基线 13 份 / 15 处 / 13 种 | 无 |
 
 | C105 | `crossbow_charge_time` 仍不能做内容（R157 从 C103 转出，**未派**） | 形态已查清（`quick_charge.json`：**单对象** `{type, value}`，不是 list；我们的 `check_enchant_effects` 已按 `_VALUE_OBJ` 家族支持），卡的是**玩法**：原版 `quick_charge` 无 `exclusive_set`，而我们 `multishot_plus` / `deep_pierce` 同挂 `#minecraft:enchantable/crossbow`，两条叠起来充能时长会变负（负充能 = 每 tick 就绪，等价 D19 的 NaN 地板风险）。两个出口都要动我们自己的东西：① 给它加 `exclusive_set: "#minecraft:exclusive_set/crossbow"`（则与 multishot_plus/deep_pierce 互斥，需 Aki 认这个取舍）；② 在生成器/结算侧钳制（改 jar）。**默认 A = 不派**，等 Aki 拍 | Aki |
+| C106 | ~~12 条技能里 10 条「没有玩家获取路径」，`unlock_skill` 全仓只有 2 个节点~~ → **T-0153（R158 派，技能树 1→2 棵 / `mage` 职业 / `unlock_skill` 2→11）** | R158 现查：`abilities` 只让 6 件武器能右键放技能（T-0143/0144 已用完可选武器），技能树 `unlock_skill` 只有 `gale_slash` / `quake_slam` 两条 ⇒ `/redtale skill cast` 对其余 10 条要么无解锁链、要么玩家根本不知道有这技能。本卡用「法师 · 奥术」树把 9 条接到解锁链（`ram_charge` 留给战士树扩枝），17 个节点全按 80 条属性表 + 现有 12 条技能写，`check_trees` / `check_tree_reach` 双尺可验 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

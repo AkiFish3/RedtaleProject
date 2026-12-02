@@ -3603,3 +3603,25 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R157-a | **「无原版样张」不等于「形态未知」**：先 `javap -p` 读字段泛型得到形态家族，再找同族在役条目对照，最后才决定要不要做前置调研。C103 一条「四项无样张 ⇒ 不能派」压了两轮，实际 `javap` 一句就结。 |
 | R157-b | **生成与注册分两启**：`_probe.json5` 首次上 live 的那个启动只把产物写进 `world/datapacks/…`，注册表在同启已定 ⇒ `/enchant` 报 `Can't find element` 是**预期**、不是失败；第二启才命中。R154-c 说的「必须重启」= 这个两启语义（复证 R155/R156 各两启）。 |
 | R157-c | **多组件探针失败时信息量为零**：一条探针挂四个组件，任一键坏就整条不注册，报错还是同一句。拆成 N 条单组件探针一次启动即可定位全部（本轮 4 条一次验完）。 |
+
+## R158 · 2026-12-02 22:5x~23:1x · 验 T-0151（`effects` 家族尺落地）+ 验 T-0152（附魔一档 13→17，真机 4/4）+ 派 T-0153（技能树 1→2 棵）
+
+- **验收 T-0151 → VERIFIED**（3/3 离线）：① 干净面 `共 17 份附魔 · 19 处组件引用 · 0 条问题` EXIT=0；**基线漂移按子集复判**（剔掉 T-0152 四份后副本逐字 `13 / 15 / 0`）；`-v` 恰 1 行汇总 `组件 17 种`；② 反事实三组全中：`damage_typo` **恰 1 条**未知组件（判据④ continue 成立、不连带形态）、`add_value_typo` **恰 1 条** `attributes 条目`（`_ATTR` 分支真在核）、缺目录 1 条无 traceback；③ `check_all` **77/77 红 0**、`check_checkall` `1 份/0`、`wc -l` **191**、numstat `1	0`、禁词 0。
+- **验收 T-0152 → VERIFIED**（3/3 + 真机）：六把附魔尺逐字（`check_enchants` 17/0、`exclusive` 17 份/0、其余各 0）；`check_enchant_effects` **17/19/17 种/0**；`check_defaults` **94·94·0**；lang 两遍第二遍零 diff、`check_lang` 0、两份各 `4	0`；形态 10 条（本卡 8 + T-0151 残留 2，S8 如实归因）、ConfigStore `4	0`、四份 26/25/26/25、CR 0、禁词 0。
+- **真机（构建 1 次 + 测试服 2 启 2 停）**：构建 EXIT=0（锁取删 12s，jar **724857 B**，+2788 B = 四份 JSON5；jar 内 `defaults/enchantments/` **17 份**）。第 1 启 `Done (2.519s)`：config **13→17**、datapack **14→18**，`/enchant` 四条全 `Can't find element`（**R154-c 第四次**）+ 1 条 invalid item（R157 残留，见 R158-b）。第 2 启 `Done (2.420s)`：ERROR **4 条全为第三方 `RecipeManager`**、invalid item **0**、本模组 WARN/ERROR **0**、`enchant list` **18 条 = 17 + `frost_edge`**、`/enchant` 四条全命中（`deep_delve III` / `hunter_insight I` / `plated_core I` / `meteor_fall I`）并 `data get` 回读组件；**反向控制**同附魔对 `stick` 报 `cannot support that enchantment` ⇒ `#enchantable/mace` 标签门真在生效。
+- **真发现（R158-b）探针残留实体「死而未被移除」**：R157 的四附魔僵尸 `Health 0` 但仍在 `world/entities/r.0.0.mca` 的 chunk (0,0)，**既不进 `@e` 也不响应 `kill`**（报 `No entity was found`），只在启动期留 `Tried to load invalid item`；`save-all flush`（区块重写）后区段 `t157` 命中归零。定位法：解压 mca 1024 个区段搜字节（`grep` 对 zlib 无效）。
+- **派 T-0153**（在制品 1/3）：`jobs/mage.json5`（18 行）+ `skill_trees/mage_arcane.json5`（89 行 / 16 节点 / 9 条 `unlock_skill`）+ `ConfigStore` **+2 行**。缺口靠数：`unlock_skill` 全仓仅 2 节点、`abilities` 只 6 件武器且可选武器已用完 ⇒ 其余技能无玩家获取路径。做完技能树 **1→2 棵**、职业 **2→3**、`unlock_skill` **2→11**（`ram_charge` 留战士树）。派前副本预验 `check_trees` **2 文件/0**、`check_tree_reach` **2 棵树 · 26 节点 · 0 不可达**。
+- 口径 §13.161 R158-a~d：MSYS 路径只在 argv 转换 / 残留实体死而未移除 / 基线漂移取子集复现 / 注册表类验收要反向控制。
+- 七门禁全 0（`check_all` **77/77**、`check_tasks` **153 卡 · 在制品 1 · 0 问题**、`check_contracts`、`check_docs`、`rounds`/`ownership`/`checkall`）。
+- 环境：构建 1 次（锁取删 12s）、测试服 **2 启 2 停**（`Done (2.519s)` / `Done (2.420s)`，25567 无 LISTEN）、**正式服未触碰**（25565~25579 全程无 LISTEN）、live jar `.r157.bak`、探针僵尸已清（`kill` + `save-all flush`）、`E:/tmp/r158s7` 与 `E:/tmp/r158card` 已删、无锁。
+- 收尾：`docs/ROUND-R158-ENCH17.md`、PLAN §13 R158 + §13.161、ROUNDS、TASKS（T-0151/T-0152 VERIFIED + T-0153 OPEN + 池 C106）、CONTRACTS §4.135、协作板 §3。
+- 下轮：验 T-0153（离线 `check_trees` **2 文件/0**、`check_tree_reach` **2 棵树 · 26 节点 · 0 不可达**、`check_defaults` **96·96·0**、`check_all` 77/77；真机需构建后 `tree list` 应见 **2 棵**、`tree state` 对 `mage` 职业可取点；M7 真机与 Q-021~Q-026 等 Aki；C94/C98/C105 待 Aki）。
+
+### §13.161 R158 的四条口径（MSYS 路径 / 残留实体 / 基线漂移 / 反向控制）
+
+| 编号 | 口径 |
+|---|---|
+| R158-a | **MSYS 路径只在 argv 上被转换**：bash 里 `/e/tmp/x` 作参数传给 `python` 会转成 `E:\tmp\x`，但 heredoc / `python -c` 里的**字符串字面量不转** ⇒ `open('/e/tmp/...')` 必 FileNotFound。夹具一律写 `E:/tmp/...`。 |
+| R158-b | **探针残留实体可能「死而未被移除」**：`Health 0` 的实体既不进 `@e` 也不响应 `kill`，只在启动期留 `Tried to load invalid item`；`save-all flush` 是清场手段。定位要解压 `world/entities/*.mca` 搜字节（`grep` 对 zlib 段无效、选择器看不见死亡实体）。 |
+| R158-c | **基线读数随内容增长，判据取「子集复现」**：卡面写死的份数是派单时点；同一把尺在「剔掉本轮新增文件」的副本上读出逐字原基线，才算「尺没被放松」。硬对绝对值会把正常增长判成回归。 |
+| R158-d | **注册表类内容的验收要有反向控制**：正例只证「注册成功」，再加一条同附魔对不合法基底被拒（`stick` × `meteor_fall`），才证「标签门在生效」。同 R32 的 A/B 组、R157-c 的隔离探针一脉。 |

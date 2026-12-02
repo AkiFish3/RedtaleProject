@@ -1,0 +1,26 @@
+{
+  // M4 一档 · 挖掘经验（T-0152 / R157）：`minecraft:block_experience` 与 `minecraft:damage` 同族
+  // （List<ConditionalEffect<EnchantmentValueEffect>>，R157 javap + 真机 4/4 预验）
+  id: "redtale_project:deep_delve",
+  description: "深掘",
+  description_en: "Deep Delve",
+  max_level: 3,
+  weight: 2,
+  anvil_cost: 4,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/mining",
+  min_cost: { base: 5, per_level_above_first: 8 },
+  max_cost: { base: 25, per_level_above_first: 8 },
+  exclusive_set: "#minecraft:exclusive_set/mining",
+  effects: {
+    // I 级 +25% 方块经验，每级再 +25%
+    "minecraft:block_experience": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 0.25, per_level_above_first: 0.25 },
+        },
+      },
+    ],
+  },
+}

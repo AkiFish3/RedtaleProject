@@ -1,0 +1,26 @@
+{
+  // M4 一档 · 护甲有效性（T-0152 / R157）：`minecraft:armor_effectiveness`，形态同 `minecraft:damage`
+  // 语义 = 乘在护甲减伤有效性上（`EnchantmentHelper.modifyArmorEffectiveness`）
+  id: "redtale_project:plated_core",
+  description: "硬芯",
+  description_en: "Plated Core",
+  max_level: 3,
+  weight: 2,
+  anvil_cost: 4,
+  slots: ["armor"],
+  supported_items: "#minecraft:enchantable/armor",
+  min_cost: { base: 6, per_level_above_first: 9 },
+  max_cost: { base: 28, per_level_above_first: 9 },
+  exclusive_set: "#minecraft:exclusive_set/armor",
+  effects: {
+    // I 级 +10% 护甲有效性，每级再 +10%
+    "minecraft:armor_effectiveness": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 0.1, per_level_above_first: 0.1 },
+        },
+      },
+    ],
+  },
+}
