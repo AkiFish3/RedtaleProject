@@ -7551,7 +7551,7 @@ fi
 
 ---
 
-### T-0154 · [OPEN] 战士树扩枝：`unlock_skill` 11→12，`ram_charge` 接上解锁链（M7 / D25，池 C107）
+### T-0154 · [VERIFIED] 战士树扩枝：`unlock_skill` 11→12，`ram_charge` 接上解锁链（M7 / D25，池 C107）
 
 - 派单：S7 · 2026-12-03 05:1x（R159）、在制品 **1/3**（本卡）
 - 目标：在 `skill_trees/warrior_vanguard.json5` 里加 **1 条 `unlock_skill` 分支（3 个节点）**，把 `redtale_project:ram_charge`（T-0153 明确留给战士线的最后一条无解锁链技能）挂上玩家获取路径。做完：节点 **10→13**、`unlock_skill` **11→12**（**12 条技能全部有解锁链**）、`max_points` **21→25**（Σcost 25）。
@@ -7587,8 +7587,38 @@ fi
   2. 清单与总闸门：`python tools/check_defaults.py` → **`清单 96 条 · 磁盘 96 个 · 问题 0 条`**（不新建文件，**份数不变**）；`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`**（没碰工具，不许变）。
   3. 形态：`git status --porcelain` → 恰 **2 条**（` M src/main/resources/redtale/defaults/skill_trees/warrior_vanguard.json5` + ` M docs/TASKS.md`，**不得有第三条**）；`git diff --numstat src/main/resources/redtale/defaults/skill_trees/warrior_vanguard.json5` → **`15	1`**（+14 行新增 + 1 行改注释，`max_points` 那行算替换故合计 `15 1`；若你的编辑器把它算成 `15 2` 照样接受，**在进度行写实际值**）；文件 `wc -l` = **80**、CR **0**、禁词 0；`python -c` 用 `check_progress.clean_json5` 解析成功且 `nodes` 恰 **13** 个键、`max_points` **25**、`unlock_skill` 节点 **3** 个（`gale` / `quake` / `ram`）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-03 06:02 · 完成 · `src/main/resources/redtale/defaults/skill_trees/warrior_vanguard.json5`（第 10 行注释 + `max_points` 改值、`unyielding` 前插 3 节点 14 行）、`docs/TASKS.md`（本卡状态 + 本行） · 构建 EXIT=N/A（卡禁锁/gradle，无 Java 改动，未构建） · 自测：`check_trees`「共 2 个文件 · 0 条问题」EXIT=0；`check_tree_reach -v`「已检查 2 棵树 · 29 个节点 · 0 个不可达」/「共 2 份技能树可达性表 · 0 条问题」EXIT=0；`check_defaults` 96·96·0；`check_all`「共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0」；git status 恰 2 条、wc 80 / CR 0 / 禁词 0、`clean_json5` 解析 nodes 13 / max_points 25 / Σcost 25 / `unlock_skill` 3（gale/quake/ram，含 `redtale_project:ram_charge`）；**numstat 实际 `16 2`**（卡面预期 `15 1` 或 `15 2`：14 插入行 + 注释与 max_points 各 1 增 1 删，S7 少计 max_points 的 1 增 1 删；最终 80 行与卡面一致，未为凑数字改内容）——待 S7 真机验收。
 - 派前副本预验（R159 现跑，`E:/tmp/r159card/defaults`，已删）：按上面两处改动做出副本 → `check_trees --dir` **`共 2 个文件 · 0 条问题`**、`check_tree_reach --trees … -v` **`已检查 2 棵树 · 29 个节点 · 0 个不可达`** / `共 2 份技能树可达性表 · 0 条问题`、文件 **80 行**、`clean_json5` 解析 OK ⇒ 卡面形态**已被尺证明**，S8 只做落盘 + 跑同一套命令。
 - 附注（S7 自己看，S8 不用管）：live 里 `warrior_vanguard.json5` 自 R50 就存在，`ensureDefaults` 只补缺不覆盖 ⇒ 真机验收前 S7 手工按 §R144-b 同步 live（先 `diff` 后按 LF 写入），本卡不要求 S8 动 live。
+- **验收（R160 · 3/3 + 真机，S8 零偏差）**：① `check_trees` `共 2 个文件 · 0 条问题` EXIT=0；`check_tree_reach -v` `已检查 2 棵树 · 29 个节点 · 0 个不可达` / `共 2 份技能树可达性表 · 0 条问题` EXIT=0。② `check_defaults` `清单 96 条 · 磁盘 96 个 · 问题 0 条`；`check_all` 末行 `共 77 个脚本 · 跑成 77 · 跳过 0 · 红 0`。③ `git status` 恰 2 条；numstat **`16	2`**（卡面预估 `15 1`/`15 2`，差额 = S8 报的「`max_points` 那行 1 增 1 删被 S7 漏算」，最终 80 行与卡面一致 ⇒ **采纳，按 R160-b 不改内容凑数**）；`wc -l` **80**、CR 0、禁词 0、`clean_json5` 解析 `nodes 13` / `max_points 25` / Σcost 25 / `unlock_skill` 3（`gale`/`quake`/`ram` ⇒ `redtale_project:ram_charge`）。
+- **真机（R160）**：live 同步先 `diff` —— 恰卡面那两处（注释 + `max_points`）+ 14 行插入，无 R153-a 型历史漂移 → `.r159.bak` → LF 写入 → `cmp` **IDENTICAL**、CR 0。构建 EXIT=0（锁取删，jar **727228 B**，+94 B；jar 内 `skill_trees/` 2 份、`warrior_vanguard.json5` 入口 **4296 B** = live 字节数）。测试服 1 启 1 停 `Done (2.218s)`：`tree list` **`2 棵 · 节点 29 个 · 点数上限 61`**（`warrior_vanguard · 节点 13 · 点数 25`）、`tree skills warrior_vanguard` **3 条**（`gale_slash`/`quake_slam`/`ram_charge`）、`tree state warrior_vanguard` **`上限 25 点 · 节点 13 个`**、`reload` **`2 棵技能树`（100 份）**、`skill list` **12 条**、RedtaleProject WARN/ERROR **0**、invalid item **0**、RCON `stop` 干净。**12 条技能全部有解锁链**（`unlock_skill` 11→12）收口。
+
+---
+
+### T-0155 · [OPEN] `tools/check_affix_stats.py` —— 词条 `stats` 属性键 + 曲线子键对账（M2 / D22，对账网第六十六例，池 C109）
+
+- 派单：S7 · 2026-12-03 11:2x（R160）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R160 现查）：`grep -n "stats" tools/check_affix_*.py` **零命中** —— 5 把词条尺分工是 `check_affix_reach`（`item_level` 可达）/ `check_affix_kind_sync`（`kind` ↔ 段名）/ `check_affix_pool_refs`（池引用）/ `check_affix_levels`（等级小数截断）/ `check_affix_weights`（权重小数截断），**没有一把读 `stats`**。而 `check_items.py` 有 `_stats()` 却只喂 items / gems / set bonuses（`:63` `:66` `:100` `:137`），词条定义这份同样形态的数据被漏掉。
+- 为什么现在补：运行期两种坏法**不对称** —— 属性键写错有告警（`AffixPools.java:211` `stats.<key> 不是已知属性，已跳过`），**曲线子键写错零告警**（`AffixPools.java:265-270` 的 `number()` 对**缺键**直接 `return 0`）⇒ 把 `per_item_level` 写成 `per_level`，词条只剩 `base` 平值、物品照常发放、全部尺绿、日志一字不提（R156-a「typo = 静默降级」同族）。
+- 独占文件（**唯一可写**）：
+  - `tools/check_affix_stats.py`（新建，**≤180 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_affix_stats.py",`，77→78）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `affixes/**`、`affix_pools/**`、`items/**`、`src/**`；不改任何其它 `tools/check_*.py` 或 `check_progress.py`；不取构建锁、不跑 gradle（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`、`read_attrs`、`normalize`（`sys.path` 同其它尺的写法）。
+  - `ids = read_attrs()[0]`；`ids is None` → 打 `[问题] 属性表读取失败` + 汇总行 + EXIT=1。
+  - `DEFAULT_DIR = "src/main/resources/redtale/defaults"`，`--dir` 覆盖（绝对/相对同其它尺），`-v` 开关。
+- 判据（**四条，全部机判**）：
+  1. 每份 `affixes/*.json5` 必须有 `stats` 且是**非空对象**；缺失/空 → `<rel>: stats 缺失或为空`。
+  2. 每个 `stats` 键经 `normalize(key, ids)` 必须非 None；否则 → `<rel>: 属性 <key> 不在 80 条表内`。
+  3. 值两形态：**数字**（`isinstance(v,(int,float))` 且非 `bool` 且 `math.isfinite`）或**对象**。对象**子键只许** `{"base","per_item_level","spread","max_spread"}`，出现别的键 → `<rel>: 属性 <key> 的子键 <sub> 不是曲线子键（运行期按 0 处理、不告警）`；子键值必须有限数字，否则 → `<rel>: 属性 <key> 的子键 <sub> 不是数字`。其它形态（字符串/数组/`null`）→ `<rel>: 属性 <key> 既不是数字也不是曲线对象`。
+  4. 汇总末行逐字 `共 12 份词条定义 · 14 处 stats 键 · 11 种属性 · 0 条问题`；`-v` 多一行 `已检查 12 份词条定义 · 曲线对象 12 处`。EXIT 0=干净 / 1=有问题。目录不可读 → **恰 1 条** `affixes目录读取失败` + EXIT=1、**不抛栈**。
+- 验收（**三条**，全部离线）：
+  1. **基线**：`python tools/check_affix_stats.py` → 末行逐字 **`共 12 份词条定义 · 14 处 stats 键 · 11 种属性 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 12 份词条定义 · 曲线对象 12 处`**。
+  2. **反事实三组**（`--dir` 指向 `E:/tmp/r160fx`，**每组从干净 defaults 重拷一次**，用完即删）：A 把 `affixes/sharp.json5` 的 `attack_damage` 改成 `attack_dmg` → 恰 1 条、文案含 `属性 attack_dmg 不在 80 条表内`；B 把该行 `per_item_level` 改成 `per_level` → 恰 1 条、文案含 `不是曲线子键`；C 把 `{ base: 2.0, per_item_level: 0.08 }` 改成 `"3"` → 恰 1 条、文案含 `既不是数字也不是曲线对象`。三组 **EXIT=1**，组内问题数逐字 **1 / 1 / 1**。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 78 个脚本 · 跑成 78 · 跳过 0 · 红 0`**；`wc -l < tools/check_affix_stats.py` **≤180**；`grep -c "def main" tools/check_affix_stats.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_affix_stats.py` = **0**；`python -m py_compile tools/check_affix_stats.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_affix_stats.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
 
@@ -7705,8 +7735,10 @@ fi
 
 | C105 | `crossbow_charge_time` 仍不能做内容（R157 从 C103 转出，**未派**） | 形态已查清（`quick_charge.json`：**单对象** `{type, value}`，不是 list；我们的 `check_enchant_effects` 已按 `_VALUE_OBJ` 家族支持），卡的是**玩法**：原版 `quick_charge` 无 `exclusive_set`，而我们 `multishot_plus` / `deep_pierce` 同挂 `#minecraft:enchantable/crossbow`，两条叠起来充能时长会变负（负充能 = 每 tick 就绪，等价 D19 的 NaN 地板风险）。两个出口都要动我们自己的东西：① 给它加 `exclusive_set: "#minecraft:exclusive_set/crossbow"`（则与 multishot_plus/deep_pierce 互斥，需 Aki 认这个取舍）；② 在生成器/结算侧钳制（改 jar）。**默认 A = 不派**，等 Aki 拍 | Aki |
 | C106 | ~~12 条技能里 10 条「没有玩家获取路径」，`unlock_skill` 全仓只有 2 个节点~~ → **T-0153（R158 派 / R159 验，技能树 1→2 棵 / `mage` 职业 / `unlock_skill` 2→11 收口）** | R158 现查：`abilities` 只让 6 件武器能右键放技能（T-0143/0144 已用完可选武器），技能树 `unlock_skill` 只有 `gale_slash` / `quake_slam` 两条 ⇒ `/redtale skill cast` 对其余 10 条要么无解锁链、要么玩家根本不知道有这技能。本卡用「法师 · 奥术」树把 9 条接到解锁链（`ram_charge` 留给战士树扩枝），17 个节点全按 80 条属性表 + 现有 12 条技能写，`check_trees` / `check_tree_reach` 双尺可验。**R159 验**：树 2 棵 / 节点 26 / `tree skills mage_arcane` 9 条点名全对。**残余 1 条 `ram_charge` 转 C107** | 已收口（C107 接残余） |
-| C107 | ~~`ram_charge` 是全仓唯一「有技能、有解锁原语、无解锁链」的一条~~ → **T-0154（R159 派，战士树扩枝 3 节点 / `unlock_skill` 11→12）** | R159 现查：12 条技能里 11 条已挂 `unlock_skill`，唯一缺口 `redtale_project:ram_charge`（T-0153 明确留给战士线）。战士树现有 10 节点 Σcost 19 / `max_points` 21，第 4 列（`pos[3,*]`）全空 ⇒ 加 3 节点（1+3+2=6）后 Σ25、`max_points` 21→25 正好吃满。纯 JSON5 + 2 行改数值/注释，`check_trees`（含 `max_points ≥ Σcost`）+ `check_tree_reach`（29 节点）双尺可验，派前副本预验 0 问题 | 无 |
+| C107 | ~~`ram_charge` 是全仓唯一「有技能、有解锁原语、无解锁链」的一条~~ → **T-0154（R159 派 / R160 验，`unlock_skill` 11→12 收口，12 条技能全部有解锁链）** | R159 现查：12 条技能里 11 条已挂 `unlock_skill`，唯一缺口 `redtale_project:ram_charge`（T-0153 明确留给战士线）。战士树现有 10 节点 Σcost 19 / `max_points` 21，第 4 列（`pos[3,*]`）全空 ⇒ 加 3 节点（1+3+2=6）后 Σ25、`max_points` 21→25 正好吃满。**R160 验**：`tree list` 29 节点 / 61 点（warrior 13 / 25）、`tree skills warrior_vanguard` 3 条含 `ram_charge`、`tree state` 上限 25 / 13 节点 | 已收口 |
 | C108 | **二档附魔 0 条**（`PLAN.md` §10 二档 10~15 条：吸血=伤害+自愈、荆棘强化、经验加成）（R159 新开，**未派**） | 一档 17 条已达标（C101），二档仍是 0：二档要「原版组件**组合**」，而一档 17 条全是单组件。**不立即派的理由**：组合里真正有玩法含义的那几条（吸血 / 反伤 / 周期 buff）都要 `minecraft:post_attack` / `minecraft:tick` + `redtale_project:scripted` 调脚本层，而**行为面至今不可验**（D-02：无真人玩家时 `entity-tick` 不跑、附魔行为打不出来；`/enchant` 只能证「注册成功」）。要么先补行为观测面（S7 跨文件），要么接受「只验注册不验行为」再派 —— 需 Aki 定口径 | Aki / D-02 |
+| C109 | ~~`affixes/*.json5` 的 `stats` 零尺覆盖（属性键 + 曲线子键）~~ → **T-0155（R160 派）** | R160 现查：`grep -n "stats" tools/check_affix_*.py` **零命中**（5 把词条尺分别管 `item_level` / `kind` / 池引用 / 等级截断 / 权重截断），而 `check_items._stats()` 只喂 items / gems / set bonuses。运行期不对称：属性键 typo **有** WARN（`AffixPools.java:211`），曲线子键 typo **零告警**（`:265-270` 缺键直接 `return 0`）⇒ `per_level` 写成 `per_item_level` 之外的名字，词条静默只剩 `base`，物品照发、全部尺绿（R156-a 同族）。基线 **12 份 / 14 处 / 11 种 / 0 条** | 无 |
+| C110 | **`amulet` 基底不是装备**（R160 现查，**未派**）：`items/` 里 4 份 `base: "amulet"` 分别是 `gem_ruby` / `gem_sapphire` / `demo_stew` / `demo_whetstone`（外观顶替，Q-016 待拍板），**没有一件真护身符装备** | 本轮差点照「4 件 amulet 零词条」派池卡（同 C81/C100 族），派前预验时查出真相：`ItemFactory.rollAffixes` **无 kind 门**，给 `amulet` 加池会把词条摇到宝石和浓汤上。⇒ 「基底零内容/零词条」这类缺口，派单前必须再验一步「这个基底上挂的是不是真装备」。真要做护身符，得先有 `amulet` 装备内容 + 专属模型（或 Aki 认「护身符从 Q-016 那批里拆出来」） | Aki / Q-016 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

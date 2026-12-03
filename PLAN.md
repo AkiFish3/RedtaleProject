@@ -3645,3 +3645,24 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R159-a | **`reload` 的「N 份配置文件」= live 目录全量，不是 `check_defaults` 的默认条数。** 差值恒等于 live 里**不在 jar 默认清单内的残留文件**（现为 4 份 Nov-16 验收夹具）。写卡一律写**增量**（「本卡 +2 份」），不写绝对值；验真机时先数 live 目录的 `*.json5` 份数与 `check_defaults` 相减，差不是 4 就先查是不是新残留。 |
 | R159-b | **控制台不读玩家存档**：`tree state` / `tree skills` 在控制台只报「上限 / 声明集」，玩家侧已点、已解锁一律不可见 ⇒ 技能树类验收的真机上限就是「声明面 + 上限面」，玩家面一律记欠账（D-03），不要写成「已验」。 |
 | R159-c | **`ensureDefaults` 只补缺不覆盖**：改**已存在**的默认文件（本卡 T-0154 就是改 `warrior_vanguard.json5`）时，live 永远拿不到新内容，必须 S7 手工按 §R144-b（先 `diff` 后 LF 写入）同步后再验；不新建文件的卡也就没有「补种」这一步可依赖。 |
+
+## R160 · 2026-12-03 11:1x~11:3x · 验 T-0154（`unlock_skill` 11→12 收口，12 条技能全部有解锁链）+ 派前否掉「`amulet` 词条池」+ 派 T-0155（词条 `stats` 首尺）
+
+- **验收 T-0154 → VERIFIED**（3/3 + 真机，S8 零偏差）：离线 ① `check_trees` **`共 2 个文件 · 0 条问题`** EXIT=0、`check_tree_reach -v` **`已检查 2 棵树 · 29 个节点 · 0 个不可达`** / `共 2 份技能树可达性表 · 0 条问题` EXIT=0；② `check_defaults` **`96 · 96 · 0`**、`check_all` 末行 **`77 个脚本 · 跑成 77 · 跳过 0 · 红 0`**；③ 形态 `git status` **恰 2 条**、numstat **`16	2`**（卡面预估 `15 1`/`15 2`）、`wc -l` **80**、CR **0**、禁词 **0**、`clean_json5` 解析 `nodes 13` / `max_points 25` / Σcost **25** / `unlock_skill` **3**（`gale`/`quake`/`ram` ⇒ `redtale_project:ram_charge`）。
+- **真机（构建 1 次 + 测试服 1 启 1 停）**：live 同步先 `diff` —— 恰卡面两处（注释 + `max_points`）+ 14 行插入，**无 R153-a 型历史漂移** → `.r159.bak` → LF 写入 → `cmp` **IDENTICAL**、CR 0。构建 EXIT=0（jar **727228 B**，+94 B；jar 内 `skill_trees/` 2 份、`warrior_vanguard.json5` 入口 **4296 B** = live 字节数）。启 `Done (2.218s)`：`tree list` **`2 棵 · 节点 29 个 · 点数上限 61`**（`warrior_vanguard · 节点 13 · 点数 25`）、`tree skills warrior_vanguard` **3 条**（`gale_slash` / `quake_slam` / `ram_charge`）、`tree state warrior_vanguard` **`上限 25 点 · 节点 13 个`**、`reload` → **`2 棵技能树`（100 份，零新增文件）**、`skill list` **12 条**、RedtaleProject **WARN/ERROR 0**、invalid item **0**、RCON `stop` 干净、25567/25577 无 LISTEN。**M7「12 条技能全部有玩法获取路径」收口**（球员侧解锁仍需真人，D-03 不变）。
+- **R160-c（本轮最值钱，派单前否掉一张坏卡）**：拟按「4 件 `base: amulet` 零词条」派第 3 个词条池（同 C81/C100 族），预验时查真相 —— 那 4 份是 `gem_ruby` / `gem_sapphire` / `demo_stew` / `demo_whetstone`（**外观顶替**，Q-016 待拍板），仓里**没有一件真护身符装备**；而 `ItemFactory.rollAffixes` **无 kind 门**（`:117` 对所有内容物品摇词条）⇒ 加 `amulet` 池会把词条摇到宝石和浓汤上。⇒ 「基底零内容/零词条」类缺口，**派单前必须再验一步「这个基底上挂的是不是真装备」**；坏卡已否，转池 **C110**，等 Aki 定 Q-016。
+- **派 T-0155**（在制品 1/3）：新建 `tools/check_affix_stats.py`（≤180 行）+ `check_all` **+1 行**（77→78）。缺口靠数：`grep -n "stats" tools/check_affix_*.py` **零命中**（5 把词条尺分别管 `item_level` / `kind` / 池引用 / 等级截断 / 权重截断），`check_items._stats()` 只喂 items / gems / set bonuses。运行期不对称：属性键 typo **有** WARN（`AffixPools.java:211`）、曲线子键 typo **零告警**（`:265-270` 缺键直接 `return 0`）⇒ `per_item_level` 写成别的名字，词条静默只剩 `base`、物品照发、全部尺绿（R156-a 同族）。基线 **12 份 / 14 处 / 11 种 / 0 条**（R160 现算）；反事实三组（属性键 typo / 子键 typo / 字符串值）各恰 1 条。新开池 **C109**。
+- 口径 §13.163 R160-a~d（改已有默认文件无份数证据 / numstat 预估不是门 / 基底先验真装备 / 曲线子键静默洞）。
+- 七门禁全 0（`check_all` **77/77 红 0**、`check_tasks` **155 卡 · 在制品 1 · 0 问题**、`check_contracts` **134 条 · 0 问题**、`check_docs` **175 份 / 672 引用 / 0 问题**、`check_rounds` / `check_ownership` / `check_checkall` 各 0）。
+- 环境：构建 1 次（锁取删）、测试服 **1 启 1 停**（`Done (2.218s)`）、**正式服未触碰**（25565~25579 全程无 LISTEN）、live jar `.r159.bak`、live `warrior_vanguard.json5` `.r159.bak`、夹具 `E:/tmp/r160card`（amulet 坏卡预验）已删、无锁。
+- 收尾：`docs/ROUND-R160-TREE3.md`、PLAN §13 R160 + §13.163、ROUNDS、TASKS（T-0154 VERIFIED + T-0155 OPEN + 池 C107 收口/C109 新开/C110 新开）、协作板 §3。
+- 下轮：验 T-0155（基线 `共 12 份词条定义 · 14 处 stats 键 · 11 种属性 · 0 条问题`、反事实 1/1/1、`check_all` **78/78**）；C110 等 Aki 定 Q-016；M7 真机与 Q-021~Q-026 等 Aki；C94 / C98 / C105 / C108 待拍板。
+
+### §13.163 R160 的四条口径（改已有文件 / numstat 预估 / 基底先验真装备 / 曲线子键静默洞）
+
+| 编号 | 口径 |
+|---|---|
+| R160-a | **改「已存在」的默认文件，份数类证据全失效**：`ensureDefaults` 只补缺不覆盖（R159-c）⇒ 既不进 `check_defaults`（96→96）也不进 `reload` 份数（100→100）。这类卡的真机判据只能是**内容面读数**（`tree list` 的节点/点数、`tree skills` 的点名、`tree state` 的上限），拿份数当证据会得出「没生效」的假象。 |
+| R160-b | **卡面 numstat 预估不是门**：卡写 `15 1`/`15 2`，实测 `16 2`，差额是 S7 自己漏算 `max_points` 那行的 1 增 1 删。判据应是「最终行数 + 内容逐字 + 解析结果」三项；S8 如实报差并**不为了凑数字改内容**，采纳（同 R43-a / R45 口径：卡面笔误不打回）。 |
+| R160-c | **「基底零内容/零词条」类缺口，派单前必须再验「这个基底上挂的是不是真装备」**：`base: amulet` 的 4 份内容全是外观顶替（宝石 / 消耗品，Q-016），而 `ItemFactory.rollAffixes` 无 kind 门 ⇒ 给池会把词条摇到宝石和浓汤上。数出来的「缺口」不等于可投放的「缺口」，中间还差一次「读文件确认语义」。 |
+| R160-d | **曲线对象的子键 typo = 静默降级**：`AffixPools.number()` 对**缺键**直接 `return 0`、零告警（键存在但不是数字才有 WARN），所以 `per_item_level` 写歪 → 词条只剩 `base`、物品照常发放、5 把词条尺全绿。与 R156-a（附魔组件名写错静默不注册）同族：**「不报错」不等于「没错」**，靠尺补。 |

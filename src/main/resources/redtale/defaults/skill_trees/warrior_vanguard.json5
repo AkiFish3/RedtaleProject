@@ -7,13 +7,13 @@
 //   ④ name 写中文 —— 仓库没有 `tree.*` 的 lang 生成通道（同 R28-b 的技能口径）。
 // 以上四条都会被 L2 的 80 条校验当场告警（`… 不在 80 条属性表里，已丢弃`），所以示范件必须先对上表。
 // `respec` 在这一层**原样忽略**（L1/L2 不实现洗点，只保证不告警）。
-// `max_points: 21` 是显式给定值；10 个节点的 cost 合计是 19（21 点要 21 级，见 §4）。
+// `max_points: 25` 是显式给定值；13 个节点的 cost 合计是 25（25 点要 25 级，见 §4）。
 {
   id: "warrior_vanguard",
   name: "战士 · 先锋",
   icon: "minecraft:iron_axe",
   classes: ["warrior"],
-  max_points: 21,
+  max_points: 25,
   points_per_level: 1,
   respec: { cost: { currency: "coin", amount: 500 }, cooldown_hours: 24 },
 
@@ -58,6 +58,20 @@
                requires: ["armor_1"],
                effects: [{ type: "attribute", attribute: "minecraft:generic.armor_toughness",
                            operation: "add_multiplied_total", value: 0.10 }] },
+
+      charge_1: { name: "突进 I", cost: 1, pos: [3, 1],
+                  requires: ["root"],
+                  effects: [{ type: "attribute", attribute: "redtale_project:physical_damage",
+                              operation: "add_value", value: 0.05 }] },
+
+      ram: { name: "破阵冲锋", cost: 3, pos: [3, 2],
+             requires: ["charge_1"],
+             effects: [{ type: "unlock_skill", skill: "redtale_project:ram_charge" }] },
+
+      charge_2: { name: "突进 II", cost: 2, pos: [3, 3],
+                  requires: ["ram"],
+                  effects: [{ type: "attribute", attribute: "minecraft:generic.attack_speed",
+                              operation: "add_multiplied_total", value: 0.05 }] },
 
     unyielding: { name: "不屈", cost: 3, pos: [2, 3],
                   requires: ["armor_2"],
