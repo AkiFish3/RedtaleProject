@@ -98,6 +98,7 @@ TOOLS = (
     "check_affix_kind_sync.py",      # 段类型面安全网：词条池段名 ↔ 词条 kind（错则整段空）—— R141 接上
     "check_weapon_affix_pool.py",    # 词条池基底覆盖面：带 weapon_attributes 的武器必须命中池（静默零词条）—— R153 接上
     "check_enchant_effects.py",      # 附魔效果组件名安全网：effects 键名必须是原版 30 个组件之一（写错=整条不注册）—— R156 接上
+    "check_affix_stats.py",      # affix stats attrs + curve subkeys safety net -- R160
 )
 
 

@@ -1987,3 +1987,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **`effects` 家族尺上线（T-0151 VERIFIED）**：`tools/check_enchant_effects.py` **191 行**、`check_all` **76→77**。读数末行固定 `共 <份> 份附魔 · <处> 处组件引用 · <n> 条问题`，`-v` 多一行 `已检查 <份> 份 · 组件 <k> 种：<升序>`；判据 = §4.134 的六族形态表 + 判据④（未知组件只报一条 `continue`）。反事实已固化为卡内自证：`damage_typo` 恰 1 条、`add_value_typo` 恰 1 条、缺目录 1 条且无 traceback。
 - **技能树第二条接口冻结（T-0153，新）**：`defaults/skill_trees/mage_arcane.json5`（`id: mage_arcane`、`classes: ["mage"]`、`max_points: 36`、**16 个节点**：`root` + 4 条属性枝 + 9 条 `unlock_skill` + 2 条中间属性节点）+ `defaults/jobs/mage.json5`（`id: redtale_project:mage`、`max_level 60`、`geometric base 85 growth 1.09`、属性 `magical_damage 0.01` / `mana_regeneration 0.5`、`exp_sources ["kill","primitive"]`）。`ConfigStore` 两处锚点各 **+1 行**（`"jobs/warrior.json5",` 后、`"skill_trees/warrior_vanguard.json5",` 后）。节点 schema 不变（`cost` / `requires` / `pos` / `effects[type ∈ attribute|unlock_skill|passive]`）；`unlock_skill` 目标 = 在役 9 条技能（`ram_charge` 不在此树，留战士树扩枝）。
 - **树面读数（派单时点）**：`check_trees` **`共 2 个文件 · 0 条问题`**、`check_tree_reach -v` **`已检查 2 棵树 · 26 个节点 · 0 个不可达`**；`unlock_skill` 节点 **2→11**、职业 **2→3**、`check_defaults` 期望 **96·96·0**。
+
+### 4.136 词条 `stats` 尺上线（T-0155 VERIFIED）+ 四份顶层配置「多余键」白名单冻结（T-0156，R161 派）
+
+- **`stats` 尺（T-0155 合流）**：`tools/` 下 `check_affix_stats.py` **136 行**、`check_all` **77→78**。读数末行固定 `共 <份> 份词条定义 · <处> 处 stats 键 · <种> 种属性 · <n> 条问题`，`-v` 多一行 `已检查 <份> 份词条定义 · 曲线对象 <k> 处`；判据 = `stats` 非空对象 / 键经 `normalize` 命中 80 表 / 值两形态（有限数字 或 曲线对象，子键只许 `base|per_item_level|spread|max_spread`）。基线 **12 份 / 14 处 / 11 种 / 0 条**（`11 种`为归一后去重：`max_health` 与 `minecraft:generic.max_health` 合流）。反事实已固化：属性键 typo / 曲线子键 typo / 值形态错 各恰 1 条 EXIT=1。
+- **四份顶层配置键白名单（T-0156 冻结，接口面）**：`check_config_knobs.py` 只核「**多写了键**」这一个方向（缺键/类型/数值域仍归 `check_numeric`，不重复）：
+
+  | 文件 | 允许的顶层键 | 数 |
+  |---|---|---|
+  | `attack_speed.json5` | `haste_attack_speed_per_level` / `effect_attack_speed` / `soft_cap` / `min_attack_delay_ticks` | 4 |
+  | `crit.json5` | `enabled` / `chance_attribute` / `power_attribute` / `apply_to_vanilla_crit` / `force_on_roll` / `max_chance` | 6 |
+  | `progression.json5` | `mob_exp_multiplier` | 1 |
+  | `damage.json5` | `caps` / `sanity` / `multiplier` | 3 |
+  | `damage.caps` | `percentCap` / `condCap` / `condCount` / `damageCap` | 4 |
+  | `damage.sanity` | `negativeGuard` / `hardCeiling` / `logThreshold` / `logSampleRate` | 4 |
+
+  基线 **`共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题`**；`-v` 首行 `已检查 4 份配置 · attack_speed 4 / crit 6 / progression 1 / damage 3`。
+- **明确划走（防第二份真相）**：`damage.multiplier` 的子键不归本尺 —— `damage_types` / `percent_attributes` / `category_attributes` / `conditional_attributes` 分别由 `check_damage_whitelist` / `check_category_types` / `check_damage_types` / `check_arg_keys` 负责。
+- **为什么必须做这个方向**：`CritRules.parse`（`core/damage/CritRules.java:33-45`）与 `AttackSpeedRules` / `ProgressSpec` 同为「`obj.get(<键名>)` + fallback」形状，键名 typo 只回默认、`warnings` 零条 ⇒ 只能靠键名白名单型尺兜住。新增/改名任一顶层键时，**必须同步本表 + `check_numeric` 的 `AS_KEYS`/`CRIT_KEYS`**，否则 `check_all` 会红（这是有意的锁步）。

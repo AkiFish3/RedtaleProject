@@ -7595,7 +7595,7 @@ fi
 
 ---
 
-### T-0155 · [OPEN] `tools/check_affix_stats.py` —— 词条 `stats` 属性键 + 曲线子键对账（M2 / D22，对账网第六十六例，池 C109）
+### T-0155 · [VERIFIED] `tools/check_affix_stats.py` —— 词条 `stats` 属性键 + 曲线子键对账（M2 / D22，对账网第六十六例，池 C109）
 
 - 派单：S7 · 2026-12-03 11:2x（R160）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R160 现查）：`grep -n "stats" tools/check_affix_*.py` **零命中** —— 5 把词条尺分工是 `check_affix_reach`（`item_level` 可达）/ `check_affix_kind_sync`（`kind` ↔ 段名）/ `check_affix_pool_refs`（池引用）/ `check_affix_levels`（等级小数截断）/ `check_affix_weights`（权重小数截断），**没有一把读 `stats`**。而 `check_items.py` 有 `_stats()` 却只喂 items / gems / set bonuses（`:63` `:66` `:100` `:137`），词条定义这份同样形态的数据被漏掉。
@@ -7618,6 +7618,50 @@ fi
   1. **基线**：`python tools/check_affix_stats.py` → 末行逐字 **`共 12 份词条定义 · 14 处 stats 键 · 11 种属性 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 12 份词条定义 · 曲线对象 12 处`**。
   2. **反事实三组**（`--dir` 指向 `E:/tmp/r160fx`，**每组从干净 defaults 重拷一次**，用完即删）：A 把 `affixes/sharp.json5` 的 `attack_damage` 改成 `attack_dmg` → 恰 1 条、文案含 `属性 attack_dmg 不在 80 条表内`；B 把该行 `per_item_level` 改成 `per_level` → 恰 1 条、文案含 `不是曲线子键`；C 把 `{ base: 2.0, per_item_level: 0.08 }` 改成 `"3"` → 恰 1 条、文案含 `既不是数字也不是曲线对象`。三组 **EXIT=1**，组内问题数逐字 **1 / 1 / 1**。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 78 个脚本 · 跑成 78 · 跳过 0 · 红 0`**；`wc -l < tools/check_affix_stats.py` **≤180**；`grep -c "def main" tools/check_affix_stats.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_affix_stats.py` = **0**；`python -m py_compile tools/check_affix_stats.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_affix_stats.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-03 14:45 · 完成 · `tools/check_affix_stats.py`（新建 136 行）/ `tools/check_all.py`（+1 行，77→78）/ `docs/TASKS.md`（本卡状态 + 进度） · 构建退出码 N/A（卡禁 gradle/锁，无 Java 改动） · 自测：基线末行 `共 12 份词条定义 · 14 处 stats 键 · 11 种属性 · 0 条问题` EXIT=0、`-v` 首行 `已检查 12 份词条定义 · 曲线对象 12 处`；反事实 A/B/C 各恰 1 问题、EXIT=1/1/1 且文案逐字命中；缺目录 1 条无栈 EXIT=1；`check_all` `共 78 个脚本 · 跑成 78 · 跳过 0 · 红 0`；wc 136≤180、def main=1、禁词 0、py_compile 无输出、git status 恰 3 条。`11 种属性`按 `normalize` 归一后去重（`max_health` 与 `minecraft:generic.max_health` 合流），与卡面基线一致。
+- 2026-12-03 17:2x · **S7 验收 VERIFIED（3/3，全离线，S8 零偏差）** · ①基线逐字 `共 12 份词条定义 · 14 处 stats 键 · 11 种属性 · 0 条问题` EXIT=0、`-v` 首行逐字 `已检查 12 份词条定义 · 曲线对象 12 处`；②反事实三组（`E:/tmp/r160fx`，每组从干净 defaults 重拷）A `attack_dmg` → 恰 1 条 `属性 attack_dmg 不在 80 条表内`、B `per_level` → 恰 1 条 `不是曲线子键`、C `"3"` → 恰 1 条 `既不是数字也不是曲线对象`，三组 EXIT=1/1/1、组内问题数 1/1/1；③`check_all` 末行逐字 `共 78 个脚本 · 跑成 78 · 跳过 0 · 红 0`、`wc -l` **136**≤180、`def main`=1、禁词 0、`py_compile` 无输出、`git status --porcelain` 恰 **3 条**。附验判据④：`--dir` 指不存在路径 → 恰 1 条 `affixes目录读取失败`、EXIT=1、无 traceback。夹具 `E:/tmp/r160fx` 与 `__pycache__` 已清。
+
+---
+
+### T-0156 · [OPEN] `tools/check_config_knobs.py` —— 四份顶层数值配置「多余键」对账（M2 / D16+D18，对账网第六十七例，池 C111）
+
+- 派单：S7 · 2026-12-03 17:2x（R161）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R161 现查）：四份顶层旋钮配置的「**缺键**」与「**类型**」都有尺，**「多写了键」一个都没有**——
+  - `tools/check_numeric.py:41` `for k in AS_KEYS: if k not in d`（只查缺）、`:44-62` 查数值域与 `effect_attack_speed` 子键；
+  - `:64-78` `CRIT_KEYS` 同构（只查缺 + 类型 + 属性是否已注册）；
+  - `progression.json5`（`mob_exp_multiplier` 单键）在同文件 `FILES` 里，但无任何键名判据；
+  - `damage.json5` 的 `caps` 只核四个键的**存在与域**（`:79-90`），`sanity` 段全无键名判据。
+  - **同族已有三把尺做了「多余键」**：`check_display.py:86` `未知键`、`check_spawn.py:25` `未知键`、`check_professions.py:105` / `check_scripts.py:85` / `check_skills.py:111` 同款 ⇒ 本卡是把缺的那一半补齐，不是新范式。
+- 为什么是静默：`CritRules.parse`（`core/damage/CritRules.java:33-45`）只按**已知键名**取值，键名写错（`apply_to_vanila_crit`）时 `obj.get(key)` 返回 null → **走 fallback 默认值、`warnings` 零条**。落点是「原版跳跃暴击是否套我们的倍率」这种**全服语义**（`apply_to_vanilla_crit`）与 D19 攻速（`soft_cap` / `min_attack_delay_ticks`）→ 写错键 = 配置看着改了、行为静默回默认，日志一字不提（R156-a「typo = 静默降级」同族，本轮第三个数据点）。
+- 独占文件（**唯一可写**）：
+  - `tools/check_config_knobs.py`（新建，**≤170 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_config_knobs.py",`，78→79）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `src/main/resources/redtale/defaults/**`（含这四份配置本身）、不改 `src/**`、不改任何其它 `tools/check_*.py` 或 `check_progress.py`、**不核 `damage.multiplier` 的子键**（`check_damage_whitelist` / `check_damage_types` / `check_category_types` / `check_arg_keys` 已各自负责，重复核会造第二份真相）、不取构建锁、不跑 gradle（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`（`sys.path` 同其它尺的写法）；**额外**照 `check_numeric.py:31` 的写法先做单引号键归一：`SINGLE_KEY = re.compile(r"'([^'\n]+)'(\s*:)")` → `SINGLE_KEY.sub(r'"\1"\2', text)`（`attack_speed.json5` 里 `'minecraft:haste'` 是单引号，不做这步会解析失败）。
+  - `DEFAULT_DIR = "src/main/resources/redtale/defaults"`，`--dir` 覆盖（绝对/相对同其它尺），`-v` 开关。
+  - 白名单**逐字**（键名一字不改；顺序无所谓，集合比较）：
+    - `attack_speed`（4）：`haste_attack_speed_per_level` / `effect_attack_speed` / `soft_cap` / `min_attack_delay_ticks`
+    - `crit`（6）：`enabled` / `chance_attribute` / `power_attribute` / `apply_to_vanilla_crit` / `force_on_roll` / `max_chance`
+    - `progression`（1）：`mob_exp_multiplier`
+    - `damage`（3）：`caps` / `sanity` / `multiplier`
+    - `damage.caps`（4）：`percentCap` / `condCap` / `condCount` / `damageCap`
+    - `damage.sanity`（4）：`negativeGuard` / `hardCeiling` / `logThreshold` / `logSampleRate`
+- 判据（**四条，全部机判**）：
+  1. 四份文件各自**顶层键必须 ∈ 白名单**；多出来的键 → `<name>.json5: 未知顶层键 <k>（运行期静默回落默认值）`。缺键**不判**（`check_numeric` 已管，本卡不重复）。
+  2. `damage` 的 `caps` / `sanity`：存在时必须是对象（不是对象 → `<name>.json5: <段> 不是对象`，且**不再**判该段子键）；子键必须 ∈ 白名单 → 否则 `<name>.json5: caps 未知子键 <k>（运行期静默忽略）`（`sanity` 同文案、换段名）。
+  3. 汇总末行逐字 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题`（`嵌套键` = `caps` 子键数 + `sanity` 子键数）；`-v` **多一行**逐字 `已检查 4 份配置 · attack_speed 4 / crit 6 / progression 1 / damage 3`（按各文件**实际**顶层键数打印，不是白名单长度）。EXIT 0=干净 / 1=有问题。
+  4. 目录不可读 → **恰 1 条** `defaults目录读取失败` + EXIT=1、**不抛栈**；单份文件解析失败 → **恰 1 条** `<name>.json5 解析失败：<原因>`、继续核其余三份、不抛栈。
+- 验收（**三条**，全部离线）：
+  1. **基线**：`python tools/check_config_knobs.py` → 末行逐字 **`共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 4 份配置 · attack_speed 4 / crit 6 / progression 1 / damage 3`**。
+  2. **反事实三组**（`--dir` 指向 `E:/tmp/r161fx`，**每组从干净 defaults 重拷一次**，用完即删）：
+     - A（顶层 typo，crit）：把 `apply_to_vanilla_crit` 改成 `apply_to_vanila_crit` → 恰 1 条、文案含 `未知顶层键 apply_to_vanila_crit`、末行 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 1 条问题`、EXIT=1；
+     - B（顶层多余，attack_speed）：在 `min_attack_delay_ticks` 后**加一行** `soft_cap_pct: 4.0,` → 恰 1 条、文案含 `未知顶层键 soft_cap_pct`、末行 `共 4 份配置 · 15 个顶层键 · 8 个嵌套键 · 1 条问题`、EXIT=1；
+     - C（嵌套多余，damage）：在 `caps` 里**加一行** `damageCap2: 5,` → 恰 1 条、文案含 `caps 未知子键 damageCap2`、末行 `共 4 份配置 · 14 个顶层键 · 9 个嵌套键 · 1 条问题`、EXIT=1；
+     - 三组组内问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 79 个脚本 · 跑成 79 · 跳过 0 · 红 0`**；`wc -l < tools/check_config_knobs.py` **≤170**；`grep -c "def main" tools/check_config_knobs.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_config_knobs.py` = **0**；`python -m py_compile tools/check_config_knobs.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_config_knobs.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -7737,8 +7781,10 @@ fi
 | C106 | ~~12 条技能里 10 条「没有玩家获取路径」，`unlock_skill` 全仓只有 2 个节点~~ → **T-0153（R158 派 / R159 验，技能树 1→2 棵 / `mage` 职业 / `unlock_skill` 2→11 收口）** | R158 现查：`abilities` 只让 6 件武器能右键放技能（T-0143/0144 已用完可选武器），技能树 `unlock_skill` 只有 `gale_slash` / `quake_slam` 两条 ⇒ `/redtale skill cast` 对其余 10 条要么无解锁链、要么玩家根本不知道有这技能。本卡用「法师 · 奥术」树把 9 条接到解锁链（`ram_charge` 留给战士树扩枝），17 个节点全按 80 条属性表 + 现有 12 条技能写，`check_trees` / `check_tree_reach` 双尺可验。**R159 验**：树 2 棵 / 节点 26 / `tree skills mage_arcane` 9 条点名全对。**残余 1 条 `ram_charge` 转 C107** | 已收口（C107 接残余） |
 | C107 | ~~`ram_charge` 是全仓唯一「有技能、有解锁原语、无解锁链」的一条~~ → **T-0154（R159 派 / R160 验，`unlock_skill` 11→12 收口，12 条技能全部有解锁链）** | R159 现查：12 条技能里 11 条已挂 `unlock_skill`，唯一缺口 `redtale_project:ram_charge`（T-0153 明确留给战士线）。战士树现有 10 节点 Σcost 19 / `max_points` 21，第 4 列（`pos[3,*]`）全空 ⇒ 加 3 节点（1+3+2=6）后 Σ25、`max_points` 21→25 正好吃满。**R160 验**：`tree list` 29 节点 / 61 点（warrior 13 / 25）、`tree skills warrior_vanguard` 3 条含 `ram_charge`、`tree state` 上限 25 / 13 节点 | 已收口 |
 | C108 | **二档附魔 0 条**（`PLAN.md` §10 二档 10~15 条：吸血=伤害+自愈、荆棘强化、经验加成）（R159 新开，**未派**） | 一档 17 条已达标（C101），二档仍是 0：二档要「原版组件**组合**」，而一档 17 条全是单组件。**不立即派的理由**：组合里真正有玩法含义的那几条（吸血 / 反伤 / 周期 buff）都要 `minecraft:post_attack` / `minecraft:tick` + `redtale_project:scripted` 调脚本层，而**行为面至今不可验**（D-02：无真人玩家时 `entity-tick` 不跑、附魔行为打不出来；`/enchant` 只能证「注册成功」）。要么先补行为观测面（S7 跨文件），要么接受「只验注册不验行为」再派 —— 需 Aki 定口径 | Aki / D-02 |
-| C109 | ~~`affixes/*.json5` 的 `stats` 零尺覆盖（属性键 + 曲线子键）~~ → **T-0155（R160 派）** | R160 现查：`grep -n "stats" tools/check_affix_*.py` **零命中**（5 把词条尺分别管 `item_level` / `kind` / 池引用 / 等级截断 / 权重截断），而 `check_items._stats()` 只喂 items / gems / set bonuses。运行期不对称：属性键 typo **有** WARN（`AffixPools.java:211`），曲线子键 typo **零告警**（`:265-270` 缺键直接 `return 0`）⇒ `per_level` 写成 `per_item_level` 之外的名字，词条静默只剩 `base`，物品照发、全部尺绿（R156-a 同族）。基线 **12 份 / 14 处 / 11 种 / 0 条** | 无 |
+| C109 | ~~`affixes/*.json5` 的 `stats` 零尺覆盖（属性键 + 曲线子键）~~ → **T-0155（R160 派 / R161 验）** | R160 现查：`grep -n "stats" tools/check_affix_*.py` **零命中**（5 把词条尺分别管 `item_level` / `kind` / 池引用 / 等级截断 / 权重截断），而 `check_items._stats()` 只喂 items / gems / set bonuses。运行期不对称：属性键 typo **有** WARN（`AffixPools.java:211`），曲线子键 typo **零告警**（`:265-270` 缺键直接 `return 0`）⇒ `per_level` 写成 `per_item_level` 之外的名字，词条静默只剩 `base`，物品照发、全部尺绿（R156-a 同族）。基线 **12 份 / 14 处 / 11 种 / 0 条**。**R161 验**：基线逐字命中、反事实 A/B/C 各恰 1 条 EXIT=1、`check_all` 78/78、136 行 | 已收口 |
 | C110 | **`amulet` 基底不是装备**（R160 现查，**未派**）：`items/` 里 4 份 `base: "amulet"` 分别是 `gem_ruby` / `gem_sapphire` / `demo_stew` / `demo_whetstone`（外观顶替，Q-016 待拍板），**没有一件真护身符装备** | 本轮差点照「4 件 amulet 零词条」派池卡（同 C81/C100 族），派前预验时查出真相：`ItemFactory.rollAffixes` **无 kind 门**，给 `amulet` 加池会把词条摇到宝石和浓汤上。⇒ 「基底零内容/零词条」这类缺口，派单前必须再验一步「这个基底上挂的是不是真装备」。真要做护身符，得先有 `amulet` 装备内容 + 专属模型（或 Aki 认「护身符从 Q-016 那批里拆出来」） | Aki / Q-016 |
+
+| C111 | ~~四份顶层数值配置「多写键」零尺（R161 新开）~~ → **T-0156（R161 派）** | R161 现查：`attack_speed` / `crit` / `progression` / `damage` 的**缺键**与**类型/数值域**都有尺（`check_numeric.py:41,64,79`），**多余键一个都没核**；而同族 `check_display:86` / `check_spawn:25` / `check_professions:105` / `check_scripts:85` / `check_skills:111` 五把尺**都做了**「未知键」⇒ 是补齐不是新范式。运行期 `CritRules.parse`（`:33-45`）只按已知键名取值，键名写错走 fallback、`warnings` 零条 ⇒ `apply_to_vanila_crit` 这种 typo 让**全服暴击语义**静默回默认（D16 / D20 落点），`soft_cap` typo 让 D19 攻速不饱和静默失效。基线 **4 份 / 14 个顶层键 / 8 个嵌套键（caps 4 + sanity 4）** | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

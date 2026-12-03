@@ -3666,3 +3666,24 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R160-b | **卡面 numstat 预估不是门**：卡写 `15 1`/`15 2`，实测 `16 2`，差额是 S7 自己漏算 `max_points` 那行的 1 增 1 删。判据应是「最终行数 + 内容逐字 + 解析结果」三项；S8 如实报差并**不为了凑数字改内容**，采纳（同 R43-a / R45 口径：卡面笔误不打回）。 |
 | R160-c | **「基底零内容/零词条」类缺口，派单前必须再验「这个基底上挂的是不是真装备」**：`base: amulet` 的 4 份内容全是外观顶替（宝石 / 消耗品，Q-016），而 `ItemFactory.rollAffixes` 无 kind 门 ⇒ 给池会把词条摇到宝石和浓汤上。数出来的「缺口」不等于可投放的「缺口」，中间还差一次「读文件确认语义」。 |
 | R160-d | **曲线对象的子键 typo = 静默降级**：`AffixPools.number()` 对**缺键**直接 `return 0`、零告警（键存在但不是数字才有 WARN），所以 `per_item_level` 写歪 → 词条只剩 `base`、物品照常发放、5 把词条尺全绿。与 R156-a（附魔组件名写错静默不注册）同族：**「不报错」不等于「没错」**，靠尺补。 |
+
+## R161 · 2026-12-03 17:2x~17:4x · 验 T-0155（词条 `stats` 尺，离线 3/3）+ 派 T-0156（四份顶层配置「多余键」尺）
+
+- **验收 T-0155 → VERIFIED**（3/3 全离线，S8 零偏差）：① 基线逐字 `共 12 份词条定义 · 14 处 stats 键 · 11 种属性 · 0 条问题` EXIT=0、`-v` 首行逐字 `已检查 12 份词条定义 · 曲线对象 12 处`；② 反事实三组（`E:/tmp/r160fx`，每组从干净 defaults 重拷）A `attack_dmg` 恰 1 条 `属性 attack_dmg 不在 80 条表内`、B `per_level` 恰 1 条 `不是曲线子键`、C `"3"` 恰 1 条 `既不是数字也不是曲线对象`，EXIT 1/1/1、组内问题数 1/1/1 逐字命中；③ `check_all` 末行 `共 78 个脚本 · 跑成 78 · 跳过 0 · 红 0`、`wc -l` **136**、`def main`=1、禁词 0、`py_compile` 静默、`git status --porcelain` 恰 **3 条**。附验判据④（卡面未列进验收段但属硬判据）：`--dir` 指不存在路径 → 恰 1 条 `affixes目录读取失败`、EXIT=1、**无 traceback**。
+- **R161-a（本轮最值钱，自己的夹具打偏）**：第一版反事实用 `s.replace("attack_damage","attack_dmg",1)` 落在**注释行** `//   数字  = 固定值（attack_dmg: 3）`（`sharp.json5` 第 3 行注释里同一个 token 先出现），统计键仍 `attack_damage` ⇒ 尺报 **0 条 EXIT=0**。当时第一反应是「尺漏了」，实际是夹具没改到数据行。**反事实的正确顺序**：先 `grep -n <token> <file>` 定位，确认命中行号在数据区（非 `//` 开头），再改。JSON5 配置的注释里几乎总有同名 token（脚本给的示例行），这是本仓第一次遇到。
+- **缺口（数出来的）**：`attack_speed` / `crit` / `progression` / `damage` 四份顶层旋钮配置，「缺键」有尺（`check_numeric.py:41,64`）、「类型/数值域」有尺（`:44-62,:64-78,:79-90`）、`effect_attack_speed` 与 `multiplier.conditional_attributes` 的**子键**也有尺（`:56,:134`）——唯独**顶层多余键一个都没核**。而同族五把尺全部做了「未知键」：`check_display:86` / `check_spawn:25` / `check_professions:105` / `check_scripts:85` / `check_skills:111` ⇒ 是**补齐方向性盲区**，不是新范式。
+- **静默机制（读源码坐实）**：`CritRules.parse`（`core/damage/CritRules.java:33-45`）逐个 `root.get("<键名>")`，写错键名只会 `return fallback`、`warnings` 一条不加；`bool()`/`str()`/`num()` 的告警分支只覆盖「键在但类型不对」。落点是 `apply_to_vanilla_crit`（全服暴击语义）与 `soft_cap` / `min_attack_delay_ticks`（D18/D19 攻速）⇒ typo = 配置看着改了、行为回默认、日志一字不提（R156-a / R160-d 同族，第三个数据点）。
+- **派 T-0156**（在制品 1/3）：新建 `tools/check_config_knobs.py`（≤170 行）+ `check_all` **+1 行**（78→79）。白名单**逐字给死**（`attack_speed` 4 / `crit` 6 / `progression` 1 / `damage` 3 + `caps` 4 + `sanity` 4），判据四条（顶层多余键 / caps+sanity 子键 / 汇总行 / 目录与解析失败不抛栈），基线 **`共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题`**，反事实三组末行分别 `14/8/1`、`15/8/1`、`14/9/1`。**明确划走** `damage.multiplier` 子键（四把尺已各自负责，重复核会造第二份真相）。新开池 **C111**。
+- 口径 §13.164 R161-a~c（反事实先定位数据行 / 「缺键 vs 多键」按方向核不按文件核 / `get()` 式解析的 typo 静默族）。
+- 七门禁全 0（`check_all` **78/78 红 0**、`check_tasks` **156 卡 · 在制品 1 · 0 问题**、`check_contracts` **134 条 · 0 问题**、`check_docs` **176 份 / 674 引用 / 0 问题**、`check_rounds`/`check_ownership`/`check_checkall` 各 0）。
+- 环境：**未构建**（本轮无 Java 改动，卡面亦禁 gradle/锁）、**未启测试服**（T-0155 全离线）、**正式服未触碰**（25565~25579 全程无 LISTEN，未做端口探测即按「不启停」执行）、夹具 `E:/tmp/r160fx` 与 `tools/__pycache__` 已清、无构建锁。
+- 收尾：`docs/ROUND-R161-KNOBKEYS.md`、PLAN §13 R161 + §13.164、ROUNDS、TASKS（T-0155 VERIFIED + T-0156 OPEN + 池 C109 收口 / C111 新开）、CONTRACTS §4.136、协作板 §3。
+- 下轮：验 T-0156（基线 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题`、反事实 A/B/C 各恰 1 条且末行 `14/8/1` `15/8/1` `14/9/1`、`check_all` **79/79**）；之后 **M7 真机**（D-03 玩家侧解锁链）与 Q-021~Q-026 仍等 Aki；C94 / C98 / C105 / C108 / C110 待拍板或调研。
+
+### §13.164 R161 的三条口径（反事实定位 / 方向性盲区 / `get()` 式 typo）
+
+| 编号 | 口径 |
+|---|---|
+| R161-a | **反事实必须先定位再改**：本轮 `s.replace("attack_damage","attack_dmg",1)` 命中的是 `sharp.json5` 第 3 行**注释**里的同名 token（示例行），数据行没动 ⇒ 尺报 0 条、看着像「尺失灵」。正确顺序：`grep -n <token>` → 确认命中行号在数据区（行首不是 `//`）→ 再改。JSON5 的注释里几乎总有同名 token，`str.replace(count=1)` 是陷阱，宁可按整行唯一串替换（如 `    attack_damage: { base: 2.0, per_item_level: 0.08 },`）。 |
+| R161-b | **「有没有尺」要按方向核，不按文件核**：`check_numeric` 覆盖四份配置，但只查「缺键 + 类型 + 域」；「多写了一个键」这个方向全仓零覆盖，而同族五把尺（display/spawn/professions/scripts/skills）都做了。⇒ 盘点缺口时对每份配置问两个问题（缺了会怎样 / 多了会怎样），只问「有没有尺」会漏掉一半。 |
+| R161-c | **`obj.get("<键名>") + fallback` 式解析，键名 typo 一律静默**：`CritRules` / `AttackSpeedRules` / `ProgressSpec` 全是这个形状，告警分支只覆盖「键在但类型不对」。这类配置的 typo 无法靠日志发现，只能靠「键名白名单」型尺。反例（已做对的）：`check_display:86` / `check_spawn:25`。 |
