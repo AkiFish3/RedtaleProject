@@ -7624,7 +7624,7 @@ fi
 
 ---
 
-### T-0156 · [OPEN] `tools/check_config_knobs.py` —— 四份顶层数值配置「多余键」对账（M2 / D16+D18，对账网第六十七例，池 C111）
+### T-0156 · [VERIFIED] `tools/check_config_knobs.py` —— 四份顶层数值配置「多余键」对账（M2 / D16+D18，对账网第六十七例，池 C111）
 
 - 派单：S7 · 2026-12-03 17:2x（R161）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R161 现查）：四份顶层旋钮配置的「**缺键**」与「**类型**」都有尺，**「多写了键」一个都没有**——
@@ -7662,6 +7662,38 @@ fi
      - C（嵌套多余，damage）：在 `caps` 里**加一行** `damageCap2: 5,` → 恰 1 条、文案含 `caps 未知子键 damageCap2`、末行 `共 4 份配置 · 14 个顶层键 · 9 个嵌套键 · 1 条问题`、EXIT=1；
      - 三组组内问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 79 个脚本 · 跑成 79 · 跳过 0 · 红 0`**；`wc -l < tools/check_config_knobs.py` **≤170**；`grep -c "def main" tools/check_config_knobs.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_config_knobs.py` = **0**；`python -m py_compile tools/check_config_knobs.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_config_knobs.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-03 18:49 · 完成 · `tools/check_config_knobs.py`（新建 125 行）/ `tools/check_all.py`（+1 行，78→79，CRLF 保持）/ `docs/TASKS.md`（本卡状态 + 进度） · 构建退出码 N/A（卡禁 gradle/锁，无 Java 改动） · 自测：基线末行逐字 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题` EXIT=0、`-v` 首行逐字 `已检查 4 份配置 · attack_speed 4 / crit 6 / progression 1 / damage 3`；反事实 A/B/C 各恰 1 条、文案分别含 `未知顶层键 apply_to_vanila_crit` / `未知顶层键 soft_cap_pct` / `caps 未知子键 damageCap2`，末行 `14·8·1` / `15·8·1` / `14·9·1`，EXIT=1/1/1（每组从干净 defaults 重拷，夹具已删）；目录不可读恰 1 条 `defaults目录读取失败` 无栈、单份解析失败恰 1 条 `crit.json5 解析失败：…` 且其余三份继续核；`check_all` `共 79 个脚本 · 跑成 79 · 跳过 0 · 红 0`、`check_checkall` 0、`check_tasks` 156 卡/0 在制品/0 问题、`check_ownership` 0；wc 125≤170、`def main`=1、禁词 0、`py_compile` 无输出、git status 恰 3 条、check_all numstat `1 0`
+- 2026-12-03 23:3x · **S7 验收通过 → VERIFIED（3/3 逐字命中，S8 零偏差）** · 基线 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题` EXIT=0、`-v` 首行逐字；反事实 A/B/C 各恰 1 条（`未知顶层键 apply_to_vanila_crit` / `未知顶层键 soft_cap_pct` / `caps 未知子键 damageCap2`）、末行 `14/8/1`·`15/8/1`·`14/9/1`、EXIT 1/1/1（每组从干净 defaults 重拷）；`check_all` 79/79、wc 125、`def main`=1、禁词 0、`py_compile` 静默、git status 恰 3 条（numstat `1 0` + `2 1`）。附验判据④两个边界：不存在的 `--dir` → 恰 1 条 `defaults目录读取失败` 无栈；`crit.json5` 写成 `tru` → 恰 1 条 `crit.json5 解析失败：Expecting value: line 13`、其余三份照旧计入（`8 个顶层键` = 14−6）· 细节见 `docs/ROUND-R162-KNOBKEYS.md`
+
+### T-0157 · [OPEN] `tools/check_enchant_keys.py` —— 附魔定义「顶层未知键」对账（M4 / D32，对账网第六十八例，池 C112）
+
+- 派单：S7 · 2026-12-03 23:3x（R162）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R162 现查）：`tools/check_enchant*.py` **七把**附魔尺（`check_enchants` / `check_enchant_args_sync` / `check_enchant_cost_forms` / `check_enchant_definition_ints` / `check_enchant_effects` / `check_enchant_exclusive` / `check_enchant_slot_forms`）分别管 id / supported_items / description / max_level / weight / anvil_cost / min_cost / max_cost / slots 形态 / exclusive_set 引用 / effects **组件名**——**「顶层多写了一个键」一个都没核**（`grep -rn "未知键" tools/*.py` 只命中 display / spawn / professions / scripts / skills / config_knobs 六处，无附魔）。
+- 为什么是静默（读源码坐实）：`enchants/EnchantmentGenerator.java:112-170` 的 `convert()` 只取三类键 —— `id`（`resolveId:185-205`）、`supported_items`（缺失才告警跳过）、`PASS_THROUGH` 那 10 个（`:47-50`）；**其余键一律不读、不校验、不告警**，配置写 `exclusive:` / `slot:` / `effects_extra:` 都只是「配置里那句话」，不会进 datapack、日志一字不提。落点是玩法面：`exclusive_set` 写歪 → 附魔**静默失去互斥**（可与本应互斥的附魔同挂）；`slots` 写歪 → datapack 里没有 `slots` → 附魔注册成功但**任何物品都附不上**。与 R156-a（组件名写错静默不注册）/ R160-d（曲线子键 typo 静默归零）/ R161-c（`get()` 式 typo 静默）同族，第四个数据点；本轮 T-0156 是同一方向的**配置面**版本，本卡是**内容面**版本。
+- 独占文件（**唯一可写**）：
+  - `tools/check_enchant_keys.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_enchant_keys.py",`，79→80）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `src/main/resources/redtale/defaults/**`（含 17 份附魔配置本身）、不改 `src/**`、不改任何其它 `tools/check_*.py`、**不核 `effects` 内部**（组件名归 `check_enchant_effects`，值形态归原版 codec，重复核会造第二份真相）、不核「缺键」（`check_enchants` 已管 required 面）、不取构建锁、不跑 gradle（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`（`sys.path` 同其它尺的写法）；照 `check_numeric.py:31` 先做单引号键归一：`SINGLE_KEY = re.compile(r"'([^'\n]+)'(\s*:)")` → `SINGLE_KEY.sub(r'"\1"\2', text)`（`exclusive_set` 的值是双引号串，但归一保持与同族一致）。
+  - `DEFAULT_DIR = "src/main/resources/redtale/defaults"`，扫 `<dir>/enchantments/*.json5`；`--dir` 覆盖（指 **defaults 根**，与 `check_enchants` 同口径，不是 `enchantments/` 子目录）；`-v` 开关。
+  - 白名单**逐字 13 键**（`frozenset`，顺序无所谓）：`id` / `description` / `description_en` / `max_level` / `weight` / `anvil_cost` / `slots` / `supported_items` / `primary_items` / `min_cost` / `max_cost` / `exclusive_set` / `effects`。
+    - 依据：前 3 个由 `resolveId` / lang 生成器（`tools/gen_enchant_lang.py` 读 `description` / `description_en`）消费；中间 10 个 = `PASS_THROUGH` 数组逐字；`primary_items` 允许但**当前 17 份一份没用**（原版 `primary_items: null` 是正常写法，不许当缺口报）。
+  - 判据（**四条，全部机判**）：
+    1. 每份文件的**每一个顶层键必须 ∈ 白名单**，多出来的键 → `<文件名>: 未知顶层键 <k>（生成器原样丢弃、零告警）`（每键一条，不合并）。
+    2. 汇总末行逐字 `共 17 份附魔定义 · 197 处顶层键 · 12 种 · 0 条问题`（`处` = 所有文件顶层键总数之和，`种` = 去重键种类数）。EXIT 0=干净 / 1=有问题。
+    3. `-v` **多一行**逐字 `已检查 17 份附魔定义 · 白名单 13 键`（**13 是白名单长度常量**，不随文件变；`种` 才是实测去重数）。
+    4. `enchantments` 目录不可读 → **恰 1 条** `enchantments目录读取失败` + EXIT=1、**不抛栈**；单份文件解析失败（非对象 / 语法错）→ **恰 1 条** `<文件名> 解析失败：<原因>`、继续核其余文件、不抛栈。
+- 验收（**三条**，全部离线）：
+  1. **基线**：`python tools/check_enchant_keys.py` → 末行逐字 **`共 17 份附魔定义 · 197 处顶层键 · 12 种 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 17 份附魔定义 · 白名单 13 键`**。
+  2. **反事实三组**（`--dir` 指向 `E:/tmp/r162fx`，**每组从干净 defaults 重拷一份**，用完即删）：
+     - A（纯多余键）：`enchantments/deep_delve.json5` 在 `max_level: 3,` 后**加一行** `effect_scale: 1.0,` → 恰 1 条、文案含 `未知顶层键 effect_scale`、末行 `共 17 份附魔定义 · 198 处顶层键 · 13 种 · 1 条问题`、EXIT=1；
+     - B（白名单键 typo，玩法面）：`enchantments/soul_reap.json5` 第 14 行 `exclusive_set:` 改成 `exclusive:` → 恰 1 条、文案含 `未知顶层键 exclusive`、末行 `共 17 份附魔定义 · 197 处顶层键 · 12 种 · 1 条问题`（**处数与种数都不变** —— 改名不是增删）、EXIT=1；
+     - C（白名单键 typo，注册面）：`enchantments/meteor_fall.json5` 第 7 行 `max_level:` 改成 `max_lvl:` → 恰 1 条、文案含 `未知顶层键 max_lvl`、末行 `共 17 份附魔定义 · 197 处顶层键 · 12 种 · 1 条问题`、EXIT=1；
+     - 三组组内问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：改之前先 `grep -n` 确认命中行在数据区（`soul_reap.json5` 的注释里有 `lifesteal` 字样，`max_level` 在 B/C 里都只出现一次，别用 `count=1` 的裸 `replace` 撞注释）。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 80 个脚本 · 跑成 80 · 跳过 0 · 红 0`**；`wc -l < tools/check_enchant_keys.py` **≤150**；`grep -c "def main" tools/check_enchant_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_enchant_keys.py` = **0**；`python -m py_compile tools/check_enchant_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_enchant_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -7784,7 +7816,8 @@ fi
 | C109 | ~~`affixes/*.json5` 的 `stats` 零尺覆盖（属性键 + 曲线子键）~~ → **T-0155（R160 派 / R161 验）** | R160 现查：`grep -n "stats" tools/check_affix_*.py` **零命中**（5 把词条尺分别管 `item_level` / `kind` / 池引用 / 等级截断 / 权重截断），而 `check_items._stats()` 只喂 items / gems / set bonuses。运行期不对称：属性键 typo **有** WARN（`AffixPools.java:211`），曲线子键 typo **零告警**（`:265-270` 缺键直接 `return 0`）⇒ `per_level` 写成 `per_item_level` 之外的名字，词条静默只剩 `base`，物品照发、全部尺绿（R156-a 同族）。基线 **12 份 / 14 处 / 11 种 / 0 条**。**R161 验**：基线逐字命中、反事实 A/B/C 各恰 1 条 EXIT=1、`check_all` 78/78、136 行 | 已收口 |
 | C110 | **`amulet` 基底不是装备**（R160 现查，**未派**）：`items/` 里 4 份 `base: "amulet"` 分别是 `gem_ruby` / `gem_sapphire` / `demo_stew` / `demo_whetstone`（外观顶替，Q-016 待拍板），**没有一件真护身符装备** | 本轮差点照「4 件 amulet 零词条」派池卡（同 C81/C100 族），派前预验时查出真相：`ItemFactory.rollAffixes` **无 kind 门**，给 `amulet` 加池会把词条摇到宝石和浓汤上。⇒ 「基底零内容/零词条」这类缺口，派单前必须再验一步「这个基底上挂的是不是真装备」。真要做护身符，得先有 `amulet` 装备内容 + 专属模型（或 Aki 认「护身符从 Q-016 那批里拆出来」） | Aki / Q-016 |
 
-| C111 | ~~四份顶层数值配置「多写键」零尺（R161 新开）~~ → **T-0156（R161 派）** | R161 现查：`attack_speed` / `crit` / `progression` / `damage` 的**缺键**与**类型/数值域**都有尺（`check_numeric.py:41,64,79`），**多余键一个都没核**；而同族 `check_display:86` / `check_spawn:25` / `check_professions:105` / `check_scripts:85` / `check_skills:111` 五把尺**都做了**「未知键」⇒ 是补齐不是新范式。运行期 `CritRules.parse`（`:33-45`）只按已知键名取值，键名写错走 fallback、`warnings` 零条 ⇒ `apply_to_vanila_crit` 这种 typo 让**全服暴击语义**静默回默认（D16 / D20 落点），`soft_cap` typo 让 D19 攻速不饱和静默失效。基线 **4 份 / 14 个顶层键 / 8 个嵌套键（caps 4 + sanity 4）** | 无 |
+| C111 | ~~四份顶层数值配置「多写键」零尺（R161 新开）~~ → **T-0156（R161 派 / R162 验）** | R161 现查：`attack_speed` / `crit` / `progression` / `damage` 的**缺键**与**类型/数值域**都有尺（`check_numeric.py:41,64,79`），**多余键一个都没核**；而同族 `check_display:86` / `check_spawn:25` / `check_professions:105` / `check_scripts:85` / `check_skills:111` 五把尺**都做了**「未知键」⇒ 是补齐不是新范式。运行期 `CritRules.parse`（`:33-45`）只按已知键名取值，键名写错走 fallback、`warnings` 零条 ⇒ `apply_to_vanila_crit` 这种 typo 让**全服暴击语义**静默回默认（D16 / D20 落点），`soft_cap` typo 让 D19 攻速不饱和静默失效。基线 **4 份 / 14 个顶层键 / 8 个嵌套键（caps 4 + sanity 4）**。**R162 验**：3/3 逐字命中、反事实 1/1/1、`check_all` 79/79 | 已收口 |
+| C112 | ~~`enchantments/*.json5` 的**顶层未知键**零尺（R162 新开）~~ → **T-0157（R162 派）** | R162 现查：七把附魔尺分别管 id / supported_items / description / max_level / weight / anvil_cost / min_cost / max_cost / slots 形态 / exclusive_set 引用 / effects 组件名，**「顶层多写键」一个都没核**；`EnchantmentGenerator.convert():112-170` 只读 `id` + `supported_items` + `PASS_THROUGH` 10 键，**其余键不读不校验不告警** ⇒ `exclusive:` / `slot:` 这类 typo 只在配置里存在、不进 datapack；落点是玩法面（互斥静默失效 / 任何物品都附不上）。与 T-0156 同方向：那张是配置面、这张是内容面。基线 **17 份 / 197 处 / 12 种 / 0 条**，白名单 13 键（含允许但当前零使用的 `primary_items`）| 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

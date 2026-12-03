@@ -2005,3 +2005,20 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   基线 **`共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题`**；`-v` 首行 `已检查 4 份配置 · attack_speed 4 / crit 6 / progression 1 / damage 3`。
 - **明确划走（防第二份真相）**：`damage.multiplier` 的子键不归本尺 —— `damage_types` / `percent_attributes` / `category_attributes` / `conditional_attributes` 分别由 `check_damage_whitelist` / `check_category_types` / `check_damage_types` / `check_arg_keys` 负责。
 - **为什么必须做这个方向**：`CritRules.parse`（`core/damage/CritRules.java:33-45`）与 `AttackSpeedRules` / `ProgressSpec` 同为「`obj.get(<键名>)` + fallback」形状，键名 typo 只回默认、`warnings` 零条 ⇒ 只能靠键名白名单型尺兜住。新增/改名任一顶层键时，**必须同步本表 + `check_numeric` 的 `AS_KEYS`/`CRIT_KEYS`**，否则 `check_all` 会红（这是有意的锁步）。
+
+### 4.137 四份顶层配置「多余键」尺上线（T-0156 VERIFIED）+ 附魔定义顶层键白名单冻结（T-0157，R162 派）
+
+- **`check_config_knobs.py`（T-0156 合流）**：125 行、`check_all` **78→79**。读数末行固定 `共 <份> 份配置 · <处> 个顶层键 · <处> 个嵌套键 · <n> 条问题`，`-v` 多一行 `已检查 <份> 份配置 · attack_speed <a> / crit <c> / progression <p> / damage <d>`（按各文件**实测**顶层键数打印）；判据 = 白名单表（§4.136）+ 判据④（目录不可读 / 单份解析失败各恰 1 条、不抛栈、其余份继续核）。基线 **4 份 / 14 顶层 / 8 嵌套 / 0 条**。反事实已固化：顶层 typo / 顶层多余 / `caps` 多余 各恰 1 条，末行 `14·8·1` / `15·8·1` / `14·9·1`。
+- **附魔定义顶层键白名单（T-0157 冻结，接口面）**：`enchantments/*.json5` 的顶层键只许下列 13 个（来源 = **读取点**，不是数据样本；7 个尺各管形态，本尺只核「多写」）：
+
+  | 键 | 消费点 | 当前 17 份使用 |
+  |---|---|---|
+  | `id` | `EnchantmentGenerator.resolveId:185-205` | 17 |
+  | `description` / `description_en` | `tools/gen_enchant_lang.py`（lang 值） | 17 / 17 |
+  | `max_level` / `weight` / `anvil_cost` | `PASS_THROUGH` 前 3 项（`numericKey:172-174` 校验数字） | 17 / 17 / 17 |
+  | `slots` / `supported_items` / `primary_items` | `PASS_THROUGH` 原样透传（`supported_items` 另有必填校验 `:129-141`） | 17 / 17 / **0** |
+  | `min_cost` / `max_cost` / `exclusive_set` / `effects` | `PASS_THROUGH` 原样透传 | 17 / 17 / 10 / 17 |
+
+  基线 **`共 17 份附魔定义 · 197 处顶层键 · 12 种 · 0 条问题`**；`-v` 首行 `已检查 17 份附魔定义 · 白名单 13 键`（13 是常量，`种` 才是实测去重数）。
+- **明确划走（防第二份真相）**：`effects` **内部**不归本尺 —— 组件名归 `check_enchant_effects`（§4.134 六族形态表），`scripted.args` 归 `check_enchant_args_sync`；「缺键」也不归本尺（`check_enchants` 管 required 面）。
+- **为什么必须做这个方向**：`EnchantmentGenerator.convert():112-170` 只读 `id` + `supported_items` + `PASS_THROUGH` 10 键，**其余键不读不校验不告警**。`exclusive_set:` 写成 `exclusive:` → 附魔静默失去互斥（玩法面）；`slots:` 写成 `slot:` → datapack 无 `slots`，注册成功但任何物品都附不上（观测面最难查：`enchant list` 列得出、`/enchant` 命得中，就是穿不上）。新增/改名任一顶层键时，**必须同步本表 + `EnchantmentGenerator.PASS_THROUGH`**（两侧锁步，否则 `check_all` 会红）。

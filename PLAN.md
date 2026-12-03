@@ -3687,3 +3687,24 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R161-a | **反事实必须先定位再改**：本轮 `s.replace("attack_damage","attack_dmg",1)` 命中的是 `sharp.json5` 第 3 行**注释**里的同名 token（示例行），数据行没动 ⇒ 尺报 0 条、看着像「尺失灵」。正确顺序：`grep -n <token>` → 确认命中行号在数据区（行首不是 `//`）→ 再改。JSON5 的注释里几乎总有同名 token，`str.replace(count=1)` 是陷阱，宁可按整行唯一串替换（如 `    attack_damage: { base: 2.0, per_item_level: 0.08 },`）。 |
 | R161-b | **「有没有尺」要按方向核，不按文件核**：`check_numeric` 覆盖四份配置，但只查「缺键 + 类型 + 域」；「多写了一个键」这个方向全仓零覆盖，而同族五把尺（display/spawn/professions/scripts/skills）都做了。⇒ 盘点缺口时对每份配置问两个问题（缺了会怎样 / 多了会怎样），只问「有没有尺」会漏掉一半。 |
 | R161-c | **`obj.get("<键名>") + fallback` 式解析，键名 typo 一律静默**：`CritRules` / `AttackSpeedRules` / `ProgressSpec` 全是这个形状，告警分支只覆盖「键在但类型不对」。这类配置的 typo 无法靠日志发现，只能靠「键名白名单」型尺。反例（已做对的）：`check_display:86` / `check_spawn:25`。 |
+
+## R162 · 2026-12-03 23:3x~23:5x · 验 T-0156（顶层配置「多余键」尺，离线 3/3）+ 派 T-0157（附魔顶层未知键尺）
+
+- **验收 T-0156 → VERIFIED**（3/3 逐字命中，S8 零偏差）：① 基线 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题` EXIT=0、`-v` 首行 `已检查 4 份配置 · attack_speed 4 / crit 6 / progression 1 / damage 3`；② 反事实 A/B/C 各恰 1 条 —— `crit.json5: 未知顶层键 apply_to_vanila_crit`、`attack_speed.json5: 未知顶层键 soft_cap_pct`、`damage.json5: caps 未知子键 damageCap2`，末行 `14/8/1` · `15/8/1` · `14/9/1`、EXIT 1/1/1（每组从干净 defaults 重拷，夹具已删）；③ `check_all` **79/79 红 0**、`wc -l` **125**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 **3 条**（numstat `1 0` + `2 1`）。
+- **附验（判据④的两个边界，卡面未列进验收段但属硬判据）**：`--dir` 指不存在路径 → 恰 1 条 `defaults目录读取失败`、EXIT=1、**无 traceback**；`crit.json5` 写成 `tru` → 恰 1 条 `crit.json5 解析失败：Expecting value: line 13 column 28`、末行 `8 个顶层键`（= 14−crit 的 6）⇒ **失败文件只让自己退出、其余三份照旧核**。这条比「恰 1 条文案」更值钱：尺的「继续核」语义第一次被真测过。
+- **读码复核**（125 行逐段读，不是卡面要求）：`read_configs:35-55` 先探目录再逐份 `clean_json5`，异常一律转元组、无一处能让栈逃出；`check_top:58-63` 只做「键 ∉ 白名单」一个方向；`check_nested:66-83` 非对象时报一条即 `continue`、不叠子键噪声。无偏差，不退改。
+- **本轮缺口（数出来的）**：七把附魔尺分别管 `id` / `supported_items` / `description` / `max_level` / `weight` / `anvil_cost` / `min_cost` / `max_cost` / `slots` 形态 / `exclusive_set` 引用 / `effects` **组件名**，**「顶层多写键」零覆盖**（`grep -rn "未知键" tools/*.py` 只命中 display / spawn / professions / scripts / skills / config_knobs 六处）。静默机制在 `enchants/EnchantmentGenerator.java:112-170`：`convert()` 只读 `id`（`resolveId:185-205`）+ `supported_items` + `PASS_THROUGH` 10 键（`:47-50`），**其余键不读不校验不告警**。
+- **派 T-0157**（在制品 1/3）：`tools/check_enchant_keys.py`（新建 ≤150 行）+ `check_all` **+1 行**（79→80）。白名单**逐字 13 键**（`id` / `description` / `description_en` / `max_level` / `weight` / `anvil_cost` / `slots` / `supported_items` / `primary_items` / `min_cost` / `max_cost` / `exclusive_set` / `effects`），基线 `共 17 份附魔定义 · 197 处顶层键 · 12 种 · 0 条问题`；反事实 A（`effect_scale` 多余）`198·13·1`、B（`exclusive_set`→`exclusive`）`197·12·1`、C（`max_level`→`max_lvl`）`197·12·1`。**B 组特意选「改名不增删」形态**：处数与种数都不变、只有问题数 +1 —— 前几轮的汇总行判据全是「新增键 ⇒ 总数 +1」，从没测过「总数不变但仍报错」。新开池 **C112**。
+- 口径 §13.165 R162-a~c（内容面 typo 更隐蔽 / 同一方向按面拆卡 / 白名单来源只能是读取点不是数据样本）。
+- 七门禁全 0（`check_all` **79/79 红 0**、`check_tasks` **157 卡 · 在制品 1 · 0 问题**、`check_contracts` **136 条 · 0 问题**、`check_docs` **178 份 / 676 引用 / 0 问题**、`check_rounds` / `check_ownership` / `check_checkall` 各 0）。
+- 环境：**未构建**（无 Java 改动，卡面亦禁 gradle/锁）、**未启测试服**（T-0156 全离线）、**正式服未触碰**、夹具 `E:/tmp/r161fx` 已删、`tools/__pycache__` 已清、无构建锁。
+- 收尾：`docs/ROUND-R162-KNOBKEYS.md`、PLAN §13 R162 + §13.165、ROUNDS、TASKS（T-0156 VERIFIED + T-0157 OPEN + 池 C111 收口 / C112 新开）、CONTRACTS §4.137、协作板 §3。
+- 下轮：验 T-0157（基线 `17 份 / 197 处 / 12 种 / 0 条`、反事实末行 `198·13·1` / `197·12·1` / `197·12·1`、`check_all` **80/80**）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C93（三个原语缺观测面，S7 跨文件）/ C94 / C98 / C102 / C105 / C108 / C110 待拍板或待调研。
+
+### §13.165 R162 的三条口径（内容面 typo / 按面拆卡 / 白名单来源）
+
+| 编号 | 口径 |
+|---|---|
+| R162-a | **「内容面」的 typo 比「配置面」更隐蔽**：配置面写歪还回落在默认值（行为可反推），内容面写歪是生成器**原样丢弃**——配置里那句话**从未存在过**于 datapack。`EnchantmentGenerator.convert()` 是典型：只读 `id` + `supported_items` + 10 个透传键，其余键连「未知」都不报。查这类问题只能靠「配置键 vs 生成器读取点」的白名单尺，日志与产物两头都干净。 |
+| R162-b | **同一个「未知键」方向要按面拆卡**：T-0156 是配置面（4 份手写旋钮、含嵌套段），T-0157 是内容面（17 份附魔定义、含「允许但零使用」的键），判据与基线都不同。合并会让一张卡同时拥有两套汇总口径，验收时说不清哪半不过。 |
+| R162-c | **白名单的来源只能是「读取点」，不是「数据样本」**：`primary_items` 在 `PASS_THROUGH` 里（原版 `primary_items: null` 是正常写法），必须进白名单；但 17 份附魔一份没用。若拿「见过的键」当白名单，第一次有人写 `primary_items` 就误报。同理，反过来「见过的键」也不能当白名单全集——typo 生成的键也会「见过」。 |
