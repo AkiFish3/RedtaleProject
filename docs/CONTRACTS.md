@@ -2022,3 +2022,20 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   基线 **`共 17 份附魔定义 · 197 处顶层键 · 12 种 · 0 条问题`**；`-v` 首行 `已检查 17 份附魔定义 · 白名单 13 键`（13 是常量，`种` 才是实测去重数）。
 - **明确划走（防第二份真相）**：`effects` **内部**不归本尺 —— 组件名归 `check_enchant_effects`（§4.134 六族形态表），`scripted.args` 归 `check_enchant_args_sync`；「缺键」也不归本尺（`check_enchants` 管 required 面）。
 - **为什么必须做这个方向**：`EnchantmentGenerator.convert():112-170` 只读 `id` + `supported_items` + `PASS_THROUGH` 10 键，**其余键不读不校验不告警**。`exclusive_set:` 写成 `exclusive:` → 附魔静默失去互斥（玩法面）；`slots:` 写成 `slot:` → datapack 无 `slots`，注册成功但任何物品都附不上（观测面最难查：`enchant list` 列得出、`/enchant` 命得中，就是穿不上）。新增/改名任一顶层键时，**必须同步本表 + `EnchantmentGenerator.PASS_THROUGH`**（两侧锁步，否则 `check_all` 会红）。
+
+### 4.138 物品定义顶层键白名单冻结（T-0158，R163 派）
+
+- **`items/*.json5` 的顶层键只许下列 16 个**（来源 = **读取点**，不是数据样本；四类旧尺各管值域/引用/形态，本尺只核「多写」）：
+
+  | 键 | 消费点 | 当前 15 份使用 |
+  |---|---|---|
+  | `id` / `base` / `durability` / `rarity` / `rev` | `ItemContent.parse` 直接读取（`:83` / `:94` / `:101` / `:107` / `:136`） | 15 / 15 / 13 / 15 / 12 |
+  | `name` / `weapon_attributes` / `strip_vanilla_effects` | `:162` / `:163` / `:164`（`bool`，**当前零使用**，留给 M4 附魔层） | 15 / 6 / **0** |
+  | `stats` | `:114`（属性键由 `check_items._stats` 核，本尺不核内部） | 11 |
+  | `set_id` / `abilities` | `:157` / `:173`（引用存在性归 `check_items`） | 6 / 6 |
+  | `sockets` / `gem` | `SocketSpec.parseLayout:48` / `parseGem:65` | 6 / 2 |
+  | `use` / `consume` / `repair` | `ConsumableSpec:38,160` / `RepairSpec:36` | 1 / 1 / 1 |
+
+  基线 **`共 15 份物品定义 · 125 处顶层键 · 15 种 · 0 条问题`**；`-v` 首行 `已检查 15 份物品定义 · 白名单 16 键`（16 是常量，`种` = 实测去重 15，少的就是零使用的 `strip_vanilla_effects`）。
+- **明确划走（防第二份真相）**：`stats` 属性键归 `check_items._stats`、`sockets` 形态归 `check_items` + `check_equipment_slots`、`use.*` 归 `check_use_args` + `check_use_script`、`gem.*` 归 `check_gem_types`、`repair.*` 归 `check_repair_active`；「缺键」也不归本尺（`check_items` 管 required 面）。
+- **为什么必须做这个方向**：`ItemContent.parse` 逐键 `root.get(<键名>)` + `return fallback`，`str():240` / `bool():248` / `num():257` 的告警分支**只覆盖「键在但类型不对」，缺键零告警**。后果按玩法面排序：`rve:` → `rev` 恒 0 ⇒ **存量物品升级链静默断开**（`ITEM-UPDATE.md`）；`durabilty:` → 静默用 `base.defaultDurability()`；`setid:` → 物品静默不属于任何套装（`SetBonus.counts()` 按 `setId` 计件）；`weapon_attribute:` → 回落 BetterCombat 默认动作（D15 失守）；`socket:` → 静默无孔。新增/改名任一顶层键时，**必须同步本表 + `check_item_keys.TOP_KEYS`**（锁步，否则 `check_all` 会红）。

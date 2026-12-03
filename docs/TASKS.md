@@ -7666,7 +7666,7 @@ fi
 - 2026-12-03 18:49 · 完成 · `tools/check_config_knobs.py`（新建 125 行）/ `tools/check_all.py`（+1 行，78→79，CRLF 保持）/ `docs/TASKS.md`（本卡状态 + 进度） · 构建退出码 N/A（卡禁 gradle/锁，无 Java 改动） · 自测：基线末行逐字 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题` EXIT=0、`-v` 首行逐字 `已检查 4 份配置 · attack_speed 4 / crit 6 / progression 1 / damage 3`；反事实 A/B/C 各恰 1 条、文案分别含 `未知顶层键 apply_to_vanila_crit` / `未知顶层键 soft_cap_pct` / `caps 未知子键 damageCap2`，末行 `14·8·1` / `15·8·1` / `14·9·1`，EXIT=1/1/1（每组从干净 defaults 重拷，夹具已删）；目录不可读恰 1 条 `defaults目录读取失败` 无栈、单份解析失败恰 1 条 `crit.json5 解析失败：…` 且其余三份继续核；`check_all` `共 79 个脚本 · 跑成 79 · 跳过 0 · 红 0`、`check_checkall` 0、`check_tasks` 156 卡/0 在制品/0 问题、`check_ownership` 0；wc 125≤170、`def main`=1、禁词 0、`py_compile` 无输出、git status 恰 3 条、check_all numstat `1 0`
 - 2026-12-03 23:3x · **S7 验收通过 → VERIFIED（3/3 逐字命中，S8 零偏差）** · 基线 `共 4 份配置 · 14 个顶层键 · 8 个嵌套键 · 0 条问题` EXIT=0、`-v` 首行逐字；反事实 A/B/C 各恰 1 条（`未知顶层键 apply_to_vanila_crit` / `未知顶层键 soft_cap_pct` / `caps 未知子键 damageCap2`）、末行 `14/8/1`·`15/8/1`·`14/9/1`、EXIT 1/1/1（每组从干净 defaults 重拷）；`check_all` 79/79、wc 125、`def main`=1、禁词 0、`py_compile` 静默、git status 恰 3 条（numstat `1 0` + `2 1`）。附验判据④两个边界：不存在的 `--dir` → 恰 1 条 `defaults目录读取失败` 无栈；`crit.json5` 写成 `tru` → 恰 1 条 `crit.json5 解析失败：Expecting value: line 13`、其余三份照旧计入（`8 个顶层键` = 14−6）· 细节见 `docs/ROUND-R162-KNOBKEYS.md`
 
-### T-0157 · [OPEN] `tools/check_enchant_keys.py` —— 附魔定义「顶层未知键」对账（M4 / D32，对账网第六十八例，池 C112）
+### T-0157 · [VERIFIED] `tools/check_enchant_keys.py` —— 附魔定义「顶层未知键」对账（M4 / D32，对账网第六十八例，池 C112）
 
 - 派单：S7 · 2026-12-03 23:3x（R162）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R162 现查）：`tools/check_enchant*.py` **七把**附魔尺（`check_enchants` / `check_enchant_args_sync` / `check_enchant_cost_forms` / `check_enchant_definition_ints` / `check_enchant_effects` / `check_enchant_exclusive` / `check_enchant_slot_forms`）分别管 id / supported_items / description / max_level / weight / anvil_cost / min_cost / max_cost / slots 形态 / exclusive_set 引用 / effects **组件名**——**「顶层多写了一个键」一个都没核**（`grep -rn "未知键" tools/*.py` 只命中 display / spawn / professions / scripts / skills / config_knobs 六处，无附魔）。
@@ -7694,6 +7694,48 @@ fi
      - C（白名单键 typo，注册面）：`enchantments/meteor_fall.json5` 第 7 行 `max_level:` 改成 `max_lvl:` → 恰 1 条、文案含 `未知顶层键 max_lvl`、末行 `共 17 份附魔定义 · 197 处顶层键 · 12 种 · 1 条问题`、EXIT=1；
      - 三组组内问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：改之前先 `grep -n` 确认命中行在数据区（`soul_reap.json5` 的注释里有 `lifesteal` 字样，`max_level` 在 B/C 里都只出现一次，别用 `count=1` 的裸 `replace` 撞注释）。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 80 个脚本 · 跑成 80 · 跳过 0 · 红 0`**；`wc -l < tools/check_enchant_keys.py` **≤150**；`grep -c "def main" tools/check_enchant_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_enchant_keys.py` = **0**；`python -m py_compile tools/check_enchant_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_enchant_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-04 02:5x · 做到哪：`tools/check_enchant_keys.py`（新建 92 行，白名单 13 键、四条判据、禁词 0）+ `tools/check_all.py`（+1 行，79→80，CRLF 保持）已落，卡 OPEN→DOING · 卡在哪：反事实 B/C 的「12 种」与判据②「种=去重键种类数」互斥（实测 13 种），按 NEED-S7 停手 · 下轮从哪继续：S7 裁定后只改计数口径或只改卡面期望，再补跑 B/C
+- NEED-S7: 反事实 B/C 期望「12 种」与判据②「种=去重键种类数」互斥（实测末行 `共 17 份附魔定义 · 197 处顶层键 · 13 种 · 1 条问题`）· 原因：`exclusive_set` 实有 10 份、`max_level` 实有 17 份，B/C 只改一份文件的键名，旧键在其余文件仍在、新键是新的去重种类 ⇒ 去重集合必从 12→13；A 用同一实现实测 `198·13·1` 与卡面一致，所以不是实现偏差，而是卡面「改名不是增删、种数不变」的算术前提与「种=全量去重」定义冲突 · 建议 S7 二选一：(A) 改卡面期望为 B/C 各 `197·13·1`，保留「种=全量去重键种类数」（当前实现即此口径，其余全部验收已过）；(B) 若 S7 坚持 12，请重定义「种」为「白名单内去重键种类数 + 纯新增未知键种类数」并给出精确规则，我只改一行计数逻辑
+- **S7 裁定（R163，2026-12-04 05:4x）：采纳 S8 的方案 A —— 卡面错、实现对，只改期望不动代码。** 复算：B/C 是「改名」形态，`处`（逐键求和）1:1 不变 = 197；`种`（去重集合大小）**必 +1 = 13** —— 旧键在他处仍在（集合不减）+ 新键首次出现（集合加一）。R162 卡面写的「改名不是增删 ⇒ 处数与种数都不变」只对 `处` 成立，对 `种` 不成立（口径 §13.166 R163-a）。**不采纳方案 B**（把 `种` 定义成「白名单内去重 + 纯新增未知键」）：那等于让汇总行替配置掩盖 typo，与 R162-c 反向。⇒ 反事实 B/C 末行期望更正为 `共 17 份附魔定义 · 197 处顶层键 · 13 种 · 1 条问题`。
+- **S7 已代跑验收（3/3 全离线，S8 代码零改动）**：① 基线逐字 `共 17 份附魔定义 · 197 处顶层键 · 12 种 · 0 条问题` EXIT=0、`-v` 首行逐字 `已检查 17 份附魔定义 · 白名单 13 键`；② 反事实 A `effect_scale` → `198·13·1`、B `exclusive` → `197·13·1`、C `max_lvl` → `197·13·1`，各恰 1 条、EXIT 1/1/1（`grep -n` 先定位，行号 `soul_reap:14` / `meteor_fall:7` / `deep_delve:7` 与卡面一致）；③ `check_all` **80/80**、`wc -l` **92**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 **3 条**。附验判据④三个边界：缺目录 1 条无栈；`titan_grip` 写成数组 → `解析失败：顶层不是对象` 且其余 16 份照旧（`185 = 197−12`）；`weight` 写空 → `解析失败：Expecting value: line 8 column 13`。⇒ **VERIFIED**，卡面 `[DOING]` 由 S7 直接改 `[VERIFIED]`（无需 S8 回炉）。
+
+---
+
+### T-0158 · [OPEN] `tools/check_item_keys.py` —— 物品定义「顶层未知键」对账（M2 内容面 / D17，对账网第六十九例，池 C113）
+
+- 派单：S7 · 2026-12-04 05:4x（R163）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R163 现查）：`check_items.py` 把 `items/*.json5` 拆成四类查（`SUBS`：值域 `base`/`rarity`/`gem.tier`、`stats` 属性键、引用 `set_id`/`abilities`/`affix_pools`、形态 `sockets`/`weapon_attributes`），**「顶层多写了一个键」零覆盖**（`grep -n "未知" tools/check_items.py` 零命中）。全仓 `未知键` 只命中 display / spawn / professions / scripts / skills / config_knobs / enchant_keys 七处，**物品面是最大的一块空洞**（15 份、玩家直接接触）。
+- 为什么是静默（读源码坐实，唯一读取点 `items/ItemContentRegistry.java:37` → `items/ItemContent.java:82`）：`ItemContent.parse` 逐键 `root.get(<键名>)`，**缺键一律 `return fallback` 零告警**（`str():240-246` / `bool():248-255` / `num():257-267` 的告警分支只覆盖「键在但类型不对」）⇒ 键名 typo = 静默回落默认值：
+  - `durability:` → `durabilty:` ⇒ 静默用 `base.defaultDurability()`（`:101`）；
+  - `rev:` → `rve:` ⇒ `rev` 恒 0，**存量物品升级链静默断开**（`:136` + `ITEM-UPDATE.md`）；
+  - `set_id:` → `setid:` ⇒ 物品静默不属于任何套装（`:157`，`SetBonus.counts()` 按 `setId` 计件 ⇒ 穿满不给加成）；
+  - `weapon_attributes:` → `weapon_attribute:` ⇒ 静默回落 BetterCombat 默认动作（`:163`，D15「武器内容必须带 `weapon_attributes`」失守）；
+  - `sockets:` → `socket:` ⇒ 静默无孔（`SocketSpec.java:48`）。
+  与 R156-a / R160-d / R161-c / R162-a 同族，第五个数据点；T-0156 是配置面、T-0157 是附魔内容面、本卡是**物品内容面**（三面同方向，按面拆卡，见 R162-b）。
+- 独占文件（**唯一可写**）：
+  - `tools/check_item_keys.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_item_keys.py",`，80→81）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `src/main/resources/redtale/defaults/**`（含 15 份物品配置本身）、不改 `src/**`、不改任何其它 `tools/check_*.py`、**不核任何嵌套段内部**（`stats` 属性键归 `check_items._stats` / `sockets` 形态归 `check_items` + `check_equipment_slots` / `use.*` 归 `check_use_args`+`check_use_script` / `gem.*` 归 `check_gem_types` / `repair.*` 归 `check_repair_active`；重复核会造第二份真相）、不核「缺键」（`check_items` 已管 required 面）、不取构建锁、不跑 gradle（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`（`sys.path` 同其它尺的写法）；照 `check_numeric.py:31` 先做单引号键归一：`SINGLE_KEY = re.compile(r"'([^'\n]+)'(\s*:)")` → `SINGLE_KEY.sub(r'"\1"\2', text)`。
+  - `DEFAULT_DIR = "src/main/resources/redtale/defaults"`，扫 `<dir>/items/*.json5`；`--dir` 覆盖（指 **defaults 根**，与 `check_items` 同口径，不是 `items/` 子目录）；`-v` 开关。
+  - 白名单**逐字 16 键**（`frozenset`，顺序无所谓）：`id` / `base` / `name` / `rarity` / `durability` / `rev` / `stats` / `sockets` / `weapon_attributes` / `abilities` / `set_id` / `gem` / `use` / `consume` / `repair` / `strip_vanilla_effects`。
+    - 依据（读取点，不是数据样本 —— R162-c）：前 11 键 = `ItemContent.parse` 的直接读取点（`id:83` / `base:94` / `durability:101` / `rarity:107` / `stats:114` / `rev:136` / `set_id:157` / `name:162` / `weapon_attributes:163` / `strip_vanilla_effects:164` / `abilities:173`）；后 5 键 = 子解析器的段根（`use`+`consume` = `ConsumableSpec:38,160` / `repair` = `RepairSpec:36` / `sockets`+`gem` = `SocketSpec:48,65`）。`strip_vanilla_effects` **允许但当前 15 份一份没用**（留给 M4 附魔层，见 `ItemContent` 类注释 `:24-25`），不许当缺口报。
+  - 判据（**四条，全部机判**）：
+    1. 每份文件的**每一个顶层键必须 ∈ 白名单**，多出来的键 → `<文件名>: 未知顶层键 <k>（ItemContent.parse 不读、运行期静默回落默认值）`（每键一条，不合并）。
+    2. 汇总末行逐字 `共 15 份物品定义 · 125 处顶层键 · 15 种 · 0 条问题`（`处` = 所有文件顶层键总数之和，`种` = 去重键种类数）。EXIT 0=干净 / 1=有问题。
+    3. `-v` **多一行**逐字 `已检查 15 份物品定义 · 白名单 16 键`（**16 是白名单长度常量**，不随文件变；`种` 才是实测去重数 = 15，少的就是零使用的 `strip_vanilla_effects`）。
+    4. `items` 目录不可读 → **恰 1 条** `items目录读取失败` + EXIT=1、**不抛栈**；单份文件解析失败（非对象 / 语法错）→ **恰 1 条** `<文件名> 解析失败：<原因>`、继续核其余文件、不抛栈。
+- 验收（**三条**，全部离线）：
+  1. **基线**：`python tools/check_item_keys.py` → 末行逐字 **`共 15 份物品定义 · 125 处顶层键 · 15 种 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 15 份物品定义 · 白名单 16 键`**。
+  2. **反事实三组**（`--dir` 指向 `E:/tmp/r163fx`，**每组从干净 defaults 重拷一份**，用完即删）。**算术已按 R163-a 算好，不要自己推**（`处` = 逐键求和、`种` = 去重集合）：
+     - A（纯多余键）：`items/demo_dagger.json5` 第 4 行 `  base: "dagger",` 后**加一行** `  tier: 1,` → 恰 1 条、文案含 `未知顶层键 tier`、末行 `共 15 份物品定义 · 126 处顶层键 · 16 种 · 1 条问题`、EXIT=1；
+     - B（白名单键 typo，套装面）：`items/demo_helmet.json5` 第 9 行 `  set_id: "ashen_vow",` 整行改成 `  setid: "ashen_vow",` → 恰 1 条、文案含 `未知顶层键 setid`、末行 `共 15 份物品定义 · 125 处顶层键 · 16 种 · 1 条问题`（**处数不变、种 +1** —— 改名不是增删，R163-a）、EXIT=1；
+     - C（白名单键 typo，耐久面）：`items/demo_dagger.json5` 第 6 行 `  durability: 700,` 整行改成 `  durabilty: 700,` → 恰 1 条、文案含 `未知顶层键 durabilty`、末行 `共 15 份物品定义 · 125 处顶层键 · 16 种 · 1 条问题`、EXIT=1；
+     - 三组组内问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：改之前先 `grep -n` 确认命中行在数据区（行首不是 `//`），按**整行唯一串**替换，不要用 `count=1` 的裸 `replace`（`demo_dagger.json5` 的注释里可能出现同名字段说明）。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 81 个脚本 · 跑成 81 · 跳过 0 · 红 0`**；`wc -l < tools/check_item_keys.py` **≤150**；`grep -c "def main" tools/check_item_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_item_keys.py` = **0**；`python -m py_compile tools/check_item_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_item_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -7817,7 +7859,8 @@ fi
 | C110 | **`amulet` 基底不是装备**（R160 现查，**未派**）：`items/` 里 4 份 `base: "amulet"` 分别是 `gem_ruby` / `gem_sapphire` / `demo_stew` / `demo_whetstone`（外观顶替，Q-016 待拍板），**没有一件真护身符装备** | 本轮差点照「4 件 amulet 零词条」派池卡（同 C81/C100 族），派前预验时查出真相：`ItemFactory.rollAffixes` **无 kind 门**，给 `amulet` 加池会把词条摇到宝石和浓汤上。⇒ 「基底零内容/零词条」这类缺口，派单前必须再验一步「这个基底上挂的是不是真装备」。真要做护身符，得先有 `amulet` 装备内容 + 专属模型（或 Aki 认「护身符从 Q-016 那批里拆出来」） | Aki / Q-016 |
 
 | C111 | ~~四份顶层数值配置「多写键」零尺（R161 新开）~~ → **T-0156（R161 派 / R162 验）** | R161 现查：`attack_speed` / `crit` / `progression` / `damage` 的**缺键**与**类型/数值域**都有尺（`check_numeric.py:41,64,79`），**多余键一个都没核**；而同族 `check_display:86` / `check_spawn:25` / `check_professions:105` / `check_scripts:85` / `check_skills:111` 五把尺**都做了**「未知键」⇒ 是补齐不是新范式。运行期 `CritRules.parse`（`:33-45`）只按已知键名取值，键名写错走 fallback、`warnings` 零条 ⇒ `apply_to_vanila_crit` 这种 typo 让**全服暴击语义**静默回默认（D16 / D20 落点），`soft_cap` typo 让 D19 攻速不饱和静默失效。基线 **4 份 / 14 个顶层键 / 8 个嵌套键（caps 4 + sanity 4）**。**R162 验**：3/3 逐字命中、反事实 1/1/1、`check_all` 79/79 | 已收口 |
-| C112 | ~~`enchantments/*.json5` 的**顶层未知键**零尺（R162 新开）~~ → **T-0157（R162 派）** | R162 现查：七把附魔尺分别管 id / supported_items / description / max_level / weight / anvil_cost / min_cost / max_cost / slots 形态 / exclusive_set 引用 / effects 组件名，**「顶层多写键」一个都没核**；`EnchantmentGenerator.convert():112-170` 只读 `id` + `supported_items` + `PASS_THROUGH` 10 键，**其余键不读不校验不告警** ⇒ `exclusive:` / `slot:` 这类 typo 只在配置里存在、不进 datapack；落点是玩法面（互斥静默失效 / 任何物品都附不上）。与 T-0156 同方向：那张是配置面、这张是内容面。基线 **17 份 / 197 处 / 12 种 / 0 条**，白名单 13 键（含允许但当前零使用的 `primary_items`）| 无 |
+| C112 | ~~`enchantments/*.json5` 的**顶层未知键**零尺（R162 新开）~~ → **T-0157（R162 派 / R163 验）** | R162 现查：七把附魔尺分别管 id / supported_items / description / max_level / weight / anvil_cost / min_cost / max_cost / slots 形态 / exclusive_set 引用 / effects 组件名，**「顶层多写键」一个都没核**；`EnchantmentGenerator.convert():112-170` 只读 `id` + `supported_items` + `PASS_THROUGH` 10 键，**其余键不读不校验不告警** ⇒ `exclusive:` / `slot:` 这类 typo 只在配置里存在、不进 datapack；落点是玩法面（互斥静默失效 / 任何物品都附不上）。与 T-0156 同方向：那张是配置面、这张是内容面。基线 **17 份 / 197 处 / 12 种 / 0 条**，白名单 13 键（含允许但当前零使用的 `primary_items`）。**R163 验**：3/3 逐字命中、反事实 1/1/1（`198·13·1` / `197·13·1` / `197·13·1`，B/C 期望经 R163-a 裁定更正）、`check_all` 80/80 | 已收口 |
+| C113 | ~~`items/*.json5` 的**顶层未知键**零尺（R163 新开）~~ → **T-0158（R163 派）** | R163 现查：`check_items.py` 按 `SUBS` 查值域 / `stats` 属性键 / 引用 / 形态，**「顶层多写键」零覆盖**（`grep -n "未知" tools/check_items.py` 零命中）；`ItemContent.parse` 逐键 `root.get()`，**缺键一律 `return fallback` 零告警** ⇒ `durabilty:` 静默用基底默认耐久、`rve:` 让 `rev` 恒 0 从而**断开存量物品升级链**、`setid:` 让物品静默不属于任何套装、`weapon_attribute:` 让 D15 的 `weapon_attributes` 失守、`socket:` 静默无孔。三面同方向第三个数据点（T-0156 配置面 / T-0157 附魔内容面 / 本卡物品内容面），按面拆卡。基线 **15 份 / 125 处 / 15 种 / 0 条**，白名单 16 键（含允许但当前零使用的 `strip_vanilla_effects`）| 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
