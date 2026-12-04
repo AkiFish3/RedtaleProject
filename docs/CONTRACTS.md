@@ -2054,3 +2054,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   基线 **`共 8 份怪物定义 · 70 处顶层键 · 10 种 · 0 条问题`**；`-v` 首行 `已检查 8 份怪物定义 · 白名单 10 键`（10 是常量；本卡 `种` 恰也 10，因为 10 个键全部有人用 —— 别把两者耦合）。
 - **明确划走（防第二份真相）**：`attributes` 属性键归 `check_mobs` + `check_numeric`（80 条表）、`equipment[slot]` 双向归 `check_mob_equipment`、`skills[]` 内部归 `check_mob_skills` + `check_mob_skill_chance`、`drops` 表内部归 `check_drops*`；`drops/` 与 `spawn_rules/` 两个**子目录**不归本尺；「缺键」也不归本尺（`check_mobs` 管 required 面）。
 - **为什么必须做这个方向**：`MobSpec` 的 10 个取值方法全是 `root.get(<键名>)`，**`e == null` 直接 `return` 默认值且零 WARN**（告警分支只覆盖「键在但类型不对」）。后果按玩法面排序：`undeadd:` → 原型不掉进 `#minecraft:undead`（`MobEntityTags`）⇒ `undead_damage` 条件乘区对整只怪失效；`equipments:` → `MobSpawner.applyEquipment` 拿到 null、怪物**光手出生**（其 `skips` 全仓无人读，C34 同一条静默链的上游）；`skill:` → 无技能；`scal:` → D4 体积回 1.0；`drop:` → 回原版掉落。反例（不算静默但仍在白名单内）：`base()` 有 WARN + 跳过整条。新增/改名任一顶层键时，**必须同步本表 + `check_mob_keys.TOP_KEYS`**（锁步，否则 `check_all` 会红）。
+
+### 4.140 怪物顶层键尺上线（T-0159 VERIFIED）+ 词条定义顶层键白名单冻结（T-0160，R165 派）
+
+- T-0159 收口：`check_mob_keys.py` 74 行，基线 `共 8 份怪物定义 · 70 处顶层键 · 10 种 · 0 条问题`，反事实三组 `71·11·1` / `70·11·1` / `70·10·1`（C 组**汇总数字与基线全同、仅问题数 +1**，R164-a 判据首次独立复现），`check_all` **82/82**。
+- **`affixes/*.json5` 的顶层键只许下列 6 个**（来源 = **读取点**，不是数据样本；六把旧词条尺各管 `kind` / `item_level` 截断 / 池引用 / 等级可达 / `stats` 内键 / 权重截断，本尺只核「多写」）：
+
+  | 键 | 消费点（`items/AffixPools.java` `parseDefs`） | 当前 12 份使用 |
+  |---|---|---|
+  | `id` | `resolveId():141`（缺则回落**文件名**） | 12 |
+  | `kind` | `:64`（不在 prefix/suffix/core ⇒ WARN + 跳过整条） | 12 |
+  | `weight` | `:72`（缺省 **100**） | 12 |
+  | `item_level` | `:69`（`level == null` ⇒ min 1 / max 60） | 12 |
+  | `exclusive_group` | `:73`（缺省 `""` ⇒ `AffixRoller:149` 同组互斥失效） | 12 |
+  | `stats` | `:73`（缺则词条零属性） | 12 |
+
+  基线 **`共 12 份词条定义 · 72 处顶层键 · 6 种 · 0 条问题`**；`-v` 首行 `已检查 12 份词条定义 · 白名单 6 键`（6 是常量；本面 12 份同构、6 键各出现 12 次 ⇒ `种` 恰也 6，别耦合，R164-c）。
+- **明确划走（防第二份真相）**：`item_level.min|max` 归 `check_affix_levels`、`stats` 属性键与曲线子键归 `check_affix_stats`、`kind` ↔ 池段名归 `check_affix_kind_sync`；`affix_pools/` **不归本尺**（池的顶层键是**动态段名**，语义不同）；「缺键」也不归本尺。
+- **为什么必须做这个方向**：五个取值助手 `string()` / `integer()` / `object()` / `stats()` 全是 `parent.get(键名)` + `e == null` **直接 `return fallback`、零 WARN**（告警分支只覆盖「键在但类型不对」）。后果按玩法面排序：`exclusivegroup:` → 同组互斥静默失效（同装可同摇 `vital` 与 `of_the_bear`）；`stat:` → 词条零属性、物品照发；`wieght:` → 权重静默回 100；`item_levl:` → min 1 / max 60；`idd:` → id 回落文件名 ⇒ `affix_pools` 全部按 id 的引用变 `deadEntries`。新增/改名任一顶层键时，**必须同步本表 + `check_affix_keys.TOP_KEYS`**（锁步，否则 `check_all` 会红）。
