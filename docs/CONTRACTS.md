@@ -2093,3 +2093,23 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **明确划走（防第二份真相）**：`rolls` 上界归 `check_drop_rolls`、`xp`/`min`/`max` 绝对边界归 `check_drop_values`、`item` 引用存在性归 `check_mobs`、`mobs[].drops` 的引用解析归 `check_mobs`；本尺**只管键名集合**（多余键），不管缺键、不管值域、不管嵌套更深层（本面无更深层）。
 - **为什么必须做这个方向**：`integer(JsonElement e, …)`（`:104-111`）与 `chance()`（`:94-96`）在 **`e == null` 时直接返回缺省值、零 WARN**，告警分支只覆盖「键在但类型不对」⇒ `chanc:` 让稀有宝石 6% 变**必掉**、`minn:`/`maxx:` 件数回 1、`roll:` 掷骰回 1、`xpp:` 经验回 0。`drops` / `item` 两个键的 typo **有** WARN，但因「语义全丢」（整表变空 / 整条被跳过）仍必须入表。
 - 新增/改名任一键时：**同步本表 + `check_drop_keys.TOP_KEYS` / `ENTRY_KEYS` 与 `DropSpec` 读取点**（三处锁步，否则 `check_all` 会红或漏检）。
+
+### 4.142 掉落表两级键尺上线（T-0161 VERIFIED）+ 套装定义两级键白名单冻结（T-0162，R167 派）
+
+- **T-0161 收口**：`check_drop_keys.py` 94 行，基线 `共 7 份掉落表 · 20 个条目 · 顶层 21 处/3 种 · 条目 100 处/5 种 · 0 条问题`，反事实 `22·4` / `100·6` / `100·5`+20 条（C 组全库 20 处改名，**汇总与基线一字不差**），`check_all` **84/84**、`git status` 恰 3 条；判据④四边界逐条复验（缺目录 1 条无栈 / 坏档**整份退出** `17 条目/85 处` / 顶层非对象 `18 条目/90 处` / `drops[]` 非对象**计数不变**）。
+- **`sets/*.json5` 的两级键只许下列 7 个**（来源 = **读取点**，不是数据样本；两把在役套装尺只管 `pieces`↔`set_id` 归属与档位可达，本尺只核「多写」）：
+
+  | 键 | 级别 | 消费点（`items/SetSpec.java`，`stats` 走 `AffixPools`） | 当前用量 |
+  |---|---|---|---|
+  | `id` | 顶层 | `resolveId():81`（缺键回落**文件名**） | 2/2 份 |
+  | `name` | 顶层 | `name():92`（缺省 = id） | 2/2 份 |
+  | `pieces` | 顶层 | `pieces():104`（**`e == null` 静默空表、零 WARN**；`check_set_pieces_sync` 对空表 vacuous true ⇒ 两把尺全绿） | 2/2 份 |
+  | `bonuses` | 顶层 | `bonuses():134`（**`e == null` 静默空表、零 WARN** ⇒ 整套装零加成、`activeBonuses` 恒空） | 2/2 份 |
+  | `count` | 加成档 | `count():160`（缺键 WARN「已跳过该档」，但整档丢失 ⇒ 仍入表） | 5/5 档 |
+  | `name` | 加成档 | `name():152` → `:92`（缺键 `return ""`、**零 WARN**） | **2/5 档**（不均） |
+  | `stats` | 加成档 | `AffixPools.object(root,"stats",…)`（`:171-173` `e == null` ⇒ `return null`、**零 WARN** ⇒ `stats()` 返回空 Map ⇒ 该档零属性） | 5/5 档 |
+
+  基线 **`共 2 份套装定义 · 5 档加成 · 顶层 8 处/4 种 · 加成 12 处/3 种 · 0 条问题`**；`-v` 首行 `已检查 2 份套装定义 · 白名单 顶层 4 键 / 加成 3 键`（两个数字都是**常量**；本面顶层 `种` 恰 4、加成 `种` 恰 3 ⇒ **首次两级同时**撞上耦合幻觉，R164-c / R167-c）。
+- **明确划走（防第二份真相）**：`pieces` ↔ 物品 `set_id` 归属归 `check_set_pieces_sync`、档位件数可达归 `check_set_reach`、`stats` 里的属性键归 `check_items` 的 `_stats()`、`items/*.json5` 的 `set_id` 归 `check_items`；「缺键」也不归本尺。
+- **为什么必须做这个方向**：`SetSpec` 是**全仓唯一没有「未知键」分支的 L1 解析器**（兄弟 `SkillTreeSpec.java:45,53` 有，`MobSpec`/`DropSpec`/`AffixPools`/`EnchantmentGenerator` 也都各有归口），而它的四个顶层取值点全部 `e == null` 直接返默认值、零 WARN。按玩法面排序：`bonuse:` ⇒ 一整条套装线静默失效（D1「套装全做」的落点）；`peices:` ⇒ `pieces` 空表 + `check_set_pieces_sync` vacuous true（**两把尺同时放行**）；`stat:` ⇒ 该档零属性；`nmae:` ⇒ 档位显示名空。`count:` 的 typo 有 WARN 但整档丢失，仍入表（R162-c 第四次复用）。
+- 新增/改名任一键时：**同步本表 + `check_set_keys.TOP_KEYS` / `BONUS_KEYS` 与 `SetSpec` 读取点**（三处锁步，否则 `check_all` 会红或漏检）。
