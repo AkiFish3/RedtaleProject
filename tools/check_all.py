@@ -103,6 +103,7 @@ TOOLS = (
     "check_enchant_keys.py",  # top-level unknown-key safety net -- R162
     "check_item_keys.py",  # top-level unknown-key safety net -- R163
     "check_mob_keys.py",  # top-level unknown-key safety net -- R164
+    "check_affix_keys.py",  # top-level unknown-key safety net -- R165
 )
 
 

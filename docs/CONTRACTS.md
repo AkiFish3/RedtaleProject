@@ -2072,3 +2072,24 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   基线 **`共 12 份词条定义 · 72 处顶层键 · 6 种 · 0 条问题`**；`-v` 首行 `已检查 12 份词条定义 · 白名单 6 键`（6 是常量；本面 12 份同构、6 键各出现 12 次 ⇒ `种` 恰也 6，别耦合，R164-c）。
 - **明确划走（防第二份真相）**：`item_level.min|max` 归 `check_affix_levels`、`stats` 属性键与曲线子键归 `check_affix_stats`、`kind` ↔ 池段名归 `check_affix_kind_sync`；`affix_pools/` **不归本尺**（池的顶层键是**动态段名**，语义不同）；「缺键」也不归本尺。
 - **为什么必须做这个方向**：五个取值助手 `string()` / `integer()` / `object()` / `stats()` 全是 `parent.get(键名)` + `e == null` **直接 `return fallback`、零 WARN**（告警分支只覆盖「键在但类型不对」）。后果按玩法面排序：`exclusivegroup:` → 同组互斥静默失效（同装可同摇 `vital` 与 `of_the_bear`）；`stat:` → 词条零属性、物品照发；`wieght:` → 权重静默回 100；`item_levl:` → min 1 / max 60；`idd:` → id 回落文件名 ⇒ `affix_pools` 全部按 id 的引用变 `deadEntries`。新增/改名任一顶层键时，**必须同步本表 + `check_affix_keys.TOP_KEYS`**（锁步，否则 `check_all` 会红）。
+
+### 4.141 词条定义顶层键尺上线（T-0160 VERIFIED）+ 掉落表两级键白名单冻结（T-0161，R166 派）
+
+- **冻结**：`tools/` 下 `check_drop_keys.py` 的两组白名单常量（**来源只能是 `mobs/DropSpec.java` 的读取点**，不是数据样本，R162-c）：
+
+  | 键 | 级别 | 消费点（`DropSpec.java`） | 当前用量 |
+  |---|---|---|---|
+  | `id` | 顶层 | `id():50`（缺失/非字符串 ⇒ 整表跳过 + WARN） | 7/7 份 |
+  | `xp` | 顶层 | `xp():59` → `integer(root.get("xp"), 0, …)`（**缺键静默 0**） | 7/7 份 |
+  | `drops` | 顶层 | `drops():65`（缺失 ⇒ 空表 + WARN） | 7/7 份 |
+  | `item` | 条目 | `entry():81`（缺失/非法 id ⇒ 跳过该项 + WARN） | 20/20 条目 |
+  | `min` | 条目 | `entry():86` → `integer(item.get("min"), 1, …)`（**缺键静默 1**） | 20/20 |
+  | `max` | 条目 | `entry():87-88`（缺键按 `min`） | 20/20 |
+  | `chance` | 条目 | `chance():95-96`（**缺键静默 1.0**） | 20/20 |
+  | `rolls` | 条目 | `entry():91` → `integer(item.get("rolls"), 1, …)`（**缺键静默 1**） | 20/20 |
+
+  基线 **`共 7 份掉落表 · 20 个条目 · 顶层 21 处/3 种 · 条目 100 处/5 种 · 0 条问题`**；`-v` 首行 `已检查 7 份掉落表 · 白名单 顶层 3 键 / 条目 5 键`（两个数字都是**常量**；本面顶层 `种` 恰 3、条目 `种` 恰 5 ⇒ 第三次同型耦合幻觉，R164-c / R165-c / R166）。
+- **两级分开计数（R166-a）**：顶层与条目的 `处`/`种` **不得合并成一个汇总数**；合并后「哪一类键被改」在汇总行上不可读，反事实期望值只能靠总数反推。
+- **明确划走（防第二份真相）**：`rolls` 上界归 `check_drop_rolls`、`xp`/`min`/`max` 绝对边界归 `check_drop_values`、`item` 引用存在性归 `check_mobs`、`mobs[].drops` 的引用解析归 `check_mobs`；本尺**只管键名集合**（多余键），不管缺键、不管值域、不管嵌套更深层（本面无更深层）。
+- **为什么必须做这个方向**：`integer(JsonElement e, …)`（`:104-111`）与 `chance()`（`:94-96`）在 **`e == null` 时直接返回缺省值、零 WARN**，告警分支只覆盖「键在但类型不对」⇒ `chanc:` 让稀有宝石 6% 变**必掉**、`minn:`/`maxx:` 件数回 1、`roll:` 掷骰回 1、`xpp:` 经验回 0。`drops` / `item` 两个键的 typo **有** WARN，但因「语义全丢」（整表变空 / 整条被跳过）仍必须入表。
+- 新增/改名任一键时：**同步本表 + `check_drop_keys.TOP_KEYS` / `ENTRY_KEYS` 与 `DropSpec` 读取点**（三处锁步，否则 `check_all` 会红或漏检）。

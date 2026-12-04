@@ -7780,7 +7780,7 @@ fi
 
 ---
 
-### T-0160 · [OPEN] `tools/check_affix_keys.py` —— 词条定义「顶层未知键」对账（M2 内容面 / D22，对账网第七十一例，池 C115）
+### T-0160 · [VERIFIED] `tools/check_affix_keys.py` —— 词条定义「顶层未知键」对账（M2 内容面 / D22，对账网第七十一例，池 C115）
 
 - 派单：S7 · 2026-12-04 17:5x（R165）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R165 现查）：六把词条尺分别管 `kind`（`check_affix_kind_sync`）/ `item_level.min|max` 截断（`check_affix_levels`）/ 池引用（`check_affix_pool_refs`）/ 等级可达（`check_affix_reach`）/ `stats` 属性键 + 曲线子键（`check_affix_stats`）/ 权重截断（`check_affix_weights`），**「顶层多写一个键」零覆盖**（`grep -l "未知键" tools/check_affix*.py` = **0 个文件**）。同族第五例：T-0156 配置面 / T-0157 附魔内容面 / T-0158 物品内容面 / T-0159 怪物内容面 / 本卡**词条内容面**。
@@ -7814,6 +7814,47 @@ fi
      - C（**全库同名键统一 typo，12 份全改**）：把 12 份 `affixes/*.json5` 的顶层 `exclusive_group:` 全部改成 `exclusivegroup:` → **恰 12 条**（每份 1 条）、末行 `共 12 份词条定义 · 72 处顶层键 · 6 种 · 12 条问题`、EXIT=1。**C 组是本卡的重点**：它的汇总数字与基线**完全一样**（`72`/`6` 一字不差），只有问题数 0→12 —— 专测「问题清单不是从汇总行反推的」（R164-a；本面 12 份同构、无唯一键，故用「全库改名」而不是「单份改名」构造该组，算术见 R165-a）。
      - 三组问题数逐字 **1 / 1 / 12**，EXIT **1 / 1 / 1**。**R161-a 纪律**：改之前先 `grep -n` 确认命中行在数据区（`vital.json5` 第 2 行是 `//` 注释、含「互斥组」字样），按**整行唯一串**替换；C 组替换串是 `  exclusive_group:` （**行首恰两空格**，`stats` 段内不会出现该键）。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 83 个脚本 · 跑成 83 · 跳过 0 · 红 0`**；`wc -l < tools/check_affix_keys.py` **≤150**；`grep -c "def main" tools/check_affix_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_affix_keys.py` = **0**；`python -m py_compile tools/check_affix_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_affix_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-04 19:11 · 完成 · tools/check_affix_keys.py（新建 75 行）+ tools/check_all.py（+1 行，82→83）+ docs/TASKS.md（本卡） · 构建 EXIT=N/A（卡禁 gradle，无 Java 改动） · 基线 `共 12 份词条定义 · 72 处顶层键 · 6 种 · 0 条问题` EXIT=0、`-v` 首行 `已检查 12 份词条定义 · 白名单 6 键`；反事实 A/B/C 各恰 1 / 1 / 12 条、末行 `73·7·1` / `72·7·1` / `72·6·12` EXIT=1/1/1，缺目录与坏档各恰 1 条无栈；`check_all` 83/83 红 0 EXIT=0、`check_tasks` 160 卡/在制品 0/问题 0、`check_ownership` 0、py_compile 静默。
+- 2026-12-05 00:1x · **S7 验收 → VERIFIED（3/3 逐字，S8 零偏差）** · 基线 `共 12 份词条定义 · 72 处顶层键 · 6 种 · 0 条问题` EXIT=0、`-v` 首行 `已检查 12 份词条定义 · 白名单 6 键`；反事实 A `tags` `73·7·1` / B `weights` `72·7·1` / C **全库改名** `exclusivegroup` `72·6·12`（12 条逐文件、`处`/`种` 与基线全同）各 EXIT 1/1/1，`grep -n` 先确认 `vital.json5:7` / `:5` 在数据区；`check_all` **83/83 红 0**、wc 75、def main=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条。附验判据④：缺目录 → `affixes目录读取失败` 1 条无栈（末行 `0 份/0 处/0 种/1 条`）；`zz_bad.json5` 语法错 → 1 条 `解析失败：Expecting ',' delimiter` 且其余 12 份照旧计入（`13 份 / 72 处 / 6 种`）。
+
+---
+
+### T-0161 · [OPEN] `tools/check_drop_keys.py` —— 掉落表「顶层 + 条目未知键」对账（M6 内容面 / D17，对账网第七十二例，池 C116）
+
+- 派单：S7 · 2026-12-05 00:1x（R166）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R166 现查）：两把掉落尺（`check_drop_rolls` 管 `rolls` 上界、`check_drop_values` 管 `xp`/`min`/`max` 绝对边界）+ `check_mobs`（`drops` 引用存在性）**「多写一个键」零覆盖**（`grep -n "未知" tools/check_drop_rolls.py tools/check_drop_values.py` 零命中）。同族第六例，且**首次两级同卡**（顶层 3 键 + 条目 5 键）。
+- 为什么是静默（读源码坐实，唯一读取点 `mobs/DropSpec.java`，118 行）：`integer(JsonElement e, …)`（`:104-111`）**`e == null` 直接 `return fallback`**；`chance()`（`:94-96`）**`e == null` 直接 `return 1.0`**。告警分支只覆盖「键在但类型不对」。按玩法面排序：
+  - `chance:` → `chanc:`（条目级）⇒ 概率静默回 **1.0**，稀有宝石从 6% 变 **必掉**；
+  - `min:` → `minn:` / `max:` → `maxx:` ⇒ 件数静默回 1，`max` 缺键时按 `min` 走（`max < min` 分支也不触发）；
+  - `rolls:` → `roll:` ⇒ 掷骰次数静默回 **1**，`ember_guard` 的 `rolls: 2` 白配；
+  - `xp:` → `xpp:`（顶层）⇒ 经验静默 0，怪打死零经验；
+  - `drops:` → `drop:`（顶层）⇒ `drops()` `:65-66` 报「drops 缺失，按空表处理」**有 WARN**，不自静默，但仍必须进白名单（R162-c：白名单来源是读取点，不是「静默的那批」）；
+  - `item:` typo **不算静默**（`:82-84` 有 WARN + 跳过该项），同样必须进白名单。
+- 独占文件（**唯一可写**）：
+  - `tools/check_drop_keys.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_drop_keys.py",`，83→84）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `src/main/resources/redtale/defaults/**`（含 7 份掉落表本身）、不改 `src/**`、不改任何其它 `tools/check_*.py`、**不核任何数值**（`rolls` 上界归 `check_drop_rolls`、`xp`/`min`/`max` 边界归 `check_drop_values`、`item` 引用存在性归 `check_mobs`）、**不核 `mobs/*.json5` 的 `drops:` 引用**、不核「缺键」、不取构建锁、不跑 gradle（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`（`sys.path` 同 `check_affix_keys.py:8-10` 的写法）；照 `check_numeric.py:31` 先做单引号键归一：`SINGLE_KEY = re.compile(r"'([^'\n]+)'(\s*:)")` → `SINGLE_KEY.sub(r'"\1"\2', text)`。
+  - `DEFAULT_DIR = "src/main/resources/redtale/defaults"`，扫 `<dir>/drops/*.json5`；`--dir` 覆盖（指 **defaults 根**，与 `check_drop_values` 同口径）；`-v` 开关。
+  - 白名单**两组**（各一个 `frozenset`，常量名 `TOP_KEYS` / `ENTRY_KEYS`）：
+    - `TOP_KEYS` = `id` / `xp` / `drops`（读取点 `id():50`、`xp():59`、`drops():65`），**当前 7 份全部 3 键齐**；
+    - `ENTRY_KEYS` = `item` / `min` / `max` / `chance` / `rolls`（读取点 `entry():81`、`:86`、`:87`、`:91`、`chance():95`），**当前 20 个条目全部 5 键齐**（现查：`item`/`min`/`max`/`chance`/`rolls` 各 20 处）。
+  - 判据（**四条，全部机判**）：
+    1. 每份的**每一个顶层键必须 ∈ `TOP_KEYS`** → `<文件名>: 未知顶层键 <k>（DropSpec.parse 不读、运行期静默回落默认值）`；每个 `drops[i]` 的**每一个键必须 ∈ `ENTRY_KEYS`** → `<文件名>: drops[i] 未知条目键 <k>（DropSpec.entry 不读、运行期静默回落默认值）`（`i` 从 **0** 起）。每键一条、不合并。
+    2. 汇总末行逐字 `共 7 份掉落表 · 20 个条目 · 顶层 21 处/3 种 · 条目 100 处/5 种 · 0 条问题`（`处` = 逐键求和、`种` = 该级去重键种类数；两级分开计数，**不合并成一个 `种`**）。EXIT 0=干净 / 1=有问题。
+    3. `-v` **多一行**逐字 `已检查 7 份掉落表 · 白名单 顶层 3 键 / 条目 5 键`（两个数字都是**白名单长度常量**；本面顶层 `种` 恰也 3、条目 `种` 恰也 5，**别耦合**，R164-c / R165-c）。
+    4. `drops` 目录不可读 → **恰 1 条** `drops目录读取失败` + EXIT=1、**不抛栈**；单份文件解析失败（非对象 / 语法错）→ **恰 1 条** `<文件名> 解析失败：<原因>`、继续核其余文件、不抛栈、且该份**整份不计入**任何计数（R164-b）；`drops` 数组里的非对象项 → **恰 1 条** `<文件名>: drops[i] 不是对象，已跳过该条目`、其余条目照核。
+- 验收（**三条**，全部离线）：
+  1. **基线**：`python tools/check_drop_keys.py` → 末行逐字 **`共 7 份掉落表 · 20 个条目 · 顶层 21 处/3 种 · 条目 100 处/5 种 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 7 份掉落表 · 白名单 顶层 3 键 / 条目 5 键`**。
+  2. **反事实三组**（`--dir` 指向 `E:/tmp/r166fx`，**每组从干净 defaults 重拷一份**，用完即删）。**算术已按 R163-a / R165-a 算好，不要自己推**：
+     - A（**顶层**纯多余键）：`drops/ash_caster.json5` 第 7 行 `  xp: 8,` 后**加一行** `  loot_table_id: "minecraft:empty",` → 恰 1 条、文案含 `未知顶层键 loot_table_id`、末行 `共 7 份掉落表 · 20 个条目 · 顶层 22 处/4 种 · 条目 100 处/5 种 · 1 条问题`、EXIT=1；
+     - B（**条目**白名单键 typo，多文件共有）：`drops/ember_guard.json5` 第 16 行 `    { item: "minecraft:gold_nugget", min: 1, max: 3, chance: 0.8, rolls: 2 },` 里的 `chance: 0.8` 改成 `chances: 0.8`（**只改这一处**）→ 恰 1 条、文案含 `drops[0] 未知条目键 chances`、末行 `共 7 份掉落表 · 20 个条目 · 顶层 21 处/3 种 · 条目 100 处/6 种 · 1 条问题`（条目 `处` 1:1 不变；`chance` 另外 19 处还在 ⇒ 集合不减、新键 +1 ⇒ 种 5→6）、EXIT=1；
+     - C（**全库条目改名**，20 处全动）：把 7 份 `drops/*.json5` 里**所有** `, rolls: ` 改成 `, roll: ` → **恰 20 条**（每条目 1 条）、末行 `共 7 份掉落表 · 20 个条目 · 顶层 21 处/3 种 · 条目 100 处/5 种 · 20 条问题`、EXIT=1。**C 组是本卡的重点**：它的汇总数字与基线**完全一样**（`21/3` 与 `100/5` 一字不差），只有问题数 0→20 —— 专测「问题清单不是从汇总行反推的」（R164-a；本面条目级 20 处同构、无唯一键，故用「全库改名」而非「单份改名」，算术见 R165-a）。
+     - 三组问题数逐字 **1 / 1 / 20**，EXIT **1 / 1 / 1**。**R161-a 纪律**：改之前先 `grep -n` 确认命中行在数据区（`ash_caster.json5` / `ember_guard.json5` 头部都有 `//` 注释块，注释里出现 `rolls` / `xp` 字样），按**整行唯一串**替换；C 组替换串固定为 `, rolls: `（**逗号+空格开头**，`{ item:` 行首不会有该子串）。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 84 个脚本 · 跑成 84 · 跳过 0 · 红 0`**；`wc -l < tools/check_drop_keys.py` **≤150**；`grep -c "def main" tools/check_drop_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_drop_keys.py` = **0**（注意：只禁 `net.minecraft` **带点**，`minecraft:` 字符串在数据里出现是正常的，判据照抄上面正则）；`python -m py_compile tools/check_drop_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_drop_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -7940,7 +7981,9 @@ fi
 | C112 | ~~`enchantments/*.json5` 的**顶层未知键**零尺（R162 新开）~~ → **T-0157（R162 派 / R163 验）** | R162 现查：七把附魔尺分别管 id / supported_items / description / max_level / weight / anvil_cost / min_cost / max_cost / slots 形态 / exclusive_set 引用 / effects 组件名，**「顶层多写键」一个都没核**；`EnchantmentGenerator.convert():112-170` 只读 `id` + `supported_items` + `PASS_THROUGH` 10 键，**其余键不读不校验不告警** ⇒ `exclusive:` / `slot:` 这类 typo 只在配置里存在、不进 datapack；落点是玩法面（互斥静默失效 / 任何物品都附不上）。与 T-0156 同方向：那张是配置面、这张是内容面。基线 **17 份 / 197 处 / 12 种 / 0 条**，白名单 13 键（含允许但当前零使用的 `primary_items`）。**R163 验**：3/3 逐字命中、反事实 1/1/1（`198·13·1` / `197·13·1` / `197·13·1`，B/C 期望经 R163-a 裁定更正）、`check_all` 80/80 | 已收口 |
 | C113 | ~~`items/*.json5` 的**顶层未知键**零尺（R163 新开）~~ → **T-0158（R163 派）** | R163 现查：`check_items.py` 按 `SUBS` 查值域 / `stats` 属性键 / 引用 / 形态，**「顶层多写键」零覆盖**（`grep -n "未知" tools/check_items.py` 零命中）；`ItemContent.parse` 逐键 `root.get()`，**缺键一律 `return fallback` 零告警** ⇒ `durabilty:` 静默用基底默认耐久、`rve:` 让 `rev` 恒 0 从而**断开存量物品升级链**、`setid:` 让物品静默不属于任何套装、`weapon_attribute:` 让 D15 的 `weapon_attributes` 失守、`socket:` 静默无孔。三面同方向第三个数据点（T-0156 配置面 / T-0157 附魔内容面 / 本卡物品内容面），按面拆卡。基线 **15 份 / 125 处 / 15 种 / 0 条**，白名单 16 键（含允许但当前零使用的 `strip_vanilla_effects`）**R164 验**：3/3 逐字命中（反事实 `126·16·1` / `125·16·1` / `125·16·1`）、`check_all` 81/81、92 行、附验「单份解析失败整份退出、其余 14 份照旧 `115 = 125−10`」| 已收口 |
 | C114 | ~~`mobs/*.json5` 的**顶层未知键**零尺（R164 新开）~~ → **T-0159（R164 派）** | R164 现查：`check_mobs.py` 按三类子目录查值域 / 整数 / 下界 / 引用，**「顶层多写键」零覆盖**（`grep -n "未知" tools/check_mobs.py` 零命中）；`MobSpec` 10 个取值方法全是 `root.get()` + `e == null` 直接 `return` 默认值、**零 WARN** ⇒ `undeadd:` 让原型静默掉出 `#minecraft:undead`（`undead_damage` 整只怪不生效）、`equipments:` 让怪物静默光手出生（C34 `skips` 无人读的上游）、`skill:` 让技能全白配、`scal:` 让 D4 体积失守、`drop:` 静默回原版掉落。三面同方向第四个数据点（配置/附魔/物品/**怪物**内容面），按面拆卡。基线 **8 份 / 70 处 / 10 种 / 0 条**，白名单 10 键（10 个键当前全部有使用，无「零使用」遗留）**R165 验**：3/3 逐字命中（反事实 `71·11·1` / `70·11·1` / `70·10·1`）、`check_all` 82/82、74 行；C 组「汇总数字与基线全同、仅问题数 +1」首次被独立复现 | 已收口 |
-| C115 | ~~`affixes/*.json5` 的**顶层未知键**零尺（R165 新开）~~ → **T-0160（R165 派）** | R165 现查：六把词条尺分别管 `kind` / `item_level` 截断 / 池引用 / 等级可达 / `stats` 属性键 / 权重截断，**「顶层多写键」零覆盖**（`grep -l "未知键" tools/check_affix*.py` = 0 文件）；`AffixPools.parseDefs` 五个取值助手全是 `get()` + `e == null` 直接 `return fallback`、**零 WARN** ⇒ `exclusivegroup:` 让同组互斥静默失效（`AffixRoller:149`）、`stat:` 让词条零属性、`wieght:` 让权重静默回 100、`idd:` 让 id 回落文件名从而断掉整池引用。同族第五例（配置/附魔/物品/怪物/**词条**内容面），按面拆卡。基线 **12 份 / 72 处 / 6 种 / 0 条**，白名单 6 键（6 键当前全部有使用）| 无 |
+| C115 | ~~`affixes/*.json5` 的**顶层未知键**零尺（R165 新开）~~ → **T-0160（R165 派）** | R165 现查：六把词条尺分别管 `kind` / `item_level` 截断 / 池引用 / 等级可达 / `stats` 属性键 / 权重截断，**「顶层多写键」零覆盖**（`grep -l "未知键" tools/check_affix*.py` = 0 文件）；`AffixPools.parseDefs` 五个取值助手全是 `get()` + `e == null` 直接 `return fallback`、**零 WARN** ⇒ `exclusivegroup:` 让同组互斥静默失效（`AffixRoller:149`）、`stat:` 让词条零属性、`wieght:` 让权重静默回 100、`idd:` 让 id 回落文件名从而断掉整池引用。同族第五例（配置/附魔/物品/怪物/**词条**内容面），按面拆卡。基线 **12 份 / 72 处 / 6 种 / 0 条**，白名单 6 键（6 键当前全部有使用）**R166 验**：3/3 逐字命中（反事实 `73·7·1` / `72·7·1` / `72·6·12`，C 组全库改名 12 条逐文件）、`check_all` 83/83、75 行、附验「坏档整份退出其余 12 份照旧 `13 份/72 处`」| 已收口 |
+
+| C116 | ~~`drops/*.json5` 的**顶层 + 条目**未知键零尺（R166 新开）~~ → **T-0161（R166 派）** | R166 现查：`check_drop_rolls` 管 `rolls` 上界、`check_drop_values` 管 `xp`/`min`/`max` 边界、`check_mobs` 管 `drops` 引用存在性，**「多写一个键」零覆盖**（`grep -n "未知" tools/check_drop_rolls.py tools/check_drop_values.py` 零命中）；`DropSpec.integer(JsonElement e, …)` **`e == null` 直接 `return fallback`**、`chance()` **`e == null` 直接 `return 1.0`**，告警只覆盖「键在但类型不对」⇒ `chanc:` 让稀有宝石 6%→**必掉**、`minn:`/`maxx:` 件数回 1、`roll:` 掷骰回 1、`xpp:` 经验回 0。同族第六例，**首次两级同卡**（顶层 3 + 条目 5）。基线 **7 份 / 20 条目 / 顶层 21 处·3 种 / 条目 100 处·5 种 / 0 条** | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
