@@ -101,6 +101,7 @@ TOOLS = (
     "check_affix_stats.py",      # affix stats attrs + curve subkeys safety net -- R160
     "check_config_knobs.py",    # 顶层配置多余键安全网：四份旋钮键名 typo 静默回落默认值 —— R161
     "check_enchant_keys.py",  # top-level unknown-key safety net -- R162
+    "check_item_keys.py",  # top-level unknown-key safety net -- R163
 )
 
 

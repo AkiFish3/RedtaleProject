@@ -7702,7 +7702,7 @@ fi
 
 ---
 
-### T-0158 · [OPEN] `tools/check_item_keys.py` —— 物品定义「顶层未知键」对账（M2 内容面 / D17，对账网第六十九例，池 C113）
+### T-0158 · [VERIFIED] `tools/check_item_keys.py` —— 物品定义「顶层未知键」对账（M2 内容面 / D17，对账网第六十九例，池 C113）
 
 - 派单：S7 · 2026-12-04 05:4x（R163）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R163 现查）：`check_items.py` 把 `items/*.json5` 拆成四类查（`SUBS`：值域 `base`/`rarity`/`gem.tier`、`stats` 属性键、引用 `set_id`/`abilities`/`affix_pools`、形态 `sockets`/`weapon_attributes`），**「顶层多写了一个键」零覆盖**（`grep -n "未知" tools/check_items.py` 零命中）。全仓 `未知键` 只命中 display / spawn / professions / scripts / skills / config_knobs / enchant_keys 七处，**物品面是最大的一块空洞**（15 份、玩家直接接触）。
@@ -7736,6 +7736,44 @@ fi
      - C（白名单键 typo，耐久面）：`items/demo_dagger.json5` 第 6 行 `  durability: 700,` 整行改成 `  durabilty: 700,` → 恰 1 条、文案含 `未知顶层键 durabilty`、末行 `共 15 份物品定义 · 125 处顶层键 · 16 种 · 1 条问题`、EXIT=1；
      - 三组组内问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：改之前先 `grep -n` 确认命中行在数据区（行首不是 `//`），按**整行唯一串**替换，不要用 `count=1` 的裸 `replace`（`demo_dagger.json5` 的注释里可能出现同名字段说明）。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 81 个脚本 · 跑成 81 · 跳过 0 · 红 0`**；`wc -l < tools/check_item_keys.py` **≤150**；`grep -c "def main" tools/check_item_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_item_keys.py` = **0**；`python -m py_compile tools/check_item_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_item_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-04 06:59 · 完成 · tools/check_item_keys.py（新建 92 行）、tools/check_all.py（+1 行，80→81）、docs/TASKS.md（状态/进度） · 构建未跑（卡禁 gradle/锁、无 Java 改动） · 自测：基线逐字 `共 15 份物品定义 · 125 处顶层键 · 15 种 · 0 条问题` EXIT=0、`-v` 首行 `已检查 15 份物品定义 · 白名单 16 键`；反事实 A/B/C 各恰 1 条 EXIT=1、末行 `126·16·1` / `125·16·1` / `125·16·1`（tier/setid/durabilty）；缺目录与单份解析失败各恰 1 条、无栈、其余份继续核；`check_all` 81/81 红 0；wc 92≤150、def main=1、禁词 0、py_compile 静默、git 恰 3 条
+- **S7 已代跑验收（R164，3/3 全离线，S8 零偏差）**：① 基线逐字 `共 15 份物品定义 · 125 处顶层键 · 15 种 · 0 条问题` EXIT=0、`-v` 首行逐字 `已检查 15 份物品定义 · 白名单 16 键`；② 反事实三组（每组从干净 defaults 重拷 `E:/tmp/r163fx`，`grep -n` 先定位 `demo_dagger:4 base` / `demo_helmet:9 set_id` / `demo_dagger:6 durability`，确认均在数据区后按整行替换）A `tier: 1,` → `126·16·1`、B `setid` → `125·16·1`、C `durabilty` → `125·16·1`，各恰 1 条、EXIT 1/1/1；③ `check_all` **81/81 红 0**、`wc -l` **92**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 **3 条**（numstat `1 0` + `2 1`）。附验判据④两个边界：缺目录 → 恰 1 条 `items目录读取失败`、EXIT=1、**无 traceback**；`demo_dagger` 插坏行 → 1 条 `解析失败：Expecting value: line 4 column 13` 且其余 14 份照旧（`115 = 125−10`，即整份退出而非逐键退出）⇒ **VERIFIED**。
+
+### T-0159 · [OPEN] `tools/check_mob_keys.py` —— 怪物定义「顶层未知键」对账（M6 内容面 / D4+D17，对账网第七十例，池 C114）
+
+- 派单：S7 · 2026-12-04 11:5x（R164）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R164 现查）：`check_mobs.py` 把三类配置拆开查（`BASES` 值域、`level` 整数、`scale` 下界、`skills[].chance` / `.cooldown_ticks`、`drops[].xp/min/max/chance`、各类引用存在性），**「顶层多写了一个键」零覆盖**（`grep -n "未知" tools/check_mobs.py` 零命中）。同族已四例：T-0156 配置面 / T-0157 附魔内容面 / T-0158 物品内容面 / 本卡**怪物内容面**。
+- 为什么是静默（读源码坐实，唯一读取点 `mobs/MobSpec.java`）：10 个取值方法全是 `root.get(<键名>)` + **`e == null` 直接 `return` 默认值、零 WARN**（`scale():117` → `1.0` / `level():126` → `1` / `undead():138` → `false` / `drops():151` → `""`），告警分支**只覆盖「键在但类型不对」**。按玩法面排序：
+  - `undead:` → `undeadd:` ⇒ 原型不进 `#minecraft:undead`（`MobEntityTags`），`undead_damage` 条件乘区对整只怪不生效；
+  - `equipment:` → `equipments:` ⇒ 怪物**光着手出生**（下游 `MobSpawner.applyEquipment` 的 `skips` 全仓无人读，C34 同一条静默链的上游）；
+  - `skills:` → `skill:` ⇒ 无技能，`chance` / `cooldown_ticks` 全白配；
+  - `scale:` → `scal:` ⇒ 体积回 `1.0`，D4「体积按怪配置」失守；
+  - `drops:` → `drop:` ⇒ 不掉掉落表，回原版掉落。
+  注：`base:` typo **不算静默**（`base():106-111` 有 WARN + 跳过整条），但仍必须进白名单（R162-c：白名单来源是读取点，不是「静默的那批」）。
+- 独占文件（**唯一可写**）：
+  - `tools/check_mob_keys.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_mob_keys.py",`，81→82）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `src/main/resources/redtale/defaults/**`（含 8 份怪物配置本身）、不改 `src/**`、不改任何其它 `tools/check_*.py`、**不核任何嵌套段内部**（`attributes` 属性键归 `check_mobs` + `check_numeric`、`equipment[slot]` 的两个方向归 `check_mob_equipment`、`skills[]` 内部归 `check_mob_skills` + `check_mob_skill_chance`、`drops` 表内部归 `check_drops*` / `check_mobs`）、**不扫 `drops/` 与 `spawn_rules/` 两个子目录**（本卡只管 `mobs/`）、不核「缺键」（`check_mobs` 已管 required 面）、不取构建锁、不跑 gradle（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`（`sys.path` 同其它尺的写法）；照 `check_numeric.py:31` 先做单引号键归一：`SINGLE_KEY = re.compile(r"'([^'\n]+)'(\s*:)")` → `SINGLE_KEY.sub(r'"\1"\2', text)`。
+  - `DEFAULT_DIR = "src/main/resources/redtale/defaults"`，扫 `<dir>/mobs/*.json5`；`--dir` 覆盖（指 **defaults 根**，与 `check_mobs` 同口径，不是 `mobs/` 子目录）；`-v` 开关。
+  - 白名单**逐字 10 键**（`frozenset`，顺序无所谓）：`id` / `name` / `base` / `scale` / `level` / `undead` / `drops` / `attributes` / `equipment` / `skills`。
+    - 依据 = `MobSpec` 的 10 个直接读取点（`id():89` / `name():98` / `base():106` / `scale():115` / `level():124` / `undead():136` / `drops():150` / `attributes():157` / `equipment():166` / `skills():186`）。**10 个键当前 8 份全都有使用**（`undead` 仅 `ash_caster` 1 处），所以本卡没有「允许但零使用」的键。
+  - 判据（**四条，全部机判**）：
+    1. 每份文件的**每一个顶层键必须 ∈ 白名单**，多出来的键 → `<文件名>: 未知顶层键 <k>（MobSpec.parse 不读、运行期静默回落默认值）`（每键一条，不合并）。
+    2. 汇总末行逐字 `共 8 份怪物定义 · 70 处顶层键 · 10 种 · 0 条问题`（`处` = 所有文件顶层键总数之和，`种` = 去重键种类数）。EXIT 0=干净 / 1=有问题。
+    3. `-v` **多一行**逐字 `已检查 8 份怪物定义 · 白名单 10 键`（**10 是白名单长度常量**，不随文件变；本卡 `种` 恰好也是 10，因为 10 个键全部有人用 —— 别据此把两者耦合）。
+    4. `mobs` 目录不可读 → **恰 1 条** `mobs目录读取失败` + EXIT=1、**不抛栈**；单份文件解析失败（非对象 / 语法错）→ **恰 1 条** `<文件名> 解析失败：<原因>`、继续核其余文件、不抛栈。
+- 验收（**三条**，全部离线）：
+  1. **基线**：`python tools/check_mob_keys.py` → 末行逐字 **`共 8 份怪物定义 · 70 处顶层键 · 10 种 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 8 份怪物定义 · 白名单 10 键`**。
+  2. **反事实三组**（`--dir` 指向 `E:/tmp/r164fx`，**每组从干净 defaults 重拷一份**，用完即删）。**算术已按 R163-a 算好，不要自己推**（`处` = 逐键求和、`种` = 去重集合）：
+     - A（纯多余键）：`mobs/ash_caster.json5` 第 12 行 `  undead: true,` 后**加一行** `  tags: ["boss"],` → 恰 1 条、文案含 `未知顶层键 tags`、末行 `共 8 份怪物定义 · 71 处顶层键 · 11 种 · 1 条问题`（`ash_caster` 本来就有全部 10 键，加一个 = 处 +1、种 +1）、EXIT=1；
+     - B（白名单键 typo，多文件共有键）：`mobs/ash_caster.json5` 第 10 行 `  scale: 1.0,` 整行改成 `  scal: 1.0,` → 恰 1 条、文案含 `未知顶层键 scal`、末行 `共 8 份怪物定义 · 70 处顶层键 · 11 种 · 1 条问题`（`处` 不变；`种 = 10 + 1 = 11` —— `scale` 另外 7 份还在，集合不减，新键 +1）、EXIT=1；
+     - C（白名单键 typo，**全仓唯一键**）：`mobs/ash_caster.json5` 第 12 行 `  undead: true,` 整行改成 `  undeadd: true,` → 恰 1 条、文案含 `未知顶层键 undeadd`、末行 `共 8 份怪物定义 · 70 处顶层键 · 10 种 · 1 条问题`（`处` 不变；**`种 = 10 − 1 + 1 = 10`** —— `undead` 只此一份，改名后旧键从集合消失、新键加入，两者相抵）、EXIT=1；
+     - 三组组内问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**C 组是本卡的重点**：它的汇总数字与基线**完全一样**（只有问题数 10→1 的差别），专测「问题清单不是从汇总行反推的」。**R161-a 纪律**：改之前先 `grep -n` 确认命中行在数据区（行首不是 `//`；`ash_caster.json5` 头部 3 行是注释，注释里出现 `undead` 字样），按**整行唯一串**替换。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 82 个脚本 · 跑成 82 · 跳过 0 · 红 0`**；`wc -l < tools/check_mob_keys.py` **≤150**；`grep -c "def main" tools/check_mob_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_mob_keys.py` = **0**；`python -m py_compile tools/check_mob_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_mob_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -7860,7 +7898,8 @@ fi
 
 | C111 | ~~四份顶层数值配置「多写键」零尺（R161 新开）~~ → **T-0156（R161 派 / R162 验）** | R161 现查：`attack_speed` / `crit` / `progression` / `damage` 的**缺键**与**类型/数值域**都有尺（`check_numeric.py:41,64,79`），**多余键一个都没核**；而同族 `check_display:86` / `check_spawn:25` / `check_professions:105` / `check_scripts:85` / `check_skills:111` 五把尺**都做了**「未知键」⇒ 是补齐不是新范式。运行期 `CritRules.parse`（`:33-45`）只按已知键名取值，键名写错走 fallback、`warnings` 零条 ⇒ `apply_to_vanila_crit` 这种 typo 让**全服暴击语义**静默回默认（D16 / D20 落点），`soft_cap` typo 让 D19 攻速不饱和静默失效。基线 **4 份 / 14 个顶层键 / 8 个嵌套键（caps 4 + sanity 4）**。**R162 验**：3/3 逐字命中、反事实 1/1/1、`check_all` 79/79 | 已收口 |
 | C112 | ~~`enchantments/*.json5` 的**顶层未知键**零尺（R162 新开）~~ → **T-0157（R162 派 / R163 验）** | R162 现查：七把附魔尺分别管 id / supported_items / description / max_level / weight / anvil_cost / min_cost / max_cost / slots 形态 / exclusive_set 引用 / effects 组件名，**「顶层多写键」一个都没核**；`EnchantmentGenerator.convert():112-170` 只读 `id` + `supported_items` + `PASS_THROUGH` 10 键，**其余键不读不校验不告警** ⇒ `exclusive:` / `slot:` 这类 typo 只在配置里存在、不进 datapack；落点是玩法面（互斥静默失效 / 任何物品都附不上）。与 T-0156 同方向：那张是配置面、这张是内容面。基线 **17 份 / 197 处 / 12 种 / 0 条**，白名单 13 键（含允许但当前零使用的 `primary_items`）。**R163 验**：3/3 逐字命中、反事实 1/1/1（`198·13·1` / `197·13·1` / `197·13·1`，B/C 期望经 R163-a 裁定更正）、`check_all` 80/80 | 已收口 |
-| C113 | ~~`items/*.json5` 的**顶层未知键**零尺（R163 新开）~~ → **T-0158（R163 派）** | R163 现查：`check_items.py` 按 `SUBS` 查值域 / `stats` 属性键 / 引用 / 形态，**「顶层多写键」零覆盖**（`grep -n "未知" tools/check_items.py` 零命中）；`ItemContent.parse` 逐键 `root.get()`，**缺键一律 `return fallback` 零告警** ⇒ `durabilty:` 静默用基底默认耐久、`rve:` 让 `rev` 恒 0 从而**断开存量物品升级链**、`setid:` 让物品静默不属于任何套装、`weapon_attribute:` 让 D15 的 `weapon_attributes` 失守、`socket:` 静默无孔。三面同方向第三个数据点（T-0156 配置面 / T-0157 附魔内容面 / 本卡物品内容面），按面拆卡。基线 **15 份 / 125 处 / 15 种 / 0 条**，白名单 16 键（含允许但当前零使用的 `strip_vanilla_effects`）| 无 |
+| C113 | ~~`items/*.json5` 的**顶层未知键**零尺（R163 新开）~~ → **T-0158（R163 派）** | R163 现查：`check_items.py` 按 `SUBS` 查值域 / `stats` 属性键 / 引用 / 形态，**「顶层多写键」零覆盖**（`grep -n "未知" tools/check_items.py` 零命中）；`ItemContent.parse` 逐键 `root.get()`，**缺键一律 `return fallback` 零告警** ⇒ `durabilty:` 静默用基底默认耐久、`rve:` 让 `rev` 恒 0 从而**断开存量物品升级链**、`setid:` 让物品静默不属于任何套装、`weapon_attribute:` 让 D15 的 `weapon_attributes` 失守、`socket:` 静默无孔。三面同方向第三个数据点（T-0156 配置面 / T-0157 附魔内容面 / 本卡物品内容面），按面拆卡。基线 **15 份 / 125 处 / 15 种 / 0 条**，白名单 16 键（含允许但当前零使用的 `strip_vanilla_effects`）**R164 验**：3/3 逐字命中（反事实 `126·16·1` / `125·16·1` / `125·16·1`）、`check_all` 81/81、92 行、附验「单份解析失败整份退出、其余 14 份照旧 `115 = 125−10`」| 已收口 |
+| C114 | ~~`mobs/*.json5` 的**顶层未知键**零尺（R164 新开）~~ → **T-0159（R164 派）** | R164 现查：`check_mobs.py` 按三类子目录查值域 / 整数 / 下界 / 引用，**「顶层多写键」零覆盖**（`grep -n "未知" tools/check_mobs.py` 零命中）；`MobSpec` 10 个取值方法全是 `root.get()` + `e == null` 直接 `return` 默认值、**零 WARN** ⇒ `undeadd:` 让原型静默掉出 `#minecraft:undead`（`undead_damage` 整只怪不生效）、`equipments:` 让怪物静默光手出生（C34 `skips` 无人读的上游）、`skill:` 让技能全白配、`scal:` 让 D4 体积失守、`drop:` 静默回原版掉落。三面同方向第四个数据点（配置/附魔/物品/**怪物**内容面），按面拆卡。基线 **8 份 / 70 处 / 10 种 / 0 条**，白名单 10 键（10 个键当前全部有使用，无「零使用」遗留）| 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

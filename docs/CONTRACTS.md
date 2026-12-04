@@ -2039,3 +2039,18 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   基线 **`共 15 份物品定义 · 125 处顶层键 · 15 种 · 0 条问题`**；`-v` 首行 `已检查 15 份物品定义 · 白名单 16 键`（16 是常量，`种` = 实测去重 15，少的就是零使用的 `strip_vanilla_effects`）。
 - **明确划走（防第二份真相）**：`stats` 属性键归 `check_items._stats`、`sockets` 形态归 `check_items` + `check_equipment_slots`、`use.*` 归 `check_use_args` + `check_use_script`、`gem.*` 归 `check_gem_types`、`repair.*` 归 `check_repair_active`；「缺键」也不归本尺（`check_items` 管 required 面）。
 - **为什么必须做这个方向**：`ItemContent.parse` 逐键 `root.get(<键名>)` + `return fallback`，`str():240` / `bool():248` / `num():257` 的告警分支**只覆盖「键在但类型不对」，缺键零告警**。后果按玩法面排序：`rve:` → `rev` 恒 0 ⇒ **存量物品升级链静默断开**（`ITEM-UPDATE.md`）；`durabilty:` → 静默用 `base.defaultDurability()`；`setid:` → 物品静默不属于任何套装（`SetBonus.counts()` 按 `setId` 计件）；`weapon_attribute:` → 回落 BetterCombat 默认动作（D15 失守）；`socket:` → 静默无孔。新增/改名任一顶层键时，**必须同步本表 + `check_item_keys.TOP_KEYS`**（锁步，否则 `check_all` 会红）。
+
+### 4.139 怪物定义顶层键白名单冻结（T-0159，R164 派）
+
+- **`mobs/*.json5` 的顶层键只许下列 10 个**（来源 = **读取点**，不是数据样本；`check_mobs` 一类旧尺各管值域/整数/下界/引用，本尺只核「多写」）：
+
+  | 键 | 消费点（`mobs/MobSpec.java`） | 当前 8 份使用 |
+  |---|---|---|
+  | `id` / `name` / `base` | `id():89` / `name():98` / `base():106` | 8 / 8 / 8 |
+  | `scale` / `level` | `scale():115`（缺省 1.0）/ `level():124`（缺省 1） | 8 / 8 |
+  | `undead` / `drops` | `undead():136`（缺省 false）/ `drops():150`（缺省 ""） | **1** / 7 |
+  | `attributes` / `equipment` / `skills` | `attributes():157` / `equipment():166` / `skills():186` | 8 / 7 / 7 |
+
+  基线 **`共 8 份怪物定义 · 70 处顶层键 · 10 种 · 0 条问题`**；`-v` 首行 `已检查 8 份怪物定义 · 白名单 10 键`（10 是常量；本卡 `种` 恰也 10，因为 10 个键全部有人用 —— 别把两者耦合）。
+- **明确划走（防第二份真相）**：`attributes` 属性键归 `check_mobs` + `check_numeric`（80 条表）、`equipment[slot]` 双向归 `check_mob_equipment`、`skills[]` 内部归 `check_mob_skills` + `check_mob_skill_chance`、`drops` 表内部归 `check_drops*`；`drops/` 与 `spawn_rules/` 两个**子目录**不归本尺；「缺键」也不归本尺（`check_mobs` 管 required 面）。
+- **为什么必须做这个方向**：`MobSpec` 的 10 个取值方法全是 `root.get(<键名>)`，**`e == null` 直接 `return` 默认值且零 WARN**（告警分支只覆盖「键在但类型不对」）。后果按玩法面排序：`undeadd:` → 原型不掉进 `#minecraft:undead`（`MobEntityTags`）⇒ `undead_damage` 条件乘区对整只怪失效；`equipments:` → `MobSpawner.applyEquipment` 拿到 null、怪物**光手出生**（其 `skips` 全仓无人读，C34 同一条静默链的上游）；`skill:` → 无技能；`scal:` → D4 体积回 1.0；`drop:` → 回原版掉落。反例（不算静默但仍在白名单内）：`base()` 有 WARN + 跳过整条。新增/改名任一顶层键时，**必须同步本表 + `check_mob_keys.TOP_KEYS`**（锁步，否则 `check_all` 会红）。
