@@ -3872,3 +3872,23 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R170-a | **「jar 默认 ↔ live 配置」漂移只能用内容判断，不能用 mtime/大小**：`ensureDefaults` 落盘写的是「现在」，首启后 live 的 mtime **必然晚于** jar 源码 mtime —— 实测 `items/demo_chestplate.json5` live 比 jar「新」183 秒，内容却滞后（缺两行）。mtime 只对「reload 前后同一进程内比」有意义（`ConfigDiff` 就是这么用的），跨「jar 版本 ↔ 已落地文件」无效。 |
 | R170-b | **EOL 归一不是洁癖，是必需步骤**：同一批 100 份，raw 字节比 9 份不同、CRLF→LF 归一后 8 份 —— 那 1 份纯 EOL 差异会变成假红，且**看起来和真漂移一模一样**（整份 diff 全红）。凡跨「Windows 落盘 ↔ jar 内资源」的字节比较，先归一再比；只在「同源同格式」时才允许 raw 比。 |
 | R170-c | **族收口要能报「几张卡、几把尺、门禁从多少到多少」**：本轮收口结论写成「十张卡 / 八把内容面尺 + 一把配置面尺 / `check_all` 78→87 / 14+6 面已无静默面」，而不是「大致做完了」。这一句同时是下一族派单的起点 —— 报不出清单就说明还有面没数。 |
+
+## R171 · 2026-12-06 06:3x~07:0x · 验 T-0165（`/redtale config drift` 真机收口，`88·8·4` 首跑逐字）+ 派 T-0166（`/redtale datapack enchant` 产物↔配置集合对账）
+
+- **验收 T-0165 → VERIFIED**（3/3，S8 零偏差）：① `gradle build --offline` EXIT=0、jar **732483 B**、`unzip -l | grep -cE "core/command/ConfigDriftCommand\.class$"` = **1**（另有 `$Scan.class` 一个）；② 形态 `node()` 挂行 **1**、`literal("config")` **1**、`wc -l` **102**≤200、`net.minecraft` 引用 **4**>0、写盘 API **0**、`git status --porcelain` 恰 3 条（numstat `1 0` + `2 1`）；③ 真机 `Done (2.412s)` 后首跑**逐字** `[redtale] 配置漂移：一致 88 · 内容不同 8 · 仅 live 有 4（live 共 100 份）`，第二行 8 名点满且字典序（`attack_speed` … `mobs/ember_guard`）、第三行 4 名（`items/probe_hungry` / `items/t_test_sword` / `items/t_upg_sword` / `weapon_attributes/test_sword`）。**返回值用 `execute store result score #rt rtdrift run …` 读出 = 8**（第一次把命令返回码变成可断言数字）。
+- **反事实（命令每次现读，全程不重启）**：live `config/redtale_project/crit.json5` 末尾追加 `// drift probe` → `一致 87 · 内容不同 9 · 仅 live 有 4`、`crit.json5` 恰好插在第 2 位（`attack_speed` 与 `damage` 之间，字典序成立）、9 名点满后折 `…等 1 份`、读数 **9**；`cp` 还原后 `cmp IDENTICAL` → 退回 `88 · 8 · 4` / **8**。⇒ 「现读现比 + 返回值 = 漂移份数」两侧都证。
+- **R171-a（本轮方法论）**：**命令返回码要变成可断言数字，别靠肉眼看输出**。`execute store result score <holder> <obj> run <cmd>` 是纯离线命令也能用的通用手段，比「读日志猜」强一档；这也是后续所有「返回值」型验收卡的默认跑法（存进 `dummy` 计分板、读完 `remove` 掉）。
+- **本轮缺口（数出来的，C102 的「看得见」半边）**：`EnchantmentGenerator.generateAll` 只写不删 ⇒ 配置删除后产物 `<id>.json` **仍在、仍生效**；`check_enchants --datapack` 对「仅磁盘有」只打 `[提示]`、不改退出码；`check_all` 一律离线不读 world；T-0165 的 `config drift` 只比「jar 默认 ↔ live 配置」，**看不见产物面**。R171 实测：产物 **18** 份 `.json` ↔ 配置 **17** 份 `.json5`，**仅产物有 1 = `frost_edge`**、仅配置有 0（`frost_edge` 自 R24 起就是孤儿）。
+- **派 T-0166**（在制品 1/3）：新建 `core/command/DatapackDriftCommand.java`（≤200 行，纯只读）+ `RedtaleCommand.java` **只加 1 行**（`config drift` 行之后）。`/redtale datapack enchant` 现扫现比：产物根照抄 `EnchantListCommand.java:56` 的 `getWorldPath(LevelResource.DATAPACK_DIR)` 形、配置根 `RedtaleCore.get().config().root().resolve("enchantments")`；**只比文件名 stem、不解析 JSON5**（R171-c）；返回 `orphan + missing`（基线 1）。真机期望 `产物 18 · 配置 17 · 仅产物有 1 · 仅配置有 0` + `  仅产物有：frost_edge`、返回 1；反事实往 live 配置加 `zz_probe.json5` → `18·18·1·1`、返回 2（不重启、不 reload）。新开池 **C121**（产物内容面滞后，需复用生成器映射）/ **C122**（`weapon_attributes/` 同尺，等 T-0166 形态被证）。
+- 七门禁全 0（`check_all` **87/87 红 0**、`check_tasks` **166 张卡 · 在制品 1 · 0 问题**、`check_commands` 0、`check_contracts` **145 条**、`check_docs` **187 份/693 引用**、`check_rounds` / `check_ownership` / `check_checkall` 各 0）。
+- 环境：构建 **1 次**（取锁 → 删锁）、测试服 **1 启 1 停**（`Done (2.412s)` / PID 35764 / 25567+25577）、**正式服未触碰**（25565+25575 是 Aki 的 PID 46640，仅 `netstat` 观测）、live jar 备份 `.r170.bak`（727228 B）、live `crit.json5` 已 `cmp` 还原、计分板 `rtdrift` 已 remove、无构建锁。
+- 收尾：`docs/ROUND-R171-CONFIGDRIFT.md`、PLAN §13 R171 + §13.174、ROUNDS、TASKS（T-0165 VERIFIED + T-0166 OPEN + 池 C120 存 / C121·C122 新开）、CONTRACTS §4.146、协作板 §3。
+- 下轮：构建 + 起测试服验 **T-0166**（`18·17·1·0` / `frost_edge` / 返回 1；反事实 `zz_probe.json5` → `18·18·1·1` 返回 2，删文件退回）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C108 二档附魔（D-02 行为面）/ C105 / C110 / C120 / C121 待拍板。
+
+### §13.174 R171 的三条口径（返回码要数字化 / 产物面与配置面是两张网 / 文件名即输出键）
+
+| 编号 | 口径 |
+|---|---|
+| R171-a | **命令的「返回值」必须变成可断言的数字**：肉眼读聊天输出只能证「打印对不对」，证不了 `return` 值。通用手段 `execute store result score <holder> <obj> run <cmd>`（测试服 `dummy` 计分板 + `#` 假名，读完 `scoreboard objectives remove`）。凡卡面写「返回 N」，验收就必须给出这个读数。 |
+| R171-b | **「配置面」和「产物面」是两张网，不能互相顶替**：`config drift` 比的是「jar 默认 ↔ live 配置」（写不写得到服上），`datapack enchant` 比的是「live 配置 ↔ world 产物」（生成器删不删、生不生成）。两者都绿才叫「配置改了、服上也改了、且真的重新生成过」。这也是 C102 拖了十几轮才派的原因 —— 它一直被视为 `check_enchants` 的一个补丁，其实是**另一张网**，落点在运行期。 |
+| R171-c | **「文件名就是输出键」是可以冻结的假设，但要写进卡面**：生成器按 id 的 path 段写 `<stem>.json`，所以集合对账可以不解析 JSON5 就成立。冻结它的代价是「`id` 与文件名不一致」这条语义面**被划出去了**（归 C121），必须在卡里明写，不能默认「反正一样」。 |

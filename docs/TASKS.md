@@ -7984,7 +7984,7 @@ fi
 
 ---
 
-### T-0165 · [OPEN] `/redtale config drift` —— jar 默认 ↔ live 配置**内容漂移**只读观测面（C90 收口，M0 观测面 / 对账网第七十六例）
+### T-0165 · [VERIFIED] `/redtale config drift` —— jar 默认 ↔ live 配置**内容漂移**只读观测面（C90 收口，M0 观测面 / 对账网第七十六例）
 
 - 派单：S7 · 2026-12-06 00:3x（R170）、在制品 **1/3**（本卡）
 - 缺口（R170 现查 + 离线实测，**不是推测**）：`ConfigStore.ensureDefaults():191-206` 是 `Files.exists(target) → continue`（T-0059 口径「只补缺不覆盖」）⇒ jar 里更新过的默认文件**永远到不了已有服**。R139-a 白摇 12 次、R144 三只怪 `drops:` 行永远到不了 live（差点误判 S8 交付）。**本轮离线实测 live（`E:/server-test/config/redtale_project`）100 份 `.json5`**：按 CRLF→LF 归一后 **一致 88 · 内容不同 8 · 仅 live 有 4**；**按原始字节比是 9 份不同 ⇒ 有 1 份仅 EOL 不同**，故本卡**必须先归一**（不归一就有假红）。8 份滞后名单（字典序，S7 已逐份 `diff` 看过，全是 live 缺 jar 新增的键/注释，不是 live 被手改）：`attack_speed.json5`、`damage.json5`、`drops/ember_guard.json5`、`enchantments/soul_reap.json5`、`enchantments/super_sharpness.json5`、`items/demo_chestplate.json5`、`items/demo_robe.json5`、`mobs/ember_guard.json5`。**`mtime` 不可当判据**（R170-b，见 PLAN §13.173）：`ensureDefaults` 落盘写的是「现在」，首启后 live mtime 永远晚于 jar 源码 mtime —— 实测 `items/demo_chestplate` live 比 jar「新」183 秒，内容却是滞后。
@@ -8026,6 +8026,53 @@ fi
   1. `gradle build --offline` 退出码 **0**（取锁，见 §3）；`unzip -l build/libs/redtale_project-*.jar | grep -c "core/command/ConfigDriftCommand"` = **1**（无内部 record 时为 1；有 `$Scan` 时为 2，**以主类 `.class` 精确匹配 = 1 为准**）。
   2. 形态：`grep -c "ConfigDriftCommand.node()" RedtaleCommand.java` = **1**；`grep -c 'literal("config")' ConfigDriftCommand.java` = **1**；`wc -l < ConfigDriftCommand.java` **≤200**；`grep -cE "net\.minecraft" ConfigDriftCommand.java` **>0**（要真用 MC 类，不是空壳）且 `grep -cE "Files\.write|createDirectories|\.delete\(|reload\(" ConfigDriftCommand.java` = **0**（纯只读）；`git status --porcelain` 恰 **3 条**。
   3. 测试服（S7 起停 + RCON）：`/redtale config drift` 首次输出**逐字** `[redtale] 配置漂移：一致 88 · 内容不同 8 · 仅 live 有 4（live 共 100 份）` + 第二行点满 8 个名字（字典序：`attack_speed.json5, damage.json5, drops/ember_guard.json5, enchantments/soul_reap.json5, enchantments/super_sharpness.json5, items/demo_chestplate.json5, items/demo_robe.json5, mobs/ember_guard.json5`，不再折「…等」）+ 第三行 4 个名字，返回 **8**。反事实：手工在 live `config/redtale_project/crit.json5` 末尾加一行 `// drift probe`（**命令每次现读，不用重启**）→ 再跑输出 `一致 87 · 内容不同 9 · 仅 live 有 4`、第二行出现 `crit.json5` 且仍按字典序、返回 9；把该行删掉 → 退回 8。**若首跑读数与 88/8/4 不符：先核 `E:/server-test` 是否在两次验收之间被 reload/补种改过（份数变了就按现数报，别硬凑）**。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-06 03:40 · 完成 · 新建 `core/command/ConfigDriftCommand.java`（102 行，单主类 + `$Scan`）、`RedtaleCommand.java` display 后 +1 行、本卡状态+进度 · 构建 EXIT=0（jar 内 `ConfigDriftCommand.class` 精确 1） · 自测：`node()` 挂行=1、`literal("config")`=1、行数 102≤200、`net.minecraft`=4>0、写盘 API=0、`git status` 恰 3 条、`check_all` 87/87 红 0、`check_commands` 0 问题；离线探针 `build/probe/DriftProbe.java` **11/11**（CRLF 归一 / 递归扫 / 排序 / 首行逐字 / 8 份折行 / 命令树 config→drift）；真机 88·8·4 与返回 8 待 S7 测试服验
+- 2026-12-06 06:4x · S7 验收 **VERIFIED**（3/3 + 真机，S8 零偏差）· ① 构建 EXIT=0、jar 732483 B、`core/command/ConfigDriftCommand.class` 精确 **1**（另有 `$Scan` 1 个）；② 形态 `node()`=1 / `literal("config")`=1 / wc **102** / `net.minecraft`=4 / 写盘 API=0 / `git status` 恰 3 条；③ 真机 `Done (2.412s)` 后首跑逐字 `[redtale] 配置漂移：一致 88 · 内容不同 8 · 仅 live 有 4（live 共 100 份）` + 8 名点满 + 4 名，`execute store result score` 读数 **8**；反事实 live `crit.json5` 追加 `// drift probe`（不重启）→ `87 · 9 · 4`、`crit.json5` 插在第 2 位且折 `…等 1 份`、读数 **9**；还原后 `cmp IDENTICAL` → 退回 `88 · 8 · 4` / **8**
+
+### T-0166 · [OPEN] `/redtale datapack enchant` —— 生成产物 ↔ 附魔配置**两级集合对账**只读观测面（C102 的「看得见」半边，M0 观测面 / 对账网第七十七例）
+
+- 派单：S7 · 2026-12-06 06:5x（R171）、在制品 **1/3**（本卡）
+- 缺口（R171 现查，**不是推测**）：`EnchantmentGenerator.generateAll` 只写不删，配置里删掉的附魔其产物 `world/datapacks/redtale_project/data/redtale_project/enchantment/<id>.json` **仍留在磁盘、注册表照旧生效**（C102 记的 `frost_edge` 自 R24 起一直如此）。`check_enchants --datapack` 对「仅磁盘有」只打 `[提示]`、不改退出码，且 `check_all` 一律离线不读 world；T-0165 的 `config drift` 只比「jar 默认 ↔ live 配置」，**看不见产物面**。⇒ 唯一能同时看见「配置面 ↔ 产物面」的地方还是运行期命令。
+- **R171 实测基线（`E:/server-test`，2026-12-06 06:4x）**：产物目录 `world/datapacks/redtale_project/data/redtale_project/enchantment/` **18 份 `.json`**；配置目录 `config/redtale_project/enchantments/` **17 份 `.json5`**；**仅产物有 1 = `frost_edge`**；**仅配置有 0**。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/command/DatapackDriftCommand.java`（新建，**≤200 行**）
+  - `src/main/java/com/redtale/project/core/command/RedtaleCommand.java`（**只加 1 行** `.then(DatapackDriftCommand.node())`，插在 `.then(ConfigDriftCommand.node())` **之后**；不改任何已有行、不改 import 区）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `EnchantmentGenerator` / `EnchantListCommand` / `EnchantObtainCommand` / `PackEnabler` / `ConfigStore`；**不写任何文件、不删任何文件**（本卡纯只读：无 `Files.write` / `Files.delete` / `createDirectories` / `reload`）；不改其它 `*Command.java`；不改 `src/main/resources/**`；不碰 `E:/server-test/**`；不改 `docs/CONTRACTS.md`；不启停任何服；不改 `build.gradle`；**不做内容比较**（产物里的 `effects` 与配置是否一致归 C121，本卡只比文件名集合）。
+- 接口签名（**逐字，不许自己改**）：
+  ```java
+  package com.redtale.project.core.command;
+
+  public final class DatapackDriftCommand {
+      private DatapackDriftCommand() {}
+
+      /** `/redtale datapack enchant` 节点。挂法：根下 `Commands.literal("datapack").then(Commands.literal("enchant").executes(...))`。 */
+      public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> node();
+
+      /** 文本格式化纯函数（便于离线断言）：produced/configured=份数；orphan=仅产物有、missing=仅配置有（调用方已排序、已去扩展名）。 */
+      public static String text(int produced, int configured, java.util.List<String> orphan, java.util.List<String> missing);
+  }
+  ```
+  - 包内私有 `record Scan(int produced, int configured, List<String> orphan, List<String> missing)` 与 `private static Scan scan(Path producedRoot, Path configRoot)` 允许存在（不对外）。
+- 实现要点（照抄，不许自己设计）：
+  - 服务端实例：`net.minecraft.server.MinecraftServer srv = src.getServer();`。
+  - 产物根：`srv.getWorldPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).resolve("redtale_project").resolve("data").resolve("redtale_project").resolve("enchantment")`（`EnchantListCommand.java:56` 已是同形，照抄）。
+  - 配置根：`RedtaleCore.get().config().root().resolve("enchantments")`（`RedtaleCore:111`，`ConfigStore.root():185`）。**不要**自己拼 `FMLPaths`。
+  - 两边都只扫**本层**（不递归）：产物认 `.json`、配置认 `.json5`，`Files.isRegularFile` 过滤，`Files.list` 用完即 `close`。
+  - 取键：去掉扩展名后的文件名 stem（`frost_edge.json`→`frost_edge`，`soul_reap.json5`→`soul_reap`）。**不解析 JSON5、不读 `id` 字段**（R171-c：文件名即生成器的输出键；`id` 与文件名不一致的语义面归 C121）。
+  - 差集：`orphan = produced − configured`、`missing = configured − produced`，各自 `Collections.sort`（字典序）。
+  - 任一目录不是目录 → **恰 1 行**、返回 0、不抛栈：产物缺 `[redtale] 附魔产物目录不存在（尚未生成）：<绝对路径>`；配置缺 `[redtale] 附魔配置目录不存在：<绝对路径>`。
+  - 输出（`src.sendSuccess(() -> Component.literal(text(...)), false)`）：
+    - 第一行逐字 `[redtale] 附魔产物对账：产物 <p> · 配置 <c> · 仅产物有 <o> · 仅配置有 <m>`
+    - `o>0` 追加一行 `  仅产物有：<前 8 个用 ", " 连接>`；`o>8` 再接 `…等 <o-8> 份`
+    - `m>0` 追加一行 `  仅配置有：<前 8 个用 ", " 连接>`；`m>8` 再接 `…等 <m-8> 份`
+  - 返回值：`return orphan.size() + missing.size();`（干净面 = 0）。**不要**返回 `produced` 或恒 1。
+  - 报告里**不打印绝对路径**（只有上面两条「目录不存在」例外）。
+- 验收（**三条**；①③归 S7 跑（构建/测试服），②可机器执行但 S7 复核字面）：
+  1. `gradle build --offline` 退出码 **0**（取锁，见 §3）；`unzip -l build/libs/redtale_project-*.jar | grep -c "core/command/DatapackDriftCommand"` = **2**（主类 + `$Scan`；**以 `.class` 精确匹配主类 = 1 为准**）。
+  2. 形态：`grep -c "DatapackDriftCommand.node()" RedtaleCommand.java` = **1**；`grep -c 'literal("datapack")' DatapackDriftCommand.java` = **1**；`grep -c 'literal("enchant")' DatapackDriftCommand.java` = **1**；`wc -l < DatapackDriftCommand.java` **≤200**；`grep -cE "net\.minecraft" DatapackDriftCommand.java` **>0**（要真用 MC 类，不是空壳）且 `grep -cE "Files\.write|Files\.delete|createDirectories|reload\(" DatapackDriftCommand.java` = **0**（纯只读）；`git status --porcelain` 恰 **3 条**。
+  3. 测试服（S7 起停 + RCON）：`/redtale datapack enchant` 首跑**逐字** `[redtale] 附魔产物对账：产物 18 · 配置 17 · 仅产物有 1 · 仅配置有 0` + 第二行 `  仅产物有：frost_edge`，返回 **1**。反事实：在 live `config/redtale_project/enchantments/` 新建 `zz_probe.json5`（内容随便，只写 `{ id: "redtale_project:zz_probe" }`；**命令每次现读，不用重启，也不要跑 reload**）→ 再跑输出 `产物 18 · 配置 18 · 仅产物有 1 · 仅配置有 1`、第三行 `  仅配置有：zz_probe`、返回 2；删掉该文件 → 退回 `18 · 17 · 1 · 0` / 返回 1。**若首跑读数与 18/17/1/0 不符：先核 `E:/server-test` 的 world datapack 或配置目录是否在两次验收之间被动过（份数变了就按现数报，别硬凑）**。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8162,6 +8209,8 @@ fi
 
 | C119 | **`affix_pools/*.json5` 的顶层 + `slots` 子键未知键零尺**（R169 新开）→ **T-0164（R169 派）** | R169 现查：两把池尺 `check_affix_pool_refs` 管池内词条 id 引用、`check_affix_reach` 管等级/类型可达且 `slots` 只读三个已知键（`:93-97,118-122`），**「多写一个键」零覆盖**（`grep -n "未知"` 两把各 0，且 `grep -c "未知" AffixPools.java` = **0**）；`parsePools:112` 的 `slots:` 缺键 `object()` 返回 null **不告警** ⇒ 三段槽位全 0、整池一件词条都不摇；`slots.prefx` 让 `integer(slots,"prefix",0)` 静默返 0；顶层段名 `prefx:` 让 `object(root,kind)` 返 null + `continue` 零 WARN，`pick` 无候选后外层 `break` ⇒ 槽位静默留空；`applies_To:` 让 `strings()` 返空表 ⇒ 池永不命中任何基底。同族第九例，第四次两级同卡（顶层 6 + `slots` 3）。基线 **2 份 / 顶层 11 处·6 种 / slots 6 处·3 种 / 0 条**；反事实 `12·7` / `slots 6·4` / `11·6`+`6·3`·**2 条**（`slots.prefix` 2/2 全覆盖 ⇒ 全库改名可造全同组；顶层 `core` 只 1/2 用 ⇒ 顶层不能这么做）。**同族扫描结论**：`skill_trees` 早有两处 WARN、`professions`/`scripts`/`skills`/`spawn_rules`/`display`/`spawn` 已有尺 ⇒ 本卡做完「未知键」族收口。**R170 验**：3/3 逐字命中（反事实 `12·7` / `slots 6·4` / `11·6`+`6·3`·2 条逐文件，C 组汇总与基线**一字不差**）+ 判据④四边界（缺目录 1 条无栈、坏档 `3 份/键不计`、顶层数组、`slots` 非对象顶层照计 `slots 3 处`）；`check_all` **87/87**、93 行 | 已收口（「未知键」族九面全清） |
 | C120 | **`/redtale config sync`（`config drift` 的可写出口）**（R170 新开，**未派**） | R170 实测 live 100 份里有 **8 份内容滞后于 jar**（`ensureDefaults` 只补缺不覆盖），T-0165 只解决「看得见」（只读命令 + 返回漂移数）。真正要决策的是**怎么处理**：①覆盖 live（会丢掉服主手改的那几行，得先备份）；②只打清单让服主手工合；③命令带 `--apply` + 先写 `*.bak`。**不立即派的理由**：写 `E:/server-test/config/**` 属「改服」，且正式服的同类操作**只能 Aki 亲手做** ⇒ 语义要 Aki 拍，不能我先定 | Aki（默认 A = 只列清单、不写盘） |
+| C121 | **附魔产物**的内容面滞后（同名文件、内容却是旧值）（R171 新开，**未派**） | T-0166 只比**文件名集合**（产物 18 ↔ 配置 17）。真正的静默是「配置改了、reload 生成了，但生成器某条 PASS_THROUGH 键没接上」或「删配置后又手工恢复文件」—— 产物里 `max_level` / `cost` / `exclusive_set` 与配置不一致时，注册表用旧值、`enchant list` 照旧列、「集合面」全绿。要做需在 Java 侧按 `EnchantmentGenerator.convert():112-170` 的同一套键映射把配置拍平成期望产物再逐字节比（**必须复用生成器的映射，不能另写一份**，否则第二份真相）；且 `id` 与文件名不一致的语义（现按文件名比）也要一并定。**不立即派的理由**：跨 `enchants/` 三文件 + 需要 Aki 认「命令里出现第二份键映射」这个风险 | 无（S7 先设计映射复用点） |
+| C122 | **`weapon_attributes/` 产物面同尺**（R171 新开，**未派**） | 与 C102/T-0166 同源：`WeaponAttributesGenerator.generateAll`（`RedtaleCore:289`）同样只写不删，配置删掉的 item 其 `world/datapacks/redtale_project/data/redtale_project/weapon_attributes/<id>.json` 仍是 D15 的活前置（武器仍带攻速属性）。T-0166 落地后照抄第二份即可（同一 `text()` 形态换目录与后缀：产物 `<id>.json` ↔ `config/.../items/*.json5` 里**带 `weapon_attributes` 的那些**，注意配置面要按内容过滤而不是全量）。**不派的理由**：等 T-0166 的形态被真机证过再复制，避免两张卡一起返工 | T-0166 VERIFIED |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

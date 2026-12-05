@@ -2179,3 +2179,33 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本命令**：不做同步/覆盖（可写出口是 C120，等 Aki 拍语义，默认 A = 只列清单不写盘）；不判「内容是否合法」（各面已有尺）；不读 `E:/server-test/**` 之外的绝对路径（正式服那次只能 Aki 亲手跑）；不进 `check_all`（`check_all` 一律离线，C82 同理）。
 - **改口径时的锁步点**：改 `ConfigStore` 的默认目录/资源前缀，必须同步本命令的 `/redtale/defaults/` 常量；改 `ensureDefaults` 的「只补缺不覆盖」语义，本命令的基线读数（88/8/4）随之失效，需重测并更新本表。
+
+### 4.146 `/redtale config drift` 真机收口（T-0165 VERIFIED）+ `/redtale datapack enchant` 接口冻结（T-0166，R171 派）
+
+- **T-0165 收口**：`ConfigDriftCommand.java` 102 行、单主类 + `$Scan`，`RedtaleCommand.java` 挂 1 行。构建 EXIT=0 / jar 732483 B / 主类精确 1；形态 6 项全中；真机首跑逐字 `[redtale] 配置漂移：一致 88 · 内容不同 8 · 仅 live 有 4（live 共 100 份）` + 8 名点满 + 4 名，**返回值经 `execute store result score` 读出 = 8**；反事实 `crit.json5` 加 `// drift probe`（不重启）→ `87 · 9 · 4` / 返回 **9**，还原后退回 `88 · 8 · 4` / **8**。
+- **返回值断言手段冻结（R171-a，此后「返回 N」型验收统一照此）**：
+  ```
+  scoreboard objectives add rtdrift dummy
+  scoreboard players set #rt rtdrift 0
+  execute store result score #rt rtdrift run redtale config drift
+  scoreboard players get #rt rtdrift
+  scoreboard objectives remove rtdrift        # 收尾必做
+  ```
+- **`/redtale datapack enchant` 接口冻结（T-0166）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 类 | `core/command/DatapackDriftCommand.java`（≤200 行，纯只读：不写、不删、不 `reload`） |
+  | 签名 | `public static LiteralArgumentBuilder<CommandSourceStack> node()`；`public static String text(int produced, int configured, List<String> orphan, List<String> missing)` |
+  | 挂载 | `RedtaleCommand.java` **只加 1 行** `.then(DatapackDriftCommand.node())`（`config drift` 之后） |
+  | 产物根 | `src.getServer().getWorldPath(LevelResource.DATAPACK_DIR).resolve("redtale_project/data/redtale_project/enchantment")`（照抄 `EnchantListCommand.java:56`） |
+  | 配置根 | `RedtaleCore.get().config().root().resolve("enchantments")` |
+  | 取键 | 文件名去扩展名（产物 `.json`、配置 `.json5`）；**不解析 JSON5、不读 `id` 字段**（R171-c；`id`↔文件名不一致归 C121） |
+  | 比较口径 | 两层**只扫本层不递归**；`orphan = 产物 − 配置`、`missing = 配置 − 产物`，各自字典序 |
+  | 返回值 | `orphan.size() + missing.size()`（干净面 0） |
+  | 输出 | `[redtale] 附魔产物对账：产物 <p> · 配置 <c> · 仅产物有 <o> · 仅配置有 <m>` + 两行清单（各最多 8 个，超出折 `…等 N 份`）；目录缺失 → 恰 1 行 + 返回 0 |
+  | 基线（2026-12-06 06:4x 实测） | 产物 **18** / 配置 **17** / 仅产物有 **1**（`frost_edge`）/ 仅配置有 **0** / 返回 **1** |
+  | 反事实 | live 加 `enchantments/zz_probe.json5`（**不重启不 reload**）→ `18 · 18 · 1 · 1` + `  仅配置有：zz_probe`、返回 **2**；删文件退回 `18 · 17 · 1 · 0` / **1** |
+
+- **不归本命令**：不做 prune（删产物 = 自动删文件，风险归 C102 的可写出口，等 Aki）；不做内容比较（`effects` / `max_level` 与配置是否一致归 C121，**必须复用 `EnchantmentGenerator` 的键映射**）；不覆盖 `weapon_attributes/` 面（C122）；不进 `check_all`（离线门禁不读 world）。
+- **改口径时的锁步点**：改生成器的产物目录名或扩展名，必须同步本命令的两侧后缀常量与 `EnchantListCommand`；改「只写不删」语义（改成 prune），基线读数与 C102 一并失效，需重测并更新本表。
