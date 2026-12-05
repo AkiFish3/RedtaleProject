@@ -107,6 +107,7 @@ TOOLS = (
     "check_drop_keys.py",  # top-level + entry unknown-key safety net -- R166
     "check_set_keys.py",  # top-level + bonus-tier unknown-key safety net -- R167
     "check_level_keys.py",  # top-level + curve unknown-key safety net -- R168
+    "check_affix_pool_keys.py",  # top-level + slots unknown-key safety net -- R169
 )
 
 

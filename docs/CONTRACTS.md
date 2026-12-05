@@ -2156,3 +2156,26 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   基线 **`共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 0 条问题`**；`-v` 首行 `已检查 2 份词条池 · 白名单 顶层 6 键 / slots 3 键`（两个数字都是**常量**；本面顶层实测 `种` 恰 6、`slots` 实测 `种` 恰 3 ⇒ **第三次两级同时**耦合幻觉 R164-c / R167-c / R168-c；且顶层 `core` 只 1/2 份用 ⇒ 相等是巧合，R168-c）。
 - **明确划走（防第二份真相）**：段内词条 id 的存在性归 `check_affix_pool_refs`；`slots` 数值域/可达性归 `check_affix_reach`；`applies_to` 的基底合法性归 `check_weapon_affix_pool` / `check_items`；`slots` 段名与词条 `kind` 一致性归 `check_affix_pool_refs`（T-0135）；「缺键」不归本尺。
 - 新增/改名任一键时：**同步本表 + `check_affix_pool_keys.POOL_KEYS` / `SLOT_KEYS` 与 `AffixPools.KINDS` / 读取点**（三处锁步，否则 `check_all` 会红或漏检）。
+
+### 4.145 词条池两级键尺上线（T-0164 VERIFIED）+ 「未知键」族九面收口确认 + `/redtale config drift` 观测面接口冻结（T-0165，R170 派）
+
+- **T-0164 收口**：`check_affix_pool_keys.py` 93 行，基线 `共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 0 条问题`，反事实 `12·7` / `slots 6·4` / `11·6`+`6·3`+2 条（C 组汇总与基线一字不差），`check_all` **87/87**、`git status` 恰 3 条；判据④四边界逐条复验（缺目录 1 条无栈、坏档 `份` 含而键不计、顶层数组、`slots` 非对象时顶层照计、`slots` 3 处）。
+- **「未知键」族收口确认（九面 / 十张卡 / `check_all` 78→87）**：四份顶层配置（T-0156）、`enchantments`（T-0157）、`items`（T-0158）、`mobs`（T-0159）、`affixes`（T-0160）、`drops`（T-0161，两级）、`sets`（T-0162，两级）、`levels`+`jobs`（T-0163，两级）、`affix_pools`（T-0164，两级）+ 词条 `stats`（T-0155）。**此后任何新增内容面必须先过 R169-a 三列普查表**，无静默面才算收口；`skill_trees` 由 `SkillTreeSpec.java:45,53` 原生 WARN 覆盖，不立离线尺。
+- **`/redtale config drift` 接口冻结（T-0165，读 T-0164 的坑别重犯）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 类 | `core/command/ConfigDriftCommand.java`（≤200 行，纯只读：不写盘、不 `reload`、不碰 `DEFAULT_FILES`） |
+  | 签名 | `public static LiteralArgumentBuilder<CommandSourceStack> node()`；`public static String text(int same, int total, List<String> drifted, List<String> liveOnly)` |
+  | 挂载 | `RedtaleCommand.java` **只加 1 行** `.then(ConfigDriftCommand.node())`（`display` 之后） |
+  | live 根 | `RedtaleCore.get().config().root()`（**不要**自拼 `FMLPaths`） |
+  | jar 对照 | `ConfigDriftCommand.class.getResourceAsStream("/redtale/defaults/" + rel)`，null = 「仅 live 有」 |
+  | 比较口径 | 两边 UTF-8 全字节 → **先 `\r\n`→`\n` 归一** → `Arrays.equals`；**禁** mtime / 大小（R170-a / R170-b） |
+  | 返回值 | `drifted.size()`（干净面 0） |
+  | 输出 | `[redtale] 配置漂移：一致 <s> · 内容不同 <d> · 仅 live 有 <k>（live 共 <t> 份）` + 两行清单（各最多 8 个，超出折 `…等 N 份`），字典序 |
+  | 基线（2026-12-06 实测） | live 100 / jar 96 / 归一后 **88 · 8 · 4**；raw 比 **9**（含 1 份纯 EOL 假红） |
+  | 滞后 8 份 | `attack_speed.json5`、`damage.json5`、`drops/ember_guard.json5`、`enchantments/soul_reap.json5`、`enchantments/super_sharpness.json5`、`items/demo_chestplate.json5`、`items/demo_robe.json5`、`mobs/ember_guard.json5` |
+  | 仅 live 有 4 份 | `items/probe_hungry.json5`、`items/t_test_sword.json5`、`items/t_upg_sword.json5`、`weapon_attributes/test_sword.json5`（R159-a 残留） |
+
+- **不归本命令**：不做同步/覆盖（可写出口是 C120，等 Aki 拍语义，默认 A = 只列清单不写盘）；不判「内容是否合法」（各面已有尺）；不读 `E:/server-test/**` 之外的绝对路径（正式服那次只能 Aki 亲手跑）；不进 `check_all`（`check_all` 一律离线，C82 同理）。
+- **改口径时的锁步点**：改 `ConfigStore` 的默认目录/资源前缀，必须同步本命令的 `/redtale/defaults/` 常量；改 `ensureDefaults` 的「只补缺不覆盖」语义，本命令的基线读数（88/8/4）随之失效，需重测并更新本表。

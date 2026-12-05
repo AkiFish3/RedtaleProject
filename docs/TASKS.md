@@ -7943,7 +7943,7 @@ fi
 
 ---
 
-### T-0164 · [OPEN] `tools/check_affix_pool_keys.py` —— `affix_pools/` 的「顶层 + `slots` 子键未知键」对账（M3 内容面 / D1 装备词条线，对账网第七十五例，新开池 C119）
+### T-0164 · [VERIFIED] `tools/check_affix_pool_keys.py` —— `affix_pools/` 的「顶层 + `slots` 子键未知键」对账（M3 内容面 / D1 装备词条线，对账网第七十五例，新开池 C119）
 
 - 派单：S7 · 2026-12-05 18:2x（R169）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R169 现查）：两把在役池尺 —— `check_affix_pool_refs.py`（池引用 ↔ 词条定义存在性）、`check_affix_reach.py`（等级/类型可达性，`slots` 只按 `prefix`/`suffix`/`core` 三个已知键取值，`:93-97,118-122`）—— **「多写一个键」零覆盖**（`grep -n "未知" tools/check_affix_pool_refs.py tools/check_affix_reach.py` 零命中，`grep -c "未知" src/main/java/com/redtale/project/items/AffixPools.java` = **0**）。同族第九例（配置/附魔/物品/怪物/词条/掉落/套装/等级职业/**词条池**），**第四次两级同卡**（顶层 6 键 + `slots` 子键 3 键）。
@@ -7979,6 +7979,53 @@ fi
      - C（**`slots` 子键全库改名**，2 处全动）：把两份的 `slots: { prefix: 1,` **都改成** `slots: { prefx: 1,` → **恰 2 条**（`armor_common` 1 + `sword_common` 1）、末行 `共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 2 条问题`、EXIT=1。**C 组是本卡的重点**：汇总数字与基线**完全一样**（`11/6` 与 `6/3` 一字不差），只有问题数 0→2 —— 专测「问题清单不是从汇总行反推的」（R164-a）；2 份的小样本必须**指名逐文件**（R167-b）。
      - 三组问题数逐字 **1 / 1 / 2**，EXIT **1 / 1 / 1**。**R161-a 纪律**：两份文件头部都有 `//` 注释块（`sword_common` 注释含 `slots 是**投放层**…`、`armor_common` 注释含 `slots 是投放层…`）⇒ 改之前先 `grep -n` 确认命中行在数据区；**必须用 `slots: { prefix: 1,` 这整串替换**，不能只写 `prefix: 1,`（顶层段名行是 `prefix: { sharp: …`，虽不同串，但整串更稳）。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 87 个脚本 · 跑成 87 · 跳过 0 · 红 0`**；`wc -l < tools/check_affix_pool_keys.py` **≤150**；`grep -c "def main" tools/check_affix_pool_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_affix_pool_keys.py` = **0**（只禁 `net.minecraft` **带点**，`minecraft:` 字符串在数据里出现是正常的）；`python -m py_compile tools/check_affix_pool_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_affix_pool_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-06 00:3x · **S7 验收 → VERIFIED（3/3 逐字 + 判据④四边界，S8 零偏差）** · ① 基线 `共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 0 条问题` EXIT=0、`-v` 首行 `已检查 2 份词条池 · 白名单 顶层 6 键 / slots 3 键`；② 反事实 A `armor_common` 顶层加 `icon` → `12 处/7 种`+`6·3`+1 条、B `sword_common` 单文件 `slots.prefix→prefx` → `11·6`+`slots 6 处/4 种`+1 条、C **两份 2 处** `slots.prefix→prefx` → `11·6`+`6·3`+**2 条**（逐文件各 1 条，汇总与基线**一字不差**）各 EXIT 1/1/1；③ `check_all` **87/87 红 0**、wc **93**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条（numstat `1 0` + `2 1`）。附验判据④四边界：`affix_pools/` 缺失 → `0 份/0 处/0 种/1 条`+`affix_pools目录读取失败` 无栈；`zz_bad` 语法错 → `3 份 / 11 处 / 6 处`（**份含坏档、键不计**，R168-a）+1 条；`zz_arr` 顶层数组 → 同数 + `顶层不是对象` 1 条；`armor_common` 的 `slots` 写成字符串 → 顶层照计 `11·6`、`slots 3 处/3 种`、1 条 `slots 不是对象，已跳过该 slots`。**R161-a 复核**：两份 `slots: { prefix: 1,` 各恰 1 处（`:6`），整串替换只命中数据行。
+
+---
+
+### T-0165 · [OPEN] `/redtale config drift` —— jar 默认 ↔ live 配置**内容漂移**只读观测面（C90 收口，M0 观测面 / 对账网第七十六例）
+
+- 派单：S7 · 2026-12-06 00:3x（R170）、在制品 **1/3**（本卡）
+- 缺口（R170 现查 + 离线实测，**不是推测**）：`ConfigStore.ensureDefaults():191-206` 是 `Files.exists(target) → continue`（T-0059 口径「只补缺不覆盖」）⇒ jar 里更新过的默认文件**永远到不了已有服**。R139-a 白摇 12 次、R144 三只怪 `drops:` 行永远到不了 live（差点误判 S8 交付）。**本轮离线实测 live（`E:/server-test/config/redtale_project`）100 份 `.json5`**：按 CRLF→LF 归一后 **一致 88 · 内容不同 8 · 仅 live 有 4**；**按原始字节比是 9 份不同 ⇒ 有 1 份仅 EOL 不同**，故本卡**必须先归一**（不归一就有假红）。8 份滞后名单（字典序，S7 已逐份 `diff` 看过，全是 live 缺 jar 新增的键/注释，不是 live 被手改）：`attack_speed.json5`、`damage.json5`、`drops/ember_guard.json5`、`enchantments/soul_reap.json5`、`enchantments/super_sharpness.json5`、`items/demo_chestplate.json5`、`items/demo_robe.json5`、`mobs/ember_guard.json5`。**`mtime` 不可当判据**（R170-b，见 PLAN §13.173）：`ensureDefaults` 落盘写的是「现在」，首启后 live mtime 永远晚于 jar 源码 mtime —— 实测 `items/demo_chestplate` live 比 jar「新」183 秒，内容却是滞后。
+- 为什么不能靠现有尺：`check_defaults.py`（T-0028）核的是「`DEFAULT_FILES` 清单 ↔ `resources/redtale/defaults/**`」双向对齐（jar 内部自洽），**碰不到 live**；`check_all` 一律离线、不读 `E:/server-test/**`（C82 之所以不派也是这条）。⇒ 唯一能同时看见两面的地方是**运行期命令**。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/command/ConfigDriftCommand.java`（新建，**≤200 行**）
+  - `src/main/java/com/redtale/project/core/command/RedtaleCommand.java`（**只加 1 行** `.then(ConfigDriftCommand.node())`，插在 `.then(DisplayCommand.node())`（`:141`）**之后**；不改任何已有行、不改 import 区）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `ConfigStore` / `ConfigFile` / `ConfigDiff`；**不写任何文件**（本卡纯只读：不 `Files.write`、不 `createDirectories`、不 `reload`、不碰 `DEFAULT_FILES`）；不改其它 `*Command.java`；不改 `src/main/resources/**`；不碰 `E:/server-test/**`；不改 `docs/CONTRACTS.md`；不启停任何服；不改 `build.gradle`。
+- 接口签名（**逐字，不许自己改**）：
+  ```java
+  package com.redtale.project.core.command;
+
+  public final class ConfigDriftCommand {
+      private ConfigDriftCommand() {}
+
+      /** `/redtale config drift` 节点。挂法：根下 `Commands.literal("config").then(Commands.literal("drift").executes(...))`。 */
+      public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> node();
+
+      /** 文本格式化纯函数（便于离线断言）：same=一致份数、total=live 份数、drifted/liveOnly=相对路径（调用方已排序）。 */
+      public static String text(int same, int total, java.util.List<String> drifted, java.util.List<String> liveOnly);
+  }
+  ```
+  - 包内私有 `record Scan(int same, int total, List<String> drifted, List<String> liveOnly)` 与 `private static Scan scan(Path root)` 允许存在（不对外）。
+- 实现要点（照抄，不许自己设计）：
+  - 取 live 根：`Path root = RedtaleCore.get().config().root();`（`RedtaleCore:111`，`ConfigStore.root():185`）。**不要**自己拼 `FMLPaths`。
+  - 扫 `root` 下**所有** `*.json5`（递归 `Files.walk`，只认文件名以 `.json5` 结尾、`Files.isRegularFile`）；相对路径用 `root.relativize(p).toString().replace('\\', '/')`。**不跳过任何子目录**（`items/probe_hungry.json5` 这类手加件必须出现在「仅 live 有」里）。
+  - 对每份取 jar 资源：`ConfigDriftCommand.class.getResourceAsStream("/redtale/defaults/" + rel)`；**null ⇒ 仅 live 有**（不报错、不告警升级）。
+  - 内容比较：两边都按 UTF-8 读全字节 → **先把 `\r\n` 归一成 `\n`** → 再 `Arrays.equals`。**禁止**用 mtime、文件大小、首尾字节做判据（R170-b）。
+  - 排序：`drifted` / `liveOnly` 各自 `Collections.sort`（字典序）后再格式化，保证两跑一字不差。
+  - 输出（`src.sendSuccess(() -> Component.literal(text(...)), false)`）：
+    - 第一行逐字 `[redtale] 配置漂移：一致 <same> · 内容不同 <d> · 仅 live 有 <k>（live 共 <total> 份）`
+    - `d>0` 追加一行 `  内容不同：<前 8 个用 ", " 连接>`；`d>8` 再接 `…等 <d-8> 份`
+    - `k>0` 追加一行 `  仅 live 有：<前 8 个用 ", " 连接>`；`k>8` 再接 `…等 <k-8> 份`
+    - `root` 不是目录 → **恰 1 行** `[redtale] 配置目录不存在：<绝对路径>`、返回 0、不抛栈
+  - 返回值：`return drifted.size();`（干净面 = 0，可机器判「有没有漂移」）。**不要**改成 `same` 或恒 1。
+  - 路径分隔符统一 `/`（Windows 上 `relativize` 给 `\`，必须换）；报告里**不打印绝对路径**（只有「配置目录不存在」那条例外）。
+- 验收（**三条**；①③归 S7 跑（构建/测试服），②可机器执行但 S7 复核字面）：
+  1. `gradle build --offline` 退出码 **0**（取锁，见 §3）；`unzip -l build/libs/redtale_project-*.jar | grep -c "core/command/ConfigDriftCommand"` = **1**（无内部 record 时为 1；有 `$Scan` 时为 2，**以主类 `.class` 精确匹配 = 1 为准**）。
+  2. 形态：`grep -c "ConfigDriftCommand.node()" RedtaleCommand.java` = **1**；`grep -c 'literal("config")' ConfigDriftCommand.java` = **1**；`wc -l < ConfigDriftCommand.java` **≤200**；`grep -cE "net\.minecraft" ConfigDriftCommand.java` **>0**（要真用 MC 类，不是空壳）且 `grep -cE "Files\.write|createDirectories|\.delete\(|reload\(" ConfigDriftCommand.java` = **0**（纯只读）；`git status --porcelain` 恰 **3 条**。
+  3. 测试服（S7 起停 + RCON）：`/redtale config drift` 首次输出**逐字** `[redtale] 配置漂移：一致 88 · 内容不同 8 · 仅 live 有 4（live 共 100 份）` + 第二行点满 8 个名字（字典序：`attack_speed.json5, damage.json5, drops/ember_guard.json5, enchantments/soul_reap.json5, enchantments/super_sharpness.json5, items/demo_chestplate.json5, items/demo_robe.json5, mobs/ember_guard.json5`，不再折「…等」）+ 第三行 4 个名字，返回 **8**。反事实：手工在 live `config/redtale_project/crit.json5` 末尾加一行 `// drift probe`（**命令每次现读，不用重启**）→ 再跑输出 `一致 87 · 内容不同 9 · 仅 live 有 4`、第二行出现 `crit.json5` 且仍按字典序、返回 9；把该行删掉 → 退回 8。**若首跑读数与 88/8/4 不符：先核 `E:/server-test` 是否在两次验收之间被 reload/补种改过（份数变了就按现数报，别硬凑）**。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8113,7 +8160,8 @@ fi
 
 | C118 | **`levels/` + `jobs/` 的顶层 + `curve` 子键未知键零尺**（R168 新开）→ **T-0163（R168 派）** | R168 现查：三把等级/职业尺（`check_progress` 管 schema + 属性键、`check_progress_base` 管 `curve.base` 夹顶、`check_professions` **只扫 `professions/`**）**「多写一个键」零覆盖**（`grep -c "未知"` 前两把各 0）；`ProgressSpec` 六个顶层读取点里 **4 个 null 静默**（`name:45` → 显示裸 id、`max_level:52` → 职业静默落 50、`attributes:81` → 升级不涨属性、`exp_sources:99` → 只吃 kill），`curve` 子键 `base`/`growth`/`exponent` 走 `num()` **`el == null` 直接返 fallback 零 WARN**（`bse: 80.0` 让 miner 曲线整体上移到 100.0 且 `check_progress_base` 照样全绿）。**反证不是新范式**：兄弟面 `check_professions.py:104-105` 就有同形 `TOP_KEYS` + 未知键分支。同族第八例，第三次两级同卡（顶层 6 + 曲线 4）。基线 **4 份 / 4 曲线 / 顶层 23 处·6 种 / 曲线 12 处·4 种 / 0 条**；反事实 `24·7` / `12·5` / `23·6`+`12·4`·**4 条**（`base` 4/4 全覆盖 ⇒ 全库改名可造全同组；`exponent` 只 1/4 有 ⇒ 换它算术必错）**R169 验**：3/3 逐字命中（反事实 `24·7` / `12·5` / `23·6`+`12·4`·4 条）+ 判据④四边界（`levels` 缺失 `3 份/3 曲线/18 处·6 种/9 处·4 种`、坏档 `5 份/4 曲线/23 处/12 处`、顶层数组、`curve` 非对象 `3 曲线/9 处·3 种`）、`check_all` **86/86**、109 行 | 已收口 |
 
-| C119 | **`affix_pools/*.json5` 的顶层 + `slots` 子键未知键零尺**（R169 新开）→ **T-0164（R169 派）** | R169 现查：两把池尺 `check_affix_pool_refs` 管池内词条 id 引用、`check_affix_reach` 管等级/类型可达且 `slots` 只读三个已知键（`:93-97,118-122`），**「多写一个键」零覆盖**（`grep -n "未知"` 两把各 0，且 `grep -c "未知" AffixPools.java` = **0**）；`parsePools:112` 的 `slots:` 缺键 `object()` 返回 null **不告警** ⇒ 三段槽位全 0、整池一件词条都不摇；`slots.prefx` 让 `integer(slots,"prefix",0)` 静默返 0；顶层段名 `prefx:` 让 `object(root,kind)` 返 null + `continue` 零 WARN，`pick` 无候选后外层 `break` ⇒ 槽位静默留空；`applies_To:` 让 `strings()` 返空表 ⇒ 池永不命中任何基底。同族第九例，第四次两级同卡（顶层 6 + `slots` 3）。基线 **2 份 / 顶层 11 处·6 种 / slots 6 处·3 种 / 0 条**；反事实 `12·7` / `slots 6·4` / `11·6`+`6·3`·**2 条**（`slots.prefix` 2/2 全覆盖 ⇒ 全库改名可造全同组；顶层 `core` 只 1/2 用 ⇒ 顶层不能这么做）。**同族扫描结论**：`skill_trees` 早有两处 WARN、`professions`/`scripts`/`skills`/`spawn_rules`/`display`/`spawn` 已有尺 ⇒ 本卡做完「未知键」族收口 | 无 |
+| C119 | **`affix_pools/*.json5` 的顶层 + `slots` 子键未知键零尺**（R169 新开）→ **T-0164（R169 派）** | R169 现查：两把池尺 `check_affix_pool_refs` 管池内词条 id 引用、`check_affix_reach` 管等级/类型可达且 `slots` 只读三个已知键（`:93-97,118-122`），**「多写一个键」零覆盖**（`grep -n "未知"` 两把各 0，且 `grep -c "未知" AffixPools.java` = **0**）；`parsePools:112` 的 `slots:` 缺键 `object()` 返回 null **不告警** ⇒ 三段槽位全 0、整池一件词条都不摇；`slots.prefx` 让 `integer(slots,"prefix",0)` 静默返 0；顶层段名 `prefx:` 让 `object(root,kind)` 返 null + `continue` 零 WARN，`pick` 无候选后外层 `break` ⇒ 槽位静默留空；`applies_To:` 让 `strings()` 返空表 ⇒ 池永不命中任何基底。同族第九例，第四次两级同卡（顶层 6 + `slots` 3）。基线 **2 份 / 顶层 11 处·6 种 / slots 6 处·3 种 / 0 条**；反事实 `12·7` / `slots 6·4` / `11·6`+`6·3`·**2 条**（`slots.prefix` 2/2 全覆盖 ⇒ 全库改名可造全同组；顶层 `core` 只 1/2 用 ⇒ 顶层不能这么做）。**同族扫描结论**：`skill_trees` 早有两处 WARN、`professions`/`scripts`/`skills`/`spawn_rules`/`display`/`spawn` 已有尺 ⇒ 本卡做完「未知键」族收口。**R170 验**：3/3 逐字命中（反事实 `12·7` / `slots 6·4` / `11·6`+`6·3`·2 条逐文件，C 组汇总与基线**一字不差**）+ 判据④四边界（缺目录 1 条无栈、坏档 `3 份/键不计`、顶层数组、`slots` 非对象顶层照计 `slots 3 处`）；`check_all` **87/87**、93 行 | 已收口（「未知键」族九面全清） |
+| C120 | **`/redtale config sync`（`config drift` 的可写出口）**（R170 新开，**未派**） | R170 实测 live 100 份里有 **8 份内容滞后于 jar**（`ensureDefaults` 只补缺不覆盖），T-0165 只解决「看得见」（只读命令 + 返回漂移数）。真正要决策的是**怎么处理**：①覆盖 live（会丢掉服主手改的那几行，得先备份）；②只打清单让服主手工合；③命令带 `--apply` + 先写 `*.bak`。**不立即派的理由**：写 `E:/server-test/config/**` 属「改服」，且正式服的同类操作**只能 Aki 亲手做** ⇒ 语义要 Aki 拍，不能我先定 | Aki（默认 A = 只列清单、不写盘） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

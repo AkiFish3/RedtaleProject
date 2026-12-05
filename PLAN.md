@@ -3853,3 +3853,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R169-a | **同族收口前先做「面普查」**：把 `defaults/` 的每个子目录与根文件列出来，对每一面核三件事 —— ①有没有 `check_*` 在读它、②读的那个脚本有没有「未知键」分支、③它的 L1 解析器有没有未知键 WARN。三列都空的面才是真缺口。本轮普查结果：14 子目录 + 6 根文件里，**真静默只剩 `affix_pools/` 一面**（`skill_trees` 因 `SkillTreeSpec:45,53` 早有 WARN 排除）。没有这张表，「同族还要派几张」只能靠印象。 |
 | R169-b | **同一张卡里两级覆盖率可以不同，C 组必须选覆盖率 100% 的那一级的键**：本面 `slots.prefix` 2/2 ⇒ 可做全库改名全同组；顶层 `core` 只 1/2 份有（`armor_common` 无 `core` 段）⇒ 顶层做同样操作会剩 1 份旧键、`种` 算错。R167-a（哪一级）/ R168-b（哪个键）到本轮合流为一句话：**先量覆盖率，再选级、再选键**。 |
 | R169-c | **卡面必须把「静默的那批」与「有 WARN 但仍入白名单的那批」分开写**：`AffixPools` 里 `id`（`resolveId`）、`slots` 非对象、`applies_to` 非数组 三处**都有 WARN**，但白名单来源是**读取点**不是「静默集合」（R162-c）⇒ 漏收它们会让尺把合法键报成未知键。写法：白名单表里对每个键标「静默 / 有 WARN」，实现者不会误删。 |
+
+## R170 · 2026-12-06 00:2x~00:5x · 验 T-0164（词条池两级键尺，「未知键」族九面收口）+ 实测「jar 默认 ↔ live 配置」漂移 8 份 + 派 T-0165（`/redtale config drift`）
+
+- **验收 T-0164 → VERIFIED**（3/3 逐字 + 判据④四边界，S8 零偏差）：① 基线 `共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 0 条问题` EXIT=0、`-v` 首行 `已检查 2 份词条池 · 白名单 顶层 6 键 / slots 3 键`；② 反事实 A `armor_common` 顶层加 `icon` → `12 处/7 种`+`6·3`+1 条、B `sword_common` 单文件 `slots.prefix→prefx` → `11·6`+`slots 6 处/4 种`+1 条、C **两份 2 处** `slots.prefix→prefx` → `11·6`+`6·3`+**2 条**（逐文件各 1 条，汇总与基线**一字不差**，R164-a 第五次落地）各 EXIT 1/1/1；③ `check_all` **87/87 红 0**、wc **93**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条（numstat `1 0` + `2 1`）。判据④四边界：`affix_pools/` 缺失 → `0 份/0 处/0 种/1 条` + `affix_pools目录读取失败` 无栈；`zz_bad` 语法错 → `3 份 / 11 处 / 6 处`（**份含坏档、键不计**，R168-a）+1 条；`zz_arr` 顶层数组 → 同数 + `顶层不是对象` 1 条；`armor_common` 的 `slots` 写成字符串 → 顶层照计 `11·6`、`slots 3 处/3 种`、1 条 `slots 不是对象，已跳过该 slots`。**R161-a 复核**：两份 `slots: { prefix: 1,` 各恰 1 处（`:6`），整串替换只命中数据区。
+- **「未知键」族收口（九面）**：`enchantments`(T-0157) / `items`(T-0158) / `mobs`(T-0159) / `affixes`(T-0160) / `drops`(T-0161，两级) / `sets`(T-0162，两级) / `levels`+`jobs`(T-0163，两级) / `affix_pools`(T-0164，两级) + 配置面(T-0156) —— 十张卡、七把内容面尺 + 一把配置面尺，`check_all` 78→87。按 R169-a 的面普查表，`defaults/` 14 子目录 + 6 根文件**已无静默面**（`skill_trees` 有原生 WARN）。
+- **本轮新发现（C90 的第三次证据，且这次是量的）**：`ConfigStore.ensureDefaults()`（`:191-206`）是 `Files.exists → continue` ⇒ jar 更新过的默认文件**永远到不了已有服**。离线实测 live（`E:/server-test/config/redtale_project`）**100 份 `.json5`**：CRLF→LF 归一后 **一致 88 · 内容不同 8 · 仅 live 有 4**；**按原始字节比 9 份不同 ⇒ 有 1 份仅 EOL 差异**。8 份滞后逐份 `diff` 看过，全是 live **缺 jar 新增的键/注释**（不是服主手改）：`attack_speed.json5`（缺 D19 之后整段注释与 4 个效应键）、`damage.json5`（缺 `category_attributes` 两条分轴）、`drops/ember_guard.json5`、`enchantments/soul_reap.json5`、`enchantments/super_sharpness.json5`、`items/demo_chestplate.json5`、`items/demo_robe.json5`（缺 `rev:1` + `set_id`）、`mobs/ember_guard.json5`。仅 live 有 4 份 = R159-a 记的残留（`items/probe_hungry` / `items/t_test_sword` / `items/t_upg_sword` / `weapon_attributes/test_sword`）。
+- **派 T-0165**（在制品 1/3）：新建 `core/command/ConfigDriftCommand.java`（≤200 行，纯只读）+ `RedtaleCommand.java` **只加 1 行**（`.then(ConfigDriftCommand.node())`，`display` 之后）。命令每次现读、不用重启；返回值 = 「内容不同」份数（干净面 0）。派前预验：live 100 / jar 96 / 归一后 88·8·4、raw 9（EOL 陷阱）、`demo_chestplate` live mtime 比 jar **晚 183 秒**但内容滞后（mtime 不能当判据）。新开池 **C120**（`config sync` 可写出口，等 Aki 定语义；默认 A = 只列清单不写盘）。
+- 七门禁全 0（`check_all` **87/87 红 0**、`check_tasks` **165 张卡 · 在制品 1 · 0 问题**、`check_contracts` **144 条 · 0 问题**、`check_docs` 见门禁输出、`check_rounds` / `check_ownership` / `check_checkall` 各 0）。
+- 环境：**未构建**（本轮无 Java 改动 —— T-0165 是下轮构建）、**未启测试服**（T-0164 全离线；live 只做只读 `os.walk` 比对）、**正式服未触碰**、夹具 `E:/tmp/r170fx` 与 `tools/__pycache__` 已清、无构建锁。
+- 收尾：`docs/ROUND-R170-POOLKEYS.md`、PLAN §13 R170 + §13.173、ROUNDS、TASKS（T-0164 VERIFIED + T-0165 OPEN + 池 C119 收口 / C120 新开）、CONTRACTS §4.145、协作板 §3。
+- 下轮：构建 + 起测试服验 **T-0165**（首跑逐字 `一致 88 · 内容不同 8 · 仅 live 有 4（live 共 100 份）`、8 个名字点满、返回 8；反事实加一行 `// drift probe` → 87·9·4 且点名 `crit.json5`、返回 9）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C108 二档附魔（D-02 行为面）/ C102 datapack 孤儿 / C105 / C110 / C120 待拍板。
+
+### §13.173 R170 的三条口径（漂移判据只能用内容 / 归一不是洁癖 / 收口要有验收清单）
+
+| 编号 | 口径 |
+|---|---|
+| R170-a | **「jar 默认 ↔ live 配置」漂移只能用内容判断，不能用 mtime/大小**：`ensureDefaults` 落盘写的是「现在」，首启后 live 的 mtime **必然晚于** jar 源码 mtime —— 实测 `items/demo_chestplate.json5` live 比 jar「新」183 秒，内容却滞后（缺两行）。mtime 只对「reload 前后同一进程内比」有意义（`ConfigDiff` 就是这么用的），跨「jar 版本 ↔ 已落地文件」无效。 |
+| R170-b | **EOL 归一不是洁癖，是必需步骤**：同一批 100 份，raw 字节比 9 份不同、CRLF→LF 归一后 8 份 —— 那 1 份纯 EOL 差异会变成假红，且**看起来和真漂移一模一样**（整份 diff 全红）。凡跨「Windows 落盘 ↔ jar 内资源」的字节比较，先归一再比；只在「同源同格式」时才允许 raw 比。 |
+| R170-c | **族收口要能报「几张卡、几把尺、门禁从多少到多少」**：本轮收口结论写成「十张卡 / 八把内容面尺 + 一把配置面尺 / `check_all` 78→87 / 14+6 面已无静默面」，而不是「大致做完了」。这一句同时是下一族派单的起点 —— 报不出清单就说明还有面没数。 |
