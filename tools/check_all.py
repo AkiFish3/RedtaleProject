@@ -105,6 +105,7 @@ TOOLS = (
     "check_mob_keys.py",  # top-level unknown-key safety net -- R164
     "check_affix_keys.py",  # top-level unknown-key safety net -- R165
     "check_drop_keys.py",  # top-level + entry unknown-key safety net -- R166
+    "check_set_keys.py",  # top-level + bonus-tier unknown-key safety net -- R167
 )
 
 
