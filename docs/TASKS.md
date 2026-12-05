@@ -7901,7 +7901,7 @@ fi
 
 ---
 
-### T-0163 · [OPEN] `tools/check_level_keys.py` —— `levels/` + `jobs/` 的「顶层 + curve 子键未知键」对账（M7 等级/职业面 / D1 等级经验线，对账网第七十四例，新开池 C118）
+### T-0163 · [VERIFIED] `tools/check_level_keys.py` —— `levels/` + `jobs/` 的「顶层 + curve 子键未知键」对账（M7 等级/职业面 / D1 等级经验线，对账网第七十四例，新开池 C118）
 
 - 派单：S7 · 2026-12-05 12:2x（R168）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R168 现查）：三把等级/职业尺 —— `check_progress.py`（T-0041，schema + 属性键）、`check_progress_base.py`（T-0123，`curve.base` 超硬顶夹顶）、`check_professions.py`（T-0062，**只扫 `professions/`**，`--dir` 默认 `defaults/professions`）—— **「多写一个键」零覆盖**（`grep -c "未知" tools/check_progress.py tools/check_progress_base.py` = `0` / `0`，`grep -ln "levels/\|jobs/" tools/*.py` 只有这三份，`check_trees.py` 只借用 `jobs/` 做 `classes` 对齐）。同族第八例，**第三次两级同卡**（顶层 6 键 + `curve` 子键 4 键）。
@@ -7937,6 +7937,48 @@ fi
      - C（**curve 子键全库改名**，4 处全动）：把 4 份里的 `    base: ` **全改成** `    bse: ` → **恰 4 条**（`levels/main.json5` / `jobs/mage.json5` / `jobs/miner.json5` / `jobs/warrior.json5` **各 1 条**）、末行 `共 4 份等级/职业定义 · 4 条曲线 · 顶层 23 处/6 种 · 曲线 12 处/4 种 · 4 条问题`、EXIT=1。**C 组是本卡的重点**：汇总数字与基线**完全一样**（`23/6` 与 `12/4` 一字不差），只有问题数 0→4 —— 专测「问题清单不是从汇总行反推的」（R164-a）。**构造前提（R167-a）**：`base` 覆盖率 **4/4** 才能做「全库改名」全同组；换 `exponent`（1/4）做同一操作会剩 3 份 `base`、`种` 变 5、算术全错。
      - 三组问题数逐字 **1 / 1 / 4**，EXIT **1 / 1 / 1**。**R161-a 纪律**：4 份文件头部都有 `//` 注释块（`levels/main.json5` 注释里出现 `attributes` / `curve` 字样，`jobs/miner.json5` 注释里出现 `exp_sources`）⇒ 改之前先 `grep -n` 确认命中行在数据区；**B 组必须限定在 `jobs/miner.json5` 单文件**（`base: ` 在 4 份里都有，全库替换就变成 C 组）。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 86 个脚本 · 跑成 86 · 跳过 0 · 红 0`**；`wc -l < tools/check_level_keys.py` **≤150**；`grep -c "def main" tools/check_level_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_level_keys.py` = **0**（只禁 `net.minecraft` **带点**，`minecraft:` 字符串在数据里出现是正常的）；`python -m py_compile tools/check_level_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_level_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-05 15:29 · 完成 · `tools/check_level_keys.py`（新建 109 行）+ `tools/check_all.py`（+1 行，85→86）+ `docs/TASKS.md`（本卡状态/进度） · 构建：卡禁 gradle，未取锁、未构建（无 Java 改动） · 自测：基线逐字 `共 4 份等级/职业定义 · 4 条曲线 · 顶层 23 处/6 种 · 曲线 12 处/4 种 · 0 条问题` EXIT=0，`-v` 首行逐字；反事实 A `24 处/7 种`+`12·4`·1 条、B `23·6`+`12 处/5 种`·1 条、C `23·6`+`12·4`·4 条（C 汇总与基线全同），各 EXIT=1；判据④六边界（levels/jobs 分别及同时缺失、语法错、顶层数组、curve 非对象）各恰 1~2 条无栈且其余照核；`check_all` 86/86 红 0、wc 109≤150、`def main`=1、禁词 0、`py_compile` 静默、git 恰 3 条；夹具与临时脚本已删，待 S7 离线收口验。
+- 2026-12-05 18:2x · **S7 验收 → VERIFIED（3/3 逐字 + 判据④四边界，S8 零偏差）** · 基线 `共 4 份等级/职业定义 · 4 条曲线 · 顶层 23 处/6 种 · 曲线 12 处/4 种 · 0 条问题` EXIT=0、`-v` 首行 `已检查 4 份等级/职业定义 · 白名单 顶层 6 键 / 曲线 4 键`；反事实 A `icon` → `24 处/7 种`+`12·4`+1 条、B `jobs/miner` 单文件 `base→bse` → `23·6`+`12 处/5 种`+1 条、C **全库 4 处** `base→bse` → `23·6`+`12·4`+**4 条**（逐文件各 1 条，汇总与基线一字不差），各 EXIT 1/1/1；`check_all` **86/86 红 0**、wc **109**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条（numstat `1 0` + `2 1`）。附验判据④四边界：`levels/` 缺失 → `3 份 / 3 曲线 / 顶层 18 处/6 种 / 曲线 9 处/4 种` + 1 条 `levels目录读取失败` 无栈、`jobs/` 照核；`zz_bad` 语法错 → `5 份 / 4 曲线 / 23 处 / 12 处` + 1 条（**份含坏档、键不计**，R168-a）；`zz_arr` 顶层数组 → 同上 + `顶层不是对象` 1 条；`miner` 的 `curve` 写成字符串 → `4 份 / 3 曲线 / 23 处 / 9 处/3 种` + 1 条 `curve 不是对象，已跳过该曲线`、其余 3 份照核。**口径复核**：C 组替换前 `grep -n "    base: "` 四份各恰 1 处（`main:11` / `mage:10` / `miner:10` / `warrior:9`），全在数据区，R161-a 成立。
+
+---
+
+### T-0164 · [OPEN] `tools/check_affix_pool_keys.py` —— `affix_pools/` 的「顶层 + `slots` 子键未知键」对账（M3 内容面 / D1 装备词条线，对账网第七十五例，新开池 C119）
+
+- 派单：S7 · 2026-12-05 18:2x（R169）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R169 现查）：两把在役池尺 —— `check_affix_pool_refs.py`（池引用 ↔ 词条定义存在性）、`check_affix_reach.py`（等级/类型可达性，`slots` 只按 `prefix`/`suffix`/`core` 三个已知键取值，`:93-97,118-122`）—— **「多写一个键」零覆盖**（`grep -n "未知" tools/check_affix_pool_refs.py tools/check_affix_reach.py` 零命中，`grep -c "未知" src/main/java/com/redtale/project/items/AffixPools.java` = **0**）。同族第九例（配置/附魔/物品/怪物/词条/掉落/套装/等级职业/**词条池**），**第四次两级同卡**（顶层 6 键 + `slots` 子键 3 键）。
+- **同族扫描结论（R169 回答 PLAN §13 R168「同族第九张之前先问还有没有别的面」）**：`defaults/` 14 个子目录 + 6 个根文件全过一遍 —— `skill_trees/` 已在 `SkillTreeSpec.java:45,53` 对**顶层与节点**都做未知键 WARN（不是静默面，离线尺优先级低）；`professions/` 由 `check_professions.py:104-105` 覆盖；`scripts/` `skills/` `spawn_rules/` `display` `spawn` 五面已有尺；**只剩 `affix_pools/` 这一面是真静默**。做完这张，「未知键」族收口。
+- 为什么是静默（读源码坐实，唯一读取点 `items/AffixPools.java` 的 `parsePools`，`:83-120`）：
+  - `slots:` → `slot:` ⇒ `:112` `object(root, "slots", …)` 对**缺键**返回 `null` **不告警**（只有「键在但不是对象」才 WARN，`:171-177`）⇒ `:114-116` 三处 `integer(slots, …)` 全走 0 ⇒ 该池三段槽位全 0、`AffixRoller.roll` 一件词条都不摇（`slots[i]==0` 直接不进循环）⇒ **整套池静默失效**；
+  - `slots.prefix:` → `slots.prefx:` ⇒ `:114` `integer(slots, "prefix", 0, …)` 只认字面量 `prefix`，缺键直接 `return 0` **零 WARN**（`integer()` 只在「非数字」时 WARN）⇒ 前缀段 0 槽、后缀/核心照旧，`check_affix_reach` 也只读三个已知键、看不出少了前缀；
+  - **顶层段名 typo** `prefix:` → `prefx:` ⇒ `:100` `object(root, kind, …)` 缺键返回 null、`:101` `continue` **零 WARN** ⇒ 该段零候选；若该段 `slots` 仍 >0，`AffixRoller.pick` 无候选直接 `return null`、外层 `break`（`:129-131`）⇒ 槽位静默留空；
+  - `applies_to:` → `applies_To:` ⇒ `strings(root, "applies_to", …)` 缺键返回空表 **零 WARN** ⇒ `AffixRoller.poolFor` 永不命中，该池对任何基底都无效（`check_affix_pool_refs` 只核池内词条 id、不核 `applies_to` 键名）；
+  - `id:` / `slots:`（非对象）/ `applies_to:`（非数组）**有** WARN，仍必须入白名单（R162-c：白名单来源是**读取点**）。
+- 独占文件（**唯一可写**）：
+  - `tools/check_affix_pool_keys.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_affix_pool_keys.py",`，86→87）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改 `src/main/resources/redtale/defaults/**`（含 2 份池文件本身）、不改 `src/**`、不改任何其它 `tools/check_*.py`、**不核 `slots` 的数值域/符号**（`check_affix_reach` 管可达、`AffixRoller:140` 只管 `weight <= 0`）、**不核段内的词条 id**（归 `check_affix_pool_refs`）、**不核 `applies_to` 的基底名合法性**（归 `check_weapon_affix_pool` / `check_items`）、不核「缺键」、不取构建锁、不跑 gradle（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`（`sys.path` 写法同 `check_level_keys.py:8-10`）；照 `check_numeric.py:31` 先做单引号键归一：`SINGLE_KEY = re.compile(r"'([^'\n]+)'(\s*:)")` → `SINGLE_KEY.sub(r'"\1"\2', text)`。
+  - `DEFAULT_DIR = "src/main/resources/redtale/defaults"`，扫 `<dir>/affix_pools/*.json5`；`--dir` 覆盖（指 **defaults 根**，与 `check_level_keys` / `check_drop_keys` / `check_set_keys` 同口径）；`-v` 开关。
+  - 白名单**两组**（各一个 `frozenset`，常量名 `POOL_KEYS` / `SLOT_KEYS`）：
+    - `POOL_KEYS` = `id` / `applies_to` / `slots` / `prefix` / `suffix` / `core`（读取点 `:89` / `:117` / `:112` / `:100` 的 `KINDS` 三值，`KINDS` 定义在 `:46`）；
+    - `SLOT_KEYS` = `prefix` / `suffix` / `core`（读取点 `:114-116`）。
+    - **覆盖率（R168-b 前置，已逐键数过）**：`id`/`applies_to`/`slots`/`prefix`/`suffix` **2/2 份**，`core` **只 1/2 份**（`armor_common` 无 `core` 段、`slots.core: 0`）；`slots` 三个子键 **2/2 份**。⇒ 顶层**不能**用 `core` 做「全库改名」全同组，`slots` 级三个键都可（本卡 C 组选 `prefix`）。
+  - 判据（**四条，全部机判**）：
+    1. 每份文件的**每一个顶层键必须 ∈ `POOL_KEYS`** → `<文件名>: 未知顶层键 <k>（AffixPools.parsePools 不读、该段/该属性静默失效）`；`slots` 对象里的**每一个键必须 ∈ `SLOT_KEYS`** → `<文件名>: slots 未知键 <k>（AffixPools.integer 不读、该段槽位静默归 0）`。每键一条、不合并。**文件名不带目录前缀**（`affix_pools/` 内无同名文件）。
+    2. 汇总末行逐字 `共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 0 条问题`（`处` = 逐键求和、`种` = 该级去重键种类数；两级分开计数、**不合并**，R166-a）。EXIT 0=干净 / 1=有问题。**`份` 含解析失败的文件**（R168-a 家族口径）：坏档计入 `份`、其键/`slots` 数据整份不计。
+    3. `-v` **多一行**逐字 `已检查 2 份词条池 · 白名单 顶层 6 键 / slots 3 键`（两个数字都是**白名单长度常量**）。**注意**：本面顶层实测 `种` 恰 6、`slots` 实测 `种` 恰 3 ⇒ **第三次两级同时**撞上耦合幻觉（R164-c / R167-c / R168-c），且 `core` 只 2 份里 1 份用（`种` 里仍有它，因为 `slots.core` 两份都写了）⇒ 契约必须两处分别声明「常量 vs 实测、两者独立」（R168-c）。
+    4. 目录不可读 → **恰 1 条** `affix_pools目录读取失败` + EXIT=1、**不抛栈**；单份文件解析失败（语法错 / 顶层非对象）→ **恰 1 条** `<文件名> 解析失败：<原因>`、继续核其余文件、不抛栈、该份键/`slots` 不计入（但计入 `份`）；`slots` 值不是对象 → **恰 1 条** `<文件名>: slots 不是对象，已跳过该 slots`、其余照核、该份 `slots` 两级计数不计入（顶层照计）。
+- 验收（**三条**，全部离线）：
+  1. **基线**：`python tools/check_affix_pool_keys.py` → 末行逐字 **`共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 2 份词条池 · 白名单 顶层 6 键 / slots 3 键`**。
+  2. **反事实三组**（`--dir` 指向夹具根的**副本**，**每组从干净 defaults 重拷一份**，用完即删）。**算术已在 R169 派单前用探针实测过，不要自己推**：
+     - A（**顶层**纯多余键）：`armor_common.json5` 的 `  id: "armor_common",` 行后**加一行** `  icon: "minecraft:book",` → 恰 1 条、文案含 `未知顶层键 icon`、末行 `共 2 份词条池 · 顶层 12 处/7 种 · slots 6 处/3 种 · 1 条问题`、EXIT=1；
+     - B（**`slots` 子键**单文件 typo）：`sword_common.json5` 的 `  slots: { prefix: 1, suffix: 1, core: 1 },` → `  slots: { prefx: 1, suffix: 1, core: 1 },`（**只改这一份**）→ 恰 1 条、文案含 `slots 未知键 prefx`、末行 `共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/4 种 · 1 条问题`（`处` 1:1 不变；`armor_common` 仍有 `prefix` ⇒ 集合只增不减 ⇒ `种` 3→4）、EXIT=1；
+     - C（**`slots` 子键全库改名**，2 处全动）：把两份的 `slots: { prefix: 1,` **都改成** `slots: { prefx: 1,` → **恰 2 条**（`armor_common` 1 + `sword_common` 1）、末行 `共 2 份词条池 · 顶层 11 处/6 种 · slots 6 处/3 种 · 2 条问题`、EXIT=1。**C 组是本卡的重点**：汇总数字与基线**完全一样**（`11/6` 与 `6/3` 一字不差），只有问题数 0→2 —— 专测「问题清单不是从汇总行反推的」（R164-a）；2 份的小样本必须**指名逐文件**（R167-b）。
+     - 三组问题数逐字 **1 / 1 / 2**，EXIT **1 / 1 / 1**。**R161-a 纪律**：两份文件头部都有 `//` 注释块（`sword_common` 注释含 `slots 是**投放层**…`、`armor_common` 注释含 `slots 是投放层…`）⇒ 改之前先 `grep -n` 确认命中行在数据区；**必须用 `slots: { prefix: 1,` 这整串替换**，不能只写 `prefix: 1,`（顶层段名行是 `prefix: { sharp: …`，虽不同串，但整串更稳）。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 87 个脚本 · 跑成 87 · 跳过 0 · 红 0`**；`wc -l < tools/check_affix_pool_keys.py` **≤150**；`grep -c "def main" tools/check_affix_pool_keys.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_affix_pool_keys.py` = **0**（只禁 `net.minecraft` **带点**，`minecraft:` 字符串在数据里出现是正常的）；`python -m py_compile tools/check_affix_pool_keys.py` 无输出；`git status --porcelain` 恰 **3 条**（`tools/check_affix_pool_keys.py` 新增 + `tools/check_all.py` 改 + `docs/TASKS.md` 改）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8069,7 +8111,9 @@ fi
 
 | C117 | **`sets/*.json5` 的顶层 + 加成档未知键零尺**（R167 新开）→ **T-0162（R167 派）** | R167 现查：两把套装尺（`check_set_pieces_sync` 管 `pieces`↔`set_id` 归属、`check_set_reach` 管档位件数可达）**「多写一个键」零覆盖**（`grep -c "未知"` 两把各 0），且 `items/SetSpec.java` 全文无 `未知键` 分支（兄弟解析器 `SkillTreeSpec.java:45,53` 反证）⇒ `bonuse:` / `peices:` `e == null` 直接 `return List.of()` **零 WARN**（整套装零加成 / `pieces` 空表且 `check_set_pieces_sync` 空表 vacuous true）、`stat:` 经 `AffixPools.object()` `return null` 零 WARN（该档零属性）。同族第七例，第二次两级同卡（顶层 4 + 加成 3）。基线 **2 份 / 5 档 / 顶层 8 处·4 种 / 加成 12 处·3 种 / 0 条**；反事实 `9·5` / `12·4` / `8·4`+`12·3`·**5 条**（C 组 5 档 `count` 全库改名，汇总与基线全同）**R168 验**：3/3 逐字命中（反事实 `9·5` / `12·4` / `8·4`+`12·3`·5 条）+ 判据④四边界（坏档 `3 份 / 5 档 / 8 处 / 12 处`、顶层数组 `2 份 / 4 处/4 种`、非对象档计数不变）、`check_all` **85/85**、94 行 | 已收口 |
 
-| C118 | **`levels/` + `jobs/` 的顶层 + `curve` 子键未知键零尺**（R168 新开）→ **T-0163（R168 派）** | R168 现查：三把等级/职业尺（`check_progress` 管 schema + 属性键、`check_progress_base` 管 `curve.base` 夹顶、`check_professions` **只扫 `professions/`**）**「多写一个键」零覆盖**（`grep -c "未知"` 前两把各 0）；`ProgressSpec` 六个顶层读取点里 **4 个 null 静默**（`name:45` → 显示裸 id、`max_level:52` → 职业静默落 50、`attributes:81` → 升级不涨属性、`exp_sources:99` → 只吃 kill），`curve` 子键 `base`/`growth`/`exponent` 走 `num()` **`el == null` 直接返 fallback 零 WARN**（`bse: 80.0` 让 miner 曲线整体上移到 100.0 且 `check_progress_base` 照样全绿）。**反证不是新范式**：兄弟面 `check_professions.py:104-105` 就有同形 `TOP_KEYS` + 未知键分支。同族第八例，第三次两级同卡（顶层 6 + 曲线 4）。基线 **4 份 / 4 曲线 / 顶层 23 处·6 种 / 曲线 12 处·4 种 / 0 条**；反事实 `24·7` / `12·5` / `23·6`+`12·4`·**4 条**（`base` 4/4 全覆盖 ⇒ 全库改名可造全同组；`exponent` 只 1/4 有 ⇒ 换它算术必错）| 无 |
+| C118 | **`levels/` + `jobs/` 的顶层 + `curve` 子键未知键零尺**（R168 新开）→ **T-0163（R168 派）** | R168 现查：三把等级/职业尺（`check_progress` 管 schema + 属性键、`check_progress_base` 管 `curve.base` 夹顶、`check_professions` **只扫 `professions/`**）**「多写一个键」零覆盖**（`grep -c "未知"` 前两把各 0）；`ProgressSpec` 六个顶层读取点里 **4 个 null 静默**（`name:45` → 显示裸 id、`max_level:52` → 职业静默落 50、`attributes:81` → 升级不涨属性、`exp_sources:99` → 只吃 kill），`curve` 子键 `base`/`growth`/`exponent` 走 `num()` **`el == null` 直接返 fallback 零 WARN**（`bse: 80.0` 让 miner 曲线整体上移到 100.0 且 `check_progress_base` 照样全绿）。**反证不是新范式**：兄弟面 `check_professions.py:104-105` 就有同形 `TOP_KEYS` + 未知键分支。同族第八例，第三次两级同卡（顶层 6 + 曲线 4）。基线 **4 份 / 4 曲线 / 顶层 23 处·6 种 / 曲线 12 处·4 种 / 0 条**；反事实 `24·7` / `12·5` / `23·6`+`12·4`·**4 条**（`base` 4/4 全覆盖 ⇒ 全库改名可造全同组；`exponent` 只 1/4 有 ⇒ 换它算术必错）**R169 验**：3/3 逐字命中（反事实 `24·7` / `12·5` / `23·6`+`12·4`·4 条）+ 判据④四边界（`levels` 缺失 `3 份/3 曲线/18 处·6 种/9 处·4 种`、坏档 `5 份/4 曲线/23 处/12 处`、顶层数组、`curve` 非对象 `3 曲线/9 处·3 种`）、`check_all` **86/86**、109 行 | 已收口 |
+
+| C119 | **`affix_pools/*.json5` 的顶层 + `slots` 子键未知键零尺**（R169 新开）→ **T-0164（R169 派）** | R169 现查：两把池尺 `check_affix_pool_refs` 管池内词条 id 引用、`check_affix_reach` 管等级/类型可达且 `slots` 只读三个已知键（`:93-97,118-122`），**「多写一个键」零覆盖**（`grep -n "未知"` 两把各 0，且 `grep -c "未知" AffixPools.java` = **0**）；`parsePools:112` 的 `slots:` 缺键 `object()` 返回 null **不告警** ⇒ 三段槽位全 0、整池一件词条都不摇；`slots.prefx` 让 `integer(slots,"prefix",0)` 静默返 0；顶层段名 `prefx:` 让 `object(root,kind)` 返 null + `continue` 零 WARN，`pick` 无候选后外层 `break` ⇒ 槽位静默留空；`applies_To:` 让 `strings()` 返空表 ⇒ 池永不命中任何基底。同族第九例，第四次两级同卡（顶层 6 + `slots` 3）。基线 **2 份 / 顶层 11 处·6 种 / slots 6 处·3 种 / 0 条**；反事实 `12·7` / `slots 6·4` / `11·6`+`6·3`·**2 条**（`slots.prefix` 2/2 全覆盖 ⇒ 全库改名可造全同组；顶层 `core` 只 1/2 用 ⇒ 顶层不能这么做）。**同族扫描结论**：`skill_trees` 早有两处 WARN、`professions`/`scripts`/`skills`/`spawn_rules`/`display`/`spawn` 已有尺 ⇒ 本卡做完「未知键」族收口 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
