@@ -2209,3 +2209,25 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本命令**：不做 prune（删产物 = 自动删文件，风险归 C102 的可写出口，等 Aki）；不做内容比较（`effects` / `max_level` 与配置是否一致归 C121，**必须复用 `EnchantmentGenerator` 的键映射**）；不覆盖 `weapon_attributes/` 面（C122）；不进 `check_all`（离线门禁不读 world）。
 - **改口径时的锁步点**：改生成器的产物目录名或扩展名，必须同步本命令的两侧后缀常量与 `EnchantListCommand`；改「只写不删」语义（改成 prune），基线读数与 C102 一并失效，需重测并更新本表。
+
+### 4.147 `/redtale datapack enchant` 真机收口（T-0166 VERIFIED）+ `/redtale weaponattr` 接口冻结（T-0167，R172 派）
+
+- **T-0166 收口结论**：3/3 通过（构建 / 形态 / 真机 `18·17·1·0` + 返回 **1**，反事实 `zz_probe.json5` → `18·18·1·1` + 返回 **2**）。**IO 异常兜底并入契约**：S8 提交时卡面未规定，实现在 `try { scan(...) } catch (IOException)` 单行输出 `[redtale] 附魔产物对账扫描失败：<message>` 且返回 0 —— 与 T-0165 同族兜底一致，**认可并冻结**（后续同族命令照这个句式）。
+- **`/redtale weaponattr` 接口冻结（T-0167）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 类 | `core/command/WeaponAttrDriftCommand.java`（≤200 行，纯只读：不写、不删、不 `reload`） |
+  | 签名 | `public static LiteralArgumentBuilder<CommandSourceStack> node()`；`public static String text(int produced, int refs, List<String> orphan, List<String> missing)` |
+  | 挂载 | 根级 `.then(WeaponAttrDriftCommand.node())`，插在 `.then(DatapackDriftCommand.node())` 之后；**禁止**再挂一个同名 `literal("datapack")`（Brigadier `children` 以名字为键，后者静默覆盖前者 ⇒ `/redtale datapack enchant` 消失且 `check_commands` 全绿，R172-b） |
+  | 产物根 | `src.getServer().getWorldPath(LevelResource.DATAPACK_DIR).resolve("redtale_project/data/redtale_project/weapon_attributes")`，只扫本层 `.json` |
+  | 期望集 | `RedtaleCore.get().contentItems().all()` 里 `weaponAttributes()` 经 **`WeaponAttributesGenerator.normalizeRef`** 归一化、命名空间 == `WeaponAttributesGenerator.NAMESPACE`（`redtale_project`）的 **path 段**，`TreeSet` 去重 |
+  | 外部引用 | `bettercombat:*` 等非自家命名空间**不计入期望集**（`WeaponAttributesGenerator:100-105` 无定义时 `continue`，无产物是正常态） |
+  | 比较口径 | `orphan = 产物 − 引用`、`missing = 引用 − 产物`，各自字典序；子目录型 path（`foo/bar`）本卡不覆盖（只扫本层，写进类注释） |
+  | 返回值 | `orphan.size() + missing.size()`（干净面 0） |
+  | 输出 | `[redtale] 武器动作产物对账：产物 <p> · 引用 <r> · 仅产物有 <o> · 仅引用有 <m>` + 两行清单（各最多 8 个，超出折 `…等 N 份`）；目录缺失 / IO 失败 → 恰 1 行 + 返回 0 |
+  | 基线（2026-12-06 12:5x 实测） | 产物 **1**（`test_sword.json`）/ 内部引用 **1**（`t_test_sword`）/ 仅产物有 **0** / 仅引用有 **0** / 返回 **0** |
+  | 反事实 | A：live 加 `items/zz_probe.json5`（`weapon_attributes: "redtale_project:zz_probe"`）+ `reload` → `1 · 2 · 0 · 1` + `  仅引用有：zz_probe`、返回 **1**；B：删 `t_test_sword.json5` 的 `weapon_attributes:` 行 + `reload` → `1 · 0 · 1 · 0` + `  仅产物有：test_sword`、返回 **1**；两例均需还原 + `cmp IDENTICAL` |
+
+- **不归本命令**：不做 prune（C102 的可写出口，等 Aki）；不做产物内容比较（产物里 `attack`/`two_handed` 与配置是否一致 = C121 同族，需复用生成器映射）；不覆盖 `data/bettercombat/weapon_attributes/`（外部命名空间产物，那是别人的 jar）；不进 `check_all`（离线门禁不读 world）；不覆盖子目录型 path。
+- **改口径时的锁步点**：改 `WeaponAttributesGenerator.NAMESPACE` / `CONFIG_DIR` / `normalizeRef` 语义，本命令自动跟随（复用而非复制）；改「只写不删」为 prune，基线读数与 C102 一并失效，需重测。
