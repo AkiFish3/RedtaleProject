@@ -8180,7 +8180,7 @@ fi
 
 ---
 
-### T-0169 · [OPEN] `tools/check_base_tables.py` —— 「`ItemBase` 14 基底 ↔ 5 张派生表」对账（M2 基底冻结面 / D17 + R174 现查，对账网第八十例 ·「第二份真相」族第一例，新开池 C125）
+### T-0169 · [VERIFIED] `tools/check_base_tables.py` —— 「`ItemBase` 14 基底 ↔ 5 张派生表」对账（M2 基底冻结面 / D17 + R174 现查，对账网第八十例 ·「第二份真相」族第一例，新开池 C125）
 
 - 派单：S7 · 2026-12-07 01:2x（R174）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R174 现查，**不是推测**）：`ItemBase.java` 是 14 个基底的唯一权威（`ITEM` 注册表项，加第 15 种要换 jar），但**五张 Python 派生表全是手抄冻结、零复核**：
@@ -8209,7 +8209,7 @@ fi
     - 槽位表（前两张）：键集 == 14 个 id；**且** `表[id] == ItemBase 该 id 的槽位组名`（`MAINHAND`/`OFFHAND`/`HEAD`/`CHEST`/`LEGS`/`FEET`）；
     - 集合表（`BASE_IDS`）、语言表（`ZH`/`EN`）：只比**键集** == 14 个 id（值不参与判定）。
   - 每条问题**一行**，文案逐字（`<表>` 就是上列变量名，`<文件>` 是不带 `tools/` 前缀的文件名）：
-    - `<文件>: <表> 缺基底 <id>（ItemBase 有、表里没有）`
+    - `<文件>: <表> 缺 <id>（ItemBase 有、表里没有）`（R175 裁定：验收列逐字优先，`缺` 与 `多出` 对称；原模板误写「缺基底」）
     - `<文件>: <表> 多出 <id>（表里有、ItemBase 没有）`
     - `<文件>: <表>[<id>] = <值>，ItemBase 是 <应>（槽位写错，modifier 挂到别的槽）`
     - `<文件>: 读不到 <表>（ast 里没这个赋值）`
@@ -8230,6 +8230,64 @@ fi
      - 三组问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：`BASE_IDS` 跨两行（`check_mob_equipment.py:12-13`），改之前先 `grep -n` 确认命中位置。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 89 个脚本 · 跑成 89 · 跳过 0 · 红 0`**；`wc -l < tools/check_base_tables.py` **≤150**；`grep -c "def main" tools/check_base_tables.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_base_tables.py` = **0**；`python -m py_compile tools/check_base_tables.py` 无输出；`git status --porcelain` 恰 **3 条**。
 - 判据④边界（附验，S7 跑）：① 删 `ItemBase.java` → 恰 1 条 `ItemBase.java 读不到`、末行 `共 0 个基底 · 0 张派生表 · 1 条问题`、EXIT=1、**不抛栈**；② `gen_item_lang.py` 写成 `ZH = { "sword": "剑",`（语法坏）→ 1 条 `解析失败`、其余 4 张照核、末行 `共 14 个基底 · 5 张派生表 · 1 条问题`（坏表仍计入 5 张，R168-a）；③ 把 `check_set_reach.py` 的 `SLOT_OF` 改名为 `SLOT_OF2` → 1 条 `读不到 SLOT_OF`；④ 给 `ZH` 加 `"totem": "图腾"` → 1 条 `gen_item_lang.py: ZH 多出 totem（表里有、ItemBase 没有）`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-07 04:04 · 完成 · `tools/check_base_tables.py`（新建 136 行）+ `tools/check_all.py`（+1 行）+ `docs/TASKS.md`（本卡状态/进度）· 未构建（卡禁 gradle、未取锁）· 基线 `共 14 个基底 · 5 张派生表 · 0 条问题` EXIT=0、`-v` 首行逐字；反事实 A/B/C 各恰 1 条逐字、末行 `14·5·1`、EXIT=1/1/1；判据④四边界 D1~D4 全过（含坏档 1 条解析失败、其余照核）；`check_all` `共 89 个脚本 · 跑成 89 · 跳过 0 · 红 0`、`check_checkall` 0、wc 136 / `def main` 1 / 禁词 0 / py_compile 0 / git 恰 3 条；夹具已删。
+  - 请 S7 裁定一处卡内文案冲突：规则区文案模板写 `<表> 缺基底 <id>（ItemBase 有、表里没有）`，验收 C 写 `EN 缺 amulet（ItemBase 有、表里没有）`。本轮按**验收列逐字**实现为 `缺 <id>`（与 `多出 <id>` 对称）；若以规则区为准，改 1 处即可。
+- 2026-12-07 07:2x · **S7 验收 → VERIFIED**（R175）：3/3 逐字通过 —— ① 基线 `共 14 个基底 · 5 张派生表 · 0 条问题` EXIT=0、`-v` 首行逐字；② 反事实 A `多出 totem` / B `SLOT_OF[ring] = OFFHAND，ItemBase 是 MAINHAND（槽位写错，modifier 挂到别的槽）` / C `缺 amulet`，各恰 1 条、末行 `14·5·1`、EXIT 1/1/1；③ `check_all` `共 89 个脚本 · 跑成 89 · 跳过 0 · 红 0`、wc **136**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条。判据④四边界全过：删 `ItemBase.java` → `0·0·1` 无栈；`gen_item_lang.py` 的 ZH 括号未闭合 → 1 条 `解析失败：'{' was never closed (gen_item_lang.py, line 31)`、其余照核 `14·5·1`；`SLOT_OF→SLOT_OF2` → `读不到 SLOT_OF`；`ZH` 加 `totem` → `ZH 多出 totem`。**文案裁定：验收列逐字优先，S8 实现正确**，规则区模板「缺基底」已改为「缺」（R175-a）。
+
+---
+
+### T-0170 · [OPEN] `tools/check_mob_bases.py` —— 「8 原型两权威（`MobSpec.BASES` ↔ `RedtaleEntities.PROTOS`）+ 尺侧 `check_mobs.BASES`」三向对账（M6 原型冻结面 / D17 + R175 现查，对账网第八十一例 ·「第二份真相」族第二例，新开池 C126）
+
+- 派单：S7 · 2026-12-07 07:2x（R175）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R175 现查，**不是推测**）：8 个原型有**两份 Java 真相同一契约**，且**无人核**：
+  - `MobSpec.java:19-20` 的 `BASES = Set.of("melee", …, "ambient")` 是 **`base` 字段的合法集**（`:107` 不在集内 ⇒ 整条怪物定义跳过 + 1 条 WARN）；
+  - `RedtaleEntities.java:31-38` 的 `PROTOS`（`new Proto("melee", …)` 8 条）是**真正注册 `EntityType` 的名单**（`:44-51` 循环注册）；
+  - 两份的关系写在注释里（`RedtaleEntities.java:18-20`「id 与 `MobSpec#BASES` 一一对应…这条对应关系是本类的**唯一契约**」），但**全仓没有任何一把尺读过 `MobSpec.BASES`**（`grep -c "MobSpec" tools/*.py` 只在 `check_lang.py`/`gen_entity_lang.py` 里命中文件名无关文本，无一读该字段）；
+  - 第三份是手抄：`tools/check_mobs.py:7` 的 `BASES`（`:70` 用它判 `base` 合法性）。
+- 为什么是静默（读源码坐实）：
+  - **加第 9 个原型只改 `BASES`**：配置里 `base: "newone"` 通过 `MobSpec` 校验 → `MobSpawner.java:61` `RedtaleEntities.byBase()` 取不到 → `:62-63` 返回 `原型 X 没有注册的实体类型`，而 `Result` 的失败全仓无人读（C124 同源）⇒ 怪物永不出生、零 ERROR、`check_all` 全绿；
+  - **只改 `PROTOS`**：`EntityType` 注册了、但 `MobSpec.BASES` 不含它 ⇒ 任何配置都写不进这个 base，白注册一个真空实体；
+  - **尺侧 `check_mobs.BASES` 漂移**：`MobSpec` 删一个原型、尺还留着 ⇒ 配置照样通过离线检查、运行期整条跳过（只 1 条 WARN）；反向 `MobSpec` 加一个、尺没加 ⇒ **合法配置被离线判红**（假红）。
+- 独占文件（**唯一可写**）：
+  - `tools/check_mob_bases.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_mob_bases.py",`，89→90）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不核「8」这个数字本身（不给「变成 9 个」报警）、不读 `mobs/*.json5`（那是 `check_mobs.py` 的事）、不读 lang（`check_lang` 已核 `EN`/`ZH` 键覆盖）、不改被核的 3 份源码/脚本、不做代码生成、不改 `src/**` 的任何字节（**只读两个 Java 文件文本**）、不取构建锁、**不跑 gradle**、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 接口签名（**CLI 逐字，不许自己改**）：
+  ```
+  python tools/check_mob_bases.py [--root <仓库根>] [-v]
+  ```
+  - `--root` 缺省 = 脚本所在目录上一级（即仓库根），夹具时指向副本根。
+  - **权威 1**：`<root>/src/main/java/com/redtale/project/mobs/MobSpec.java`，正则取 `BASES\s*=\s*Set\.of\(([^)]*)\)`（**跨行，`re.S`**），再 `re.findall(r'"([^"]+)"', …)` 取 8 个 id。
+  - **权威 2**：`<root>/src/main/java/com/redtale/project/mobs/RedtaleEntities.java`，正则 `new Proto\("([^"]+)"`（与 `check_lang.py:12` 同形，可直接照抄）。
+  - **派生**：`<root>/tools/check_mobs.py` 用 `ast.parse` + 模块级 `Assign`（目标名 `BASES`）取集合，**不许用正则抓集合**。
+  - 判据（三条独立，**逐级点名**，R174-c/R174-b）：
+    1. `MobSpec.BASES` 与 `PROTOS` **双向**比：`BASES - PROTOS` ⇒ `多出`；`PROTOS - BASES` ⇒ `缺原型`；
+    2. `check_mobs.BASES` 与 `MobSpec.BASES` **双向**比：`尺 - 权威` ⇒ `多出`；`权威 - 尺` ⇒ `缺原型`。
+  - 每条问题**一行**，文案逐字（`<id>` 按字典序输出）：
+    - `MobSpec.BASES 多出 <id>（BASES 有、RedtaleEntities 没注册）`
+    - `MobSpec.BASES 缺原型 <id>（RedtaleEntities 注册了、BASES 没有）`
+    - `check_mobs.py: BASES 多出 <id>（尺里有、MobSpec 没有）`
+    - `check_mobs.py: BASES 缺原型 <id>（MobSpec 有、尺里没有）`
+    - `MobSpec.java 读不到` / `RedtaleEntities.java 读不到` / `check_mobs.py 读不到`
+    - `MobSpec 常量 0 个（正则失配，先查枚举写法）` / `RedtaleEntities Proto 0 个（正则失配，先查 new Proto 写法）`
+    - `check_mobs.py: 解析失败：<异常首行>`（首行含行列号，**不逐字断言**异常文本，只断言前缀）
+    - `check_mobs.py: 读不到 BASES（ast 里没这个赋值）`
+  - 汇总末行逐字：`共 <n> 个原型 · 3 份名单 · <p> 条问题`（`n` = **`MobSpec.BASES` 的个数**）。
+  - `-v` **多一行**逐字：`权威 MobSpec.BASES（<n>）· RedtaleEntities Proto（<m>）· 派生 check_mobs.BASES`
+  - EXIT **0**=干净 / **1**=有问题。
+  - **早退**：`MobSpec.java` / `RedtaleEntities.java` 读不到、或任一权威解析出 0 个 ⇒ 只报那 1 条、**不扫 `check_mobs.py`**，末行 `共 0 个原型 · 0 份名单 · 1 条问题`，EXIT 1。
+  - 计数：`份名单` **恒 3**（含 `check_mobs.py` 解析失败/读不到的那份，R168-a 家族口径）；坏份只影响自己那两级比较，其余照比。
+- 验收（**三条**，全部离线；读数**已在 R175 派单前用判据实现实测** `/e/tmp/r175probe/judge.py`，不要自己推）：
+  1. **基线**：`python tools/check_mob_bases.py` → 末行逐字 **`共 8 个原型 · 3 份名单 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`权威 MobSpec.BASES（8）· RedtaleEntities Proto（8）· 派生 check_mobs.BASES`**。
+  2. **反事实三组**（`--root` 指向夹具根的**副本**，**每组从干净仓库重拷 3 份**：`src/main/java/.../mobs/MobSpec.java` + `RedtaleEntities.java` + `tools/check_mobs.py`，用完即删）：
+     - A（**尺侧多出**）：`check_mobs.py` 的 `BASES` 集合末尾加 `, "totem"` → 恰 **1** 条逐字 `check_mobs.py: BASES 多出 totem（尺里有、MobSpec 没有）`、末行 `共 8 个原型 · 3 份名单 · 1 条问题`、EXIT=1；
+     - B（**尺侧缺**）：`check_mobs.py` 的 `BASES` 删 `, "ambient"` → 恰 **1** 条逐字 `check_mobs.py: BASES 缺原型 ambient（MobSpec 有、尺里没有）`、末行同上、EXIT=1；
+     - C（**两权威不同步**）：删掉 `RedtaleEntities.java` 整行 `new Proto("ambient", 0.5F, 1.0F, 8));` → 恰 **1** 条逐字 `MobSpec.BASES 多出 ambient（BASES 有、RedtaleEntities 没注册）`、末行同上、EXIT=1。**C 组是本卡重点**：它不是「尺抄歪了」，而是**两份 Java 权威之间**的错位，且三个汇总数字（8 / 3 / 0）全同、只问题数 +1 ——「汇总全同」判据（R164-a）在**三个不同边上**各证一次。
+     - 三组问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：`MobSpec.BASES` 跨两行（`:19-20`），改之前先 `grep -n` 确认命中位置。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 90 个脚本 · 跑成 90 · 跳过 0 · 红 0`**；`wc -l < tools/check_mob_bases.py` **≤150**；`grep -c "def main" tools/check_mob_bases.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_mob_bases.py` = **0**；`python -m py_compile tools/check_mob_bases.py` 无输出；`git status --porcelain` 恰 **3 条**。
+- 判据④边界（附验，S7 跑）：① 删 `MobSpec.java` → 恰 1 条 `MobSpec.java 读不到`、末行 `共 0 个原型 · 0 份名单 · 1 条问题`、EXIT=1、**不抛栈**；② `MobSpec` 改成 `BASES = Set.of()` → 1 条 `MobSpec 常量 0 个（正则失配，先查枚举写法）` + 早退 `0·0·1`；③ `check_mobs.py` 的 `BASES = {` 写成 `BASES = }{"x",`（语法坏）→ 1 条 `check_mobs.py: 解析失败：…`、其余两级照比、末行 `共 8 个原型 · 3 份名单 · 1 条问题`（坏份仍计入 3，R168-a）；④ `check_mobs.py` 的 `BASES` 改名 `BASES2` → 1 条 `check_mobs.py: 读不到 BASES（ast 里没这个赋值）`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8370,7 +8428,8 @@ fi
 | C122 | **`weapon_attributes/` 产物面同尺**（R171 新开）→ **T-0167（R172 派）** | 与 C102/T-0166 同源：`WeaponAttributesGenerator.generateAll`（`items/WeaponAttributesGenerator.java:69-140`）同样只写不删，配置删掉的 item 其 `world/datapacks/redtale_project/data/redtale_project/weapon_attributes/<id>.json` 仍是 D15 的活前置（武器仍带攻速属性）。**R172 派单前现查修正两处 C122 原设想**：① 配置面**不是** `items/*.json5` 全量、也不是 `weapon_attributes/*.json5` 定义集，而是「`items` 里 `weapon_attributes` 引用的**内部命名空间子集**」—— 定义存在但无人引用则本就无产物，拿定义集当期望集会造 6 条假 missing；② 6 条 `bettercombat:*` 外部引用**必须排除**（外部无定义时生成器 `continue`，无产物是正常态）。基线 **产物 1（`test_sword.json`）· 内部引用 1（`t_test_sword`）· 0·0 · 返回 0**；反事实 missing 侧加 `items/zz_probe.json5` + reload → `1·2·0·1`，orphan 侧删 `t_test_sword` 的 `weapon_attributes:` 行 + reload → `1·0·1·0` | 已收口（T-0167） |
 | C123 | **命令树「同名 literal 静默覆盖」零对账**（R172 新开，**未派**） | 派 T-0167 时现查出的坑：Brigadier 的 `CommandNode.children` 是 `name → node` 的 map，**两个同名 `literal(...)` 兄弟节点后者覆盖前者**——若给 `datapack` 再挂一个 `literal("datapack")`，`weaponattr` 能跑、`/redtale datapack enchant` **直接消失**，而 `tools/check_commands.py` 只核「类 ↔ 挂载行」（`grep XxxCommand.node()`）照样全绿、`check_all` 全绿、编译期无警告。与本族前九例同形（元层对账网），但**对象是命令树结构本身**：要么扫 `RedtaleCommand.java` 之外的 `.then(Commands.literal("x")` 片段做跨文件同名检测，要么等出现第二份证据（真有人挂重了）再派。**R174 更正（探针实测推翻一半）**：brigadier 1.3.10 离线探针证 `CommandNode.addChild` 有**合并分支** —— 两个同名 `literal("content")` 兄弟并存时子命令全在（`content -> [check, list]`），**只有「同名叶子且双方都 `executes`」才后者覆盖前者**（`111/222` → 222 赢）。线上同证：`RedtaleCommand.java:92,94` 就是两个并列 `literal("content")`，`/redtale content check` 一直可用。⇒ 风险收窄为「不造同名叶子」；「新命令走根级字面量」仅为不改别人 VERIFIED 文件的省事写法，**不再是框架禁令** | 已收窄收口（R174-a；不再派卡） |
 | C124 | **D15 的「运行期」半边：武器基底缺 `weapon_attributes` 时 reload 零告警**（R173 新开，**未派**） | T-0168 只补**离线**那一半（`defaults/items/*.json5` 静态对账）。运行期那一半仍空：`WeaponAttributesGenerator.generateAll:77-104` 对「基底是武器但 `weaponAttributes()` 为空」的 content **完全不可见**（`continue` 在取值后，且没有 `base` 分支）⇒ **服主自己往 live 加一把剑忘了写 `weapon_attributes`，reload 一条 WARN 都没有**，而 `check_all` 只扫 defaults、`config drift` 只比「jar 默认 ↔ live」。要补得在生成器入口加一次「`ItemBase` Kind == WEAPON 且 ref 为空」的 `warnings.add`（**跨 `items/` 两文件、且改的是 reload 主路径**，属 S7 面）。**默认 A = 先不派**，等 T-0168 落地后看「离线尺够不够用」再定。**R174 改判**：T-0168 已 VERIFIED，离线尺覆盖 `defaults/items/*.json5` 全部；剩余缺口只在「服主自己往 live 加武器忘写字段」这一条，而 live 属改服主路径、`config drift` 已能看出「live 有、jar 无」⇒ **继续不派**，等真出现这类事故再动 | 无（S7 自评；R174 改判仍不派） |
-| C125 | **「第二份真相」族：`ItemBase` 14 常量 ↔ 5 张手抄 Python 派生表零对账**（R174 新开）→ **T-0169（R174 派）** | R174 现查：`ItemBase.java` 是 14 基底唯一权威，但 `check_equipment_slots.SLOT_OF` / `check_set_reach.SLOT_OF` / `check_mob_equipment.BASE_IDS` / `gen_item_lang.ZH` / `.EN` 五张表全是手抄冻结、无任何尺核（前者注释自认「由 S7 从 ItemBase 冻结，S8 不读源码」）；**值写错比缺键更隐蔽**（`"ring": "OFFHAND"` 键集不变、两把尺照样全绿，运行期 `ItemBase.RING` = `MAINHAND`），`gen_item_lang.merge_into` 的 `names.get(item_id, item_id)` 让第 15 个基底**静默回落裸 id**。与「未知键」族方向相反（那边查「读不到」、这边查「抄歪了」）⇒ 新族。基线 `14 个基底 · 5 张派生表 · 0 条`；反事实 A `BASE_IDS` 加 `totem` / B `SLOT_OF[ring]=OFFHAND`（**汇总全同**）/ C `EN` 删 `amulet` 三组均 `14·5·1`。**派前已用判据实现实测四组** | 在制品（T-0169） |
+| C125 | ~~**「第二份真相」族：`ItemBase` 14 常量 ↔ 5 张手抄 Python 派生表零对账**（R174 新开）~~ → **T-0169（R174 派 / R175 验，89 门禁收口）** | R174 现查：`ItemBase.java` 是 14 基底唯一权威，但 `check_equipment_slots.SLOT_OF` / `check_set_reach.SLOT_OF` / `check_mob_equipment.BASE_IDS` / `gen_item_lang.ZH` / `.EN` 五张表全是手抄冻结、无任何尺核（前者注释自认「由 S7 从 ItemBase 冻结，S8 不读源码」）；**值写错比缺键更隐蔽**（`"ring": "OFFHAND"` 键集不变、两把尺照样全绿，运行期 `ItemBase.RING` = `MAINHAND`），`gen_item_lang.merge_into` 的 `names.get(item_id, item_id)` 让第 15 个基底**静默回落裸 id**。与「未知键」族方向相反（那边查「读不到」、这边查「抄歪了」）⇒ 新族。基线 `14 个基底 · 5 张派生表 · 0 条`；反事实 A `BASE_IDS` 加 `totem` / B `SLOT_OF[ring]=OFFHAND`（**汇总全同**）/ C `EN` 删 `amulet` 三组均 `14·5·1`。**派前已用判据实现实测四组** | 在制品（T-0169） |
+| C126 | **「第二份真相」族第二例：8 原型两权威（`MobSpec.BASES` ↔ `RedtaleEntities.PROTOS`）+ 尺侧 `check_mobs.BASES` 零对账**（R175 新开）→ **T-0170（R175 派）** | R175 现查：`RedtaleEntities.java:18-20` 注释自认「id 与 `MobSpec#BASES` 一一对应…唯一契约」，但**全仓无一把尺读过 `MobSpec.BASES`**；加第 9 原型只改 `BASES` ⇒ `MobSpawner.java:61-63` 返回「没有注册的实体类型」而 `Result` 无人读（同 C124）⇒ 怪物永不出生零 ERROR；只改 `PROTOS` ⇒ 白注册真空实体；尺侧 `check_mobs.BASES` 漂移 ⇒ 删除侧静默放行、新增侧**假红**。与 C125 的差别：那边是「一份 Java 权威 ↔ 多份 Python 抄本」，这边是**两份 Java 权威互相错位**（判据④也随之多一层）。基线 `8 个原型 · 3 份名单 · 0 条`；反事实 A 尺加 `totem` / B 尺删 `ambient` / C 删 Java `Proto("ambient"…)` 三组均 **`8·3·1`**。**派前已用判据实现实测七组**（基线 + A/B/C + 四边界） | 在制品（T-0170） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

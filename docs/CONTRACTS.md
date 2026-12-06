@@ -2272,3 +2272,26 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本尺**：14 这个数字本身（不给「变 15 个」报警）、`base` 合法性（`check_items.py:60`）、被核的 4 份 `tools/*.py` 的其它语义、`lang/*.json` 产物本身。
 - **改口径时的锁步点**：`ItemBase` 增删常量时本尺会同时点亮 5 张表（这是设计意图，不是假红）；若 Aki 决定「第 15 个基底先只加代码不加文档」，必须先补这 5 张表再跑 `check_all`。
+
+### 4.150 T-0169 离线收口（VERIFIED）+ `check_mob_bases.py` 接口冻结（T-0170，R175 派）+ 「验收列 vs 规则区」文案裁定
+
+- **T-0169 收口结论**：3/3 逐字 + 判据④四边界全过（基线 `14/5/0`；反事实 `14·5·1` × 3；`check_all` 89/89；wc 136；删 `ItemBase.java` → `0·0·1` 无栈；ZH 括号未闭合 → 1 条 `解析失败` 其余 4 张照核；`SLOT_OF→SLOT_OF2` → `读不到`；`ZH` 加 `totem` → `多出`）。尺文件已合流 S7。
+- **R175-a 文案裁定（先例）**：卡内**规则区模板**与**验收列逐字**冲突时，**以验收列逐字为准**（验收是机器可判的那一侧，规则区只是给人看的说明）。本次 `缺基底 <id>` vs `缺 <id>`，S8 主动标注并按验收实现 —— 判定 S8 正确，规则区模板已同步改为 `缺 <id>`，与 `多出 <id>` 对称。**代价不对称**：改模板 1 处 vs 改已通过验收的实现 + 重跑三组读数。
+- **`tools/` 下新建 `check_mob_bases.py` 接口冻结（T-0170）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | CLI | `python check_mob_bases.py [--root <仓库根>] [-v]`（脚本本轮尚未落地，落在 `tools/` 下）；`--root` 缺省 = 脚本上一级 |
+  | 权威 1 | `<root>/src/main/java/com/redtale/project/mobs/MobSpec.java`，正则 `BASES\s*=\s*Set\.of\(([^)]*)\)`（`re.S` 跨行）+ `"([^"]+)"` 取 id；`:107` 用它判 `base` 合法性 |
+  | 权威 2 | `<root>/src/main/java/com/redtale/project/mobs/RedtaleEntities.java`，正则 `new Proto\("([^"]+)"`（与 `check_lang.py:12` 同形）；`:44-51` 用它注册 `EntityType` |
+  | 派生 | `<root>/tools/check_mobs.py` 模块级 `Assign("BASES")`，**必须 `ast.parse` + `ast.literal_eval`，不许正则抓集合** |
+  | 判据 | 三向两组双向：`BASES ↔ PROTOS`（多出 / 缺原型）、`check_mobs.BASES ↔ BASES`（多出 / 缺原型）；**逐级点名，不去重** |
+  | 文案 | 八类逐字（`MobSpec.BASES 多出 <id>（BASES 有、RedtaleEntities 没注册）` / `MobSpec.BASES 缺原型 <id>（RedtaleEntities 注册了、BASES 没有）` / `check_mobs.py: BASES 多出 <id>（尺里有、MobSpec 没有）` / `check_mobs.py: BASES 缺原型 <id>（MobSpec 有、尺里没有）` / 三份「读不到」 / 两条「0 个」/ `解析失败：<首行>` / `读不到 BASES`） |
+  | 输出 | 末行 `共 <n> 个原型 · 3 份名单 · <p> 条问题`（`n` = **`MobSpec.BASES` 个数**）；`-v` 首行 `权威 MobSpec.BASES（<n>）· RedtaleEntities Proto（<m>）· 派生 check_mobs.BASES`；EXIT 0/1 |
+  | 早退 | 两权威任一读不到 / 解析出 0 个 ⇒ 只 1 条、不扫 `check_mobs.py`、末行 `共 0 个原型 · 0 份名单 · 1 条问题` |
+  | 计数 | `份名单` **恒 3**（含解析失败/读不到的那份，R168-a）；坏份只影响自己 |
+  | 基线（2026-12-07 07:1x 判据实现实测） | `8 个原型 · 3 份名单 · 0 条问题` |
+  | 反事实 | A 尺加 `totem` / B 尺删 `ambient` / C 删 Java `new Proto("ambient", 0.5F, 1.0F, 8));` → 三组均 **`8·3·1`**（三个不同边上各证一次「汇总全同」） |
+
+- **不归本尺**：8 这个数字本身、`mobs/*.json5` 的 `base` 合法性（`check_mobs.py:70`）、`lang` 键覆盖（`check_lang` 读 `ENTITY_RE` 已核 `EN`/`ZH`）、`PROTOS` 的宽高/追踪距离数值。
+- **改口径时的锁步点**：加第 9 原型必须**同时**改 `MobSpec.BASES`、`PROTOS`、`check_mobs.BASES`（换 jar，D17 记账）；只改一处会被本尺点名，这是设计意图。

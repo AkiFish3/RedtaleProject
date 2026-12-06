@@ -109,6 +109,7 @@ TOOLS = (
     "check_level_keys.py",  # top-level + curve unknown-key safety net -- R168
     "check_affix_pool_keys.py",  # top-level + slots unknown-key safety net -- R169
     "check_weapon_base_cover.py",  # weapon base vs weapon_attributes coverage -- R173
+    "check_base_tables.py",  # 基底表安全网：ItemBase ↔ 5 张手抄派生表 —— R174
 )
 
 
