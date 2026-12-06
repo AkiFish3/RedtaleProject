@@ -2231,3 +2231,22 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本命令**：不做 prune（C102 的可写出口，等 Aki）；不做产物内容比较（产物里 `attack`/`two_handed` 与配置是否一致 = C121 同族，需复用生成器映射）；不覆盖 `data/bettercombat/weapon_attributes/`（外部命名空间产物，那是别人的 jar）；不进 `check_all`（离线门禁不读 world）；不覆盖子目录型 path。
 - **改口径时的锁步点**：改 `WeaponAttributesGenerator.NAMESPACE` / `CONFIG_DIR` / `normalizeRef` 语义，本命令自动跟随（复用而非复制）；改「只写不删」为 prune，基线读数与 C102 一并失效，需重测。
+
+### 4.148 `/redtale weaponattr` 真机收口（T-0167 VERIFIED）+ 武器基底覆盖尺接口冻结（T-0168，R173 派）
+
+- **T-0167 收口结论**：3/3 通过（构建 EXIT=0 / jar 743309 B / 主类 `.class` 精确 1；形态 `node()`=1、`literal("weaponattr")`=1、`literal("datapack")`=0、wc 110、`net.minecraft`=6、写盘 API=0、`git status` 3 条；真机 `Done (2.572s)` 首跑逐字 `产物 1 · 引用 1 · 仅产物有 0 · 仅引用有 0` + 返回 **0**，反事实 A `1·2·0·1` / **1**、B `1·0·1·0` / **1**，均还原 `cmp IDENTICAL`）。**`orphan` 侧首次被真机点亮**（T-0166 只亮过 `missing`）。附验同族三条命令同轮共存：`/redtale datapack enchant` 仍 `18·17·1·0`、`/redtale config drift` 仍 `88·8·4`。
+- **`tools/` 下新建 `check_weapon_base_cover.py` 接口冻结（T-0168）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | CLI | `python check_weapon_base_cover.py [--dir <defaults 根>] [-v]`（脚本本轮尚未落地，落在 `tools/` 下）；`--dir` 缺省 `src/main/resources/redtale/defaults`，扫 `<dir>/items/*.json5` |
+  | `WEAPON_BASES` | `sword` / `dagger` / `axe` / `hammer` / `spear` / `staff` / `bow` / `shield` —— 来源 `items/ItemBase.java:18-25` 的 8 个 `Kind.WEAPON`，**全仓只允许这一份** |
+  | 归一 | `base` 取 `str(base).split(':')[-1]`；「有 `weapon_attributes`」= `isinstance(wa, str) and wa.strip() != ""`（空串算缺） |
+  | 判据（双向） | ① 武器基底 ⇒ 必须有 `weapon_attributes`（D15 明文）；② 非武器基底 ⇒ 不应有（`WeaponAttributesGenerator:77-104` 不按 Kind 过滤，攻击手感会挂到非武器上）。两条文案**分开写死**，不合并措辞 |
+  | 计数 | `份` = 扫描到的文件数（**含解析失败**，R168-a 家族口径）；坏档整份不计入 `武器基底`/`非武器基底` 两计数；每份最多 1 条（缺 `base` 优先） |
+  | 输出 | 末行逐字 `共 <份> 份物品定义 · 武器基底 <w> 件 · 非武器基底 <nw> 件 · <p> 条问题`；`-v` 首行 `已检查 <份> 份物品定义 · 武器基底白名单 8 键`；EXIT 0/1 |
+  | 基线（2026-12-06 18:5x 探针实测） | `15 / 6 / 9 / 0` |
+  | 反事实 | A 复制 `demo_longsword`→`zz_probe` 删 `weapon_attributes:` → `16/7/9/1`；B `demo_helmet` `base` → `"sword"` → `15/7/8/1`；C `demo_stew`（`amulet`）加 `weapon_attributes` → **`15/6/9/1`**（汇总与基线全同、只问题数 +1，R164-a） |
+
+- **不归本尺**：`base` 合法性（`check_items.py:60`）、引用是否有定义（`check_weapon_attr_ref.py`）、词条池命中（`check_weapon_affix_pool.py`）、`weapon_attributes/` 定义文件本身、运行期告警（C124，S7 面）。
+- **改口径时的锁步点**：`ItemBase` 增删 `Kind.WEAPON` 基底必须同步本尺的 `WEAPON_BASES`（新尺会红 1 条假「非武器基底却声明」）；若 Aki 放开「饰品也能带武器动作」，先改判据②再改基线。

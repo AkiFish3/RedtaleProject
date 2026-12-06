@@ -8077,7 +8077,7 @@ fi
 - 2026-12-06 07:46 · 完成 · 新建 `core/command/DatapackDriftCommand.java`（95 行：本层扫 `.json`/`.json5`、文件名 stem 差集、字典序、前 8 折行）、`RedtaleCommand.java` 在 `ConfigDriftCommand.node()` 后 +1 行 · 构建 EXIT=0（jar 宽匹配 2 / 主类 `.class` 精确 1） · 自测：`node()`=1 / `literal("datapack")`=1 / `literal("enchant")`=1 / wc 95≤200 / `net.minecraft`=6 / 写盘 API=0 / `git status` 恰 3 条 / `check_all` 87/87 红 0 / `check_tasks` 166 卡在制品 1（本卡）问题 0 / `check_ownership` 0 / `check_contracts` 145/0 / `check_commands` 0 / `check_checkall` 0；离线探针 `build/probe/DatapackDriftProbe.java` **10/10**（text 首行逐字、双侧差集、前 8 折行、scan 本层/扩展名/排序、命令树 `datapack→enchant`）；卡面未规定 IO 异常文案，按 T-0165 同族兜底单行「扫描失败」返 0，请 S7 复核；真机 `18·17·1·0` 与返回 1、反事实 `zz_probe.json5` 待 S7 测试服验
 - 2026-12-06 12:5x · S7 验收 **VERIFIED**（3/3 + 真机，S8 零偏差；卡面未规定的 IO 异常兜底按 T-0165 同族单行「扫描失败」返 0，**认可**）· ① 构建 EXIT=0（UP-TO-DATE，jar **737745 B**）、`core/command/DatapackDriftCommand.class` 精确 **1**（另有 `$Scan` 1 个）；② 形态 `node()`=1 / `literal("datapack")`=1 / `literal("enchant")`=1 / wc **95** / `net.minecraft`=6 / 写盘 API=0 / `git status` 恰 3 条；③ 真机 `Done (2.411s)` 后首跑**逐字** `[redtale] 附魔产物对账：产物 18 · 配置 17 · 仅产物有 1 · 仅配置有 0` + 第二行 `  仅产物有：frost_edge`，`execute store result score` 读数 **1**；反事实 live 新建 `enchantments/zz_probe.json5`（不重启不 reload）→ `18 · 18 · 1 · 1` + `  仅配置有：zz_probe`、读数 **2**；删文件 → 退回 `18 · 17 · 1 · 0` / **1**
 
-### T-0167 · [OPEN] `/redtale weaponattr` —— 武器动作产物 ↔ 内部引用集合只读对账（D15 活前置的产物面，C122，M0 观测面 / 对账网第七十八例）
+### T-0167 · [VERIFIED] `/redtale weaponattr` —— 武器动作产物 ↔ 内部引用集合只读对账（D15 活前置的产物面，C122，M0 观测面 / 对账网第七十八例）
 
 - 派单：S7 · 2026-12-06 12:5x（R172）、在制品 **1/3**（本卡）
 - 缺口（R172 现查，**不是推测**）：`WeaponAttributesGenerator.generateAll`（`items/WeaponAttributesGenerator.java:69-140`）与 `EnchantmentGenerator.generateAll` 同族 —— **只写不删**（`TagJson.writeIfChanged` 只覆写、无 prune）⇒ 内容侧把 `weapon_attributes:` 那行删掉之后，`world/datapacks/redtale_project/data/redtale_project/weapon_attributes/<id>.json` **仍在磁盘、仍是 D15 的活前置**（武器照旧带攻速属性）。离线侧只到「配置↔配置」：`tools/check_weapon_attr_ref.py:108-109` 核自有命名空间引用**有定义文件**（`config/.../weapon_attributes/<path>.json5`），**不读 world**；`check_all` 一律离线。T-0166 只开了附魔那一面（`data/redtale_project/enchantment`），**`weapon_attributes` 面仍无人看得见**。
@@ -8125,6 +8125,55 @@ fi
   1. `gradle build --offline` 退出码 **0**（取锁，见 §3）；`unzip -l build/libs/redtale_project-*.jar | grep -cE "core/command/WeaponAttrDriftCommand\.class$"` = **1**。
   2. 形态：`grep -c "WeaponAttrDriftCommand.node()" RedtaleCommand.java` = **1**；`grep -c 'literal("weaponattr")' WeaponAttrDriftCommand.java` = **1**；`grep -c 'literal("datapack")' WeaponAttrDriftCommand.java` = **0**（不许重挂同名分支）；`wc -l < WeaponAttrDriftCommand.java` **≤200**；`grep -cE "net\.minecraft" WeaponAttrDriftCommand.java` **>0** 且 `grep -cE "Files\.write|Files\.delete|createDirectories|reload\(" WeaponAttrDriftCommand.java` = **0**；`git status --porcelain` 恰 **3 条**。
   3. 测试服（S7 起停 + RCON，**共两启两停**）：首跑**逐字** `[redtale] 武器动作产物对账：产物 1 · 引用 1 · 仅产物有 0 · 仅引用有 0`（无清单行），`execute store result score` 读数 **0**。反事实 A（`missing` 侧）：live 新建 `config/redtale_project/items/zz_probe.json5`（`base: "sword"` + `weapon_attributes: "redtale_project:zz_probe"`）→ `/redtale reload` → 输出 `产物 1 · 引用 2 · 仅产物有 0 · 仅引用有 1` + `  仅引用有：zz_probe`、读数 **1**；删文件 + `reload` → 退回 `1·1·0·0` / **0**。反事实 B（`orphan` 侧）：备份 live `items/t_test_sword.json5` 后删掉其 `weapon_attributes:` 行（其余不动）→ `reload` → 输出 `产物 1 · 引用 0 · 仅产物有 1 · 仅引用有 0` + `  仅产物有：test_sword`、读数 **1**；`cp` 还原 + `reload` → 退回 `1·1·0·0` / **0**（还原后 `cmp IDENTICAL`）。**若首跑读数与 `1·1·0·0` 不符：按现数报，别硬凑**（`test_sword` 是 Nov-16 残留夹具，见 R159-a）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-06 15:53 · 完成 · 新建 `core/command/WeaponAttrDriftCommand.java`（110 行：根级 `weaponattr`、本层 `.json` stem、`normalizeRef` + 自家命名空间 path、`TreeSet` 去重、差集字典序、前 8 折行、目录缺失/IO 单行兜底）、`RedtaleCommand.java` 在 `.then(DatapackDriftCommand.node())` 后 +1 行 · 构建 EXIT=0（锁已删，jar 主类 `.class` 精确 1、`$Scan` 1） · 自测：`node()`=1 / `literal("weaponattr")`=1 / `literal("datapack")`=0 / wc 110≤200 / `net.minecraft`=6 / 写盘 API=0 / `git status` 恰 3 条 / `check_all` 87/87 红 0 / `check_tasks` 167 卡在制品 0 问题 0 / `check_ownership` 0 / `check_contracts` 146/0 / `check_commands` 0 / `check_checkall` 0；离线探针 `build/probe/WeaponAttrDriftProbe.java` **13/13**（text 首行逐字、双侧清单、前 8 折行、scan 本层/扩展名/去重/外部跳过、命令树根 `weaponattr` 无子分支）；API `Commands.literal` / `getServer` / `sendSuccess(Supplier,boolean)` / `getWorldPath` / `Component.literal` / Brigadier `executes` 均在 `E:/server-test/libraries` jar `javap` 核对；子目录型 path 按卡面不覆盖（类注释已写）；真机 `1·1·0·0` 与返回 0、反事实 A/B 待 S7 测试服验
+- 2026-12-06 18:5x · **S7 验收 → VERIFIED（3/3 + 真机，S8 零偏差）** · ① 构建 EXIT=0（UP-TO-DATE 6s，jar **743309 B**）、`unzip -l | grep -cE "core/command/WeaponAttrDriftCommand\.class$"` = **1**（另有 `$Scan` 1 个）；② 形态 `node()`=1 / `literal("weaponattr")`=1 / `literal("datapack")`=0 / wc **110** / `net.minecraft`=6 / 写盘 API=0 / `git status` 恰 3 条；③ 真机 `Done (2.572s)` 首跑**逐字** `[redtale] 武器动作产物对账：产物 1 · 引用 1 · 仅产物有 0 · 仅引用有 0`（无清单行），`execute store result score #rt rtwa run …` 读数 **0**；反事实 A（live 新建 `items/zz_probe.json5` + `reload`）→ `1 · 2 · 0 · 1` + `  仅引用有：zz_probe`、读数 **1**，删文件 + `reload` 退回 `1·1·0·0` / **0**；反事实 B（删 `t_test_sword` 的 `weapon_attributes:` 行 + `reload`）→ `1 · 0 · 1 · 0` + `  仅产物有：test_sword`、读数 **1**，`cp` 还原后 `cmp IDENTICAL` + `reload` 退回 `1·1·0·0` / **0**。**orphan 侧首次被真机点亮**（A 是 missing 侧、B 是 orphan 侧，两侧都证）。附验同族命令未被同名 literal 覆盖：`/redtale datapack enchant` 仍输出 `18·17·1·0`、`/redtale config drift` 仍输出 `88·8·4`。
+
+---
+
+### T-0168 · [OPEN] `tools/check_weapon_base_cover.py` —— 「武器基底 ↔ `weapon_attributes`」**双向覆盖**对账（D15 活前置的配置侧完整性，对账网第七十九例，新开池 C124）
+
+- 派单：S7 · 2026-12-06 18:5x（R173）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R173 现查）：D15 明文「武器内容**必须**带 `weapon_attributes`」，但现有三把尺**没有一把**核这件事 ——
+  - `check_weapon_attr_ref.py` 核的是「**已声明**的引用 → 有没有定义文件」（输入侧本身就是「已经写了的那批」）；
+  - `check_weapon_affix_pool.py:67` 用 `if not data.get("weapon_attributes"): continue`，即**拿「有没有 `weapon_attributes`」当作「是不是武器」**⇒「武器基底漏写」这件事**同时躲过词条池覆盖与 D15 完整性**（判定基准错位：用结果定义输入）；
+  - `check_items.py:60` 只核 `base` 是否 ∈ 14 个合法基底，不核「基底 Kind ↔ `weapon_attributes`」的一致性。
+- 为什么是静默（读源码坐实）：
+  - 正向：`WeaponAttributesGenerator.generateAll:77-104` 只遍历 `weaponAttributes()` **非空**的 content ⇒ 剑没写 `weapon_attributes` 时**不生成 datapack 条目、零 WARN**；BetterCombat 回落内置默认动作/攻速 ⇒ 武器照常能打，只是**手感与 `ATTACK_SPEED` 全线失守**，而 `check_all` 全绿。
+  - 反向：同一段循环**不按 `base` 的 Kind 过滤**（只看 ref 合法性与定义存在性）⇒ 非武器基底（`amulet`/`ring`/护甲）只要写了 `weapon_attributes` 就会生成条目，**攻击手感挂到饰品上**，同样零告警。
+- 独占文件（**唯一可写**）：
+  - `tools/check_weapon_base_cover.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_weapon_base_cover.py",`，87→88）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不核 `base` 合法性（`check_items.py:60` 已管）、不核 `weapon_attributes` 引用是否有定义（`check_weapon_attr_ref.py` 已管）、不核词条池命中（`check_weapon_affix_pool.py` 已管）、不核 `weapon_attributes/` 定义文件本身、不改 `src/**`、不改 `src/main/resources/redtale/defaults/**`、不改任何其它 `tools/check_*.py`、不取构建锁、**不跑 gradle**（无 Java 改动）、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 接口签名（**CLI 逐字，不许自己改**）：
+  ```
+  python tools/check_weapon_base_cover.py [--dir <defaults 根>] [-v]
+  ```
+  - `--dir` 缺省 `src/main/resources/redtale/defaults`（指 **defaults 根**，与 `check_item_keys` / `check_level_keys` 同口径），扫 `<dir>/items/*.json5`。
+  - 每条问题**一行**，三种文案逐字：
+    - `<文件名>: 武器基底 <base> 缺 weapon_attributes（D15 活前置，武器手感与攻速静默失守）`
+    - `<文件名>: 非武器基底 <base> 却声明了 weapon_attributes（生成器不按 Kind 过滤，攻击手感挂到非武器上）`
+    - `<文件名>: 缺 base（无法判定武器基底）`
+  - 汇总末行逐字：`共 <份> 份物品定义 · 武器基底 <w> 件 · 非武器基底 <nw> 件 · <p> 条问题`
+  - `-v` **多一行**逐字：`已检查 <份> 份物品定义 · 武器基底白名单 8 键`
+  - EXIT **0**=干净 / **1**=有问题。
+- 实现要点（照抄，不许自己设计）：
+  - 复用 `check_progress` 的 `clean_json5`（`sys.path` 写法同 `check_affix_pool_keys.py:8-10`）；照 `check_numeric.py:31` 先做单引号键归一 `SINGLE_KEY = re.compile(r"'([^'\n]+)'(\s*:)")`。
+  - `WEAPON_BASES` = `sword` / `dagger` / `axe` / `hammer` / `spear` / `staff` / `bow` / `shield`（来源 `src/main/java/com/redtale/project/items/ItemBase.java:18-25` 的 8 个 `Kind.WEAPON`；**本卡只允许写死这一份基底表**，不要另建第二份）。
+  - `base` 归一：`str(base).split(':')[-1]`（内容侧现写裸 `sword`，但允许 `redtale_project:sword`）。
+  - 「有 `weapon_attributes`」判据：`isinstance(wa, str) and wa.strip() != ""`（**空串算缺**，与 `check_weapon_affix_pool:67` 的 truthiness 一致）。
+  - `份` = 扫描到的文件数（**含解析失败**，R168-a 家族口径）；坏档整份不计入 `武器基底` / `非武器基底` 两个计数，只计入 `份`。
+  - 顺序：文件名升序；每份**最多 1 条**（缺 `base` 优先，其后按基底分支二选一）。
+- 验收（**三条**，全部离线；①②归 S7 复核字面，②的读数**已在 R173 派单前用探针实测**，不要自己推）：
+  1. **基线**：`python tools/check_weapon_base_cover.py` → 末行逐字 **`共 15 份物品定义 · 武器基底 6 件 · 非武器基底 9 件 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`已检查 15 份物品定义 · 武器基底白名单 8 键`**。
+  2. **反事实三组**（`--dir` 指向夹具根的**副本**，**每组从干净 defaults 重拷一份**，用完即删）：
+     - A（**武器基底缺**，新增件）：复制 `items/demo_longsword.json5` → `items/zz_probe.json5`，`id: "demo_longsword"` 改 `id: "zz_probe"`、**删掉 `weapon_attributes:` 整行** → 恰 **1** 条、文案含 `武器基底 sword 缺 weapon_attributes`、末行 `共 16 份物品定义 · 武器基底 7 件 · 非武器基底 9 件 · 1 条问题`、EXIT=1；
+     - B（**武器基底缺**，改基底）：`items/demo_helmet.json5` 的 `base: "helmet"` → `base: "sword"`（其余不动）→ 恰 **1** 条、文案含 `武器基底 sword 缺 weapon_attributes`、末行 `共 15 份物品定义 · 武器基底 7 件 · 非武器基底 8 件 · 1 条问题`、EXIT=1；
+     - C（**反向**：非武器基底声明武器属性）：`items/demo_stew.json5`（`base: "amulet"`）在 `base` 行**后加一行** `  weapon_attributes: "bettercombat:dagger",` → 恰 **1** 条、文案含 `非武器基底 amulet 却声明了 weapon_attributes`、末行 `共 15 份物品定义 · 武器基底 6 件 · 非武器基底 9 件 · 1 条问题`、EXIT=1。**C 组是本卡的重点**：三个汇总数字与基线**一字不差**，只有问题数 0→1 —— 专测「问题清单不是从汇总行反推的」（R164-a）。
+     - 三组问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：`demo_stew.json5` 头部有 `//` 注释块 ⇒ 改之前先 `grep -n 'base: "amulet"'` 确认命中行在数据区（现实测恰 1 处）。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 88 个脚本 · 跑成 88 · 跳过 0 · 红 0`**；`wc -l < tools/check_weapon_base_cover.py` **≤150**；`grep -c "def main" tools/check_weapon_base_cover.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_weapon_base_cover.py` = **0**；`python -m py_compile tools/check_weapon_base_cover.py` 无输出；`git status --porcelain` 恰 **3 条**。
+- 判据④边界（附验，S7 跑）：`items/` 缺失 → **恰 1 条** `items目录读取失败`、EXIT=1、**不抛栈**；坏档 `zz_bad.json5` 语法错 → 1 条 `解析失败`、`份` 16（含坏档，R168-a）、两个基底计数不变、其余 15 份照核；某份删掉 `base` 行 → 1 条 `缺 base`；把某把剑的 `weapon_attributes` 改成 `""` → 1 条（空串算缺）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8264,6 +8313,7 @@ fi
 | C121 | **附魔产物**的内容面滞后（同名文件、内容却是旧值）（R171 新开，**未派**） | T-0166 只比**文件名集合**（产物 18 ↔ 配置 17）。真正的静默是「配置改了、reload 生成了，但生成器某条 PASS_THROUGH 键没接上」或「删配置后又手工恢复文件」—— 产物里 `max_level` / `cost` / `exclusive_set` 与配置不一致时，注册表用旧值、`enchant list` 照旧列、「集合面」全绿。要做需在 Java 侧按 `EnchantmentGenerator.convert():112-170` 的同一套键映射把配置拍平成期望产物再逐字节比（**必须复用生成器的映射，不能另写一份**，否则第二份真相）；且 `id` 与文件名不一致的语义（现按文件名比）也要一并定。**不立即派的理由**：跨 `enchants/` 三文件 + 需要 Aki 认「命令里出现第二份键映射」这个风险 | 无（S7 先设计映射复用点） |
 | C122 | **`weapon_attributes/` 产物面同尺**（R171 新开）→ **T-0167（R172 派）** | 与 C102/T-0166 同源：`WeaponAttributesGenerator.generateAll`（`items/WeaponAttributesGenerator.java:69-140`）同样只写不删，配置删掉的 item 其 `world/datapacks/redtale_project/data/redtale_project/weapon_attributes/<id>.json` 仍是 D15 的活前置（武器仍带攻速属性）。**R172 派单前现查修正两处 C122 原设想**：① 配置面**不是** `items/*.json5` 全量、也不是 `weapon_attributes/*.json5` 定义集，而是「`items` 里 `weapon_attributes` 引用的**内部命名空间子集**」—— 定义存在但无人引用则本就无产物，拿定义集当期望集会造 6 条假 missing；② 6 条 `bettercombat:*` 外部引用**必须排除**（外部无定义时生成器 `continue`，无产物是正常态）。基线 **产物 1（`test_sword.json`）· 内部引用 1（`t_test_sword`）· 0·0 · 返回 0**；反事实 missing 侧加 `items/zz_probe.json5` + reload → `1·2·0·1`，orphan 侧删 `t_test_sword` 的 `weapon_attributes:` 行 + reload → `1·0·1·0` | 已收口（T-0167） |
 | C123 | **命令树「同名 literal 静默覆盖」零对账**（R172 新开，**未派**） | 派 T-0167 时现查出的坑：Brigadier 的 `CommandNode.children` 是 `name → node` 的 map，**两个同名 `literal(...)` 兄弟节点后者覆盖前者**——若给 `datapack` 再挂一个 `literal("datapack")`，`weaponattr` 能跑、`/redtale datapack enchant` **直接消失**，而 `tools/check_commands.py` 只核「类 ↔ 挂载行」（`grep XxxCommand.node()`）照样全绿、`check_all` 全绿、编译期无警告。与本族前九例同形（元层对账网），但**对象是命令树结构本身**：要么扫 `RedtaleCommand.java` 之外的 `.then(Commands.literal("x")` 片段做跨文件同名检测，要么等出现第二份证据（真有人挂重了）再派。**默认 A = 不派**，本卡只在 T-0167 卡面写死「禁止」并留此记录 | 无（观察项） |
+| C124 | **D15 的「运行期」半边：武器基底缺 `weapon_attributes` 时 reload 零告警**（R173 新开，**未派**） | T-0168 只补**离线**那一半（`defaults/items/*.json5` 静态对账）。运行期那一半仍空：`WeaponAttributesGenerator.generateAll:77-104` 对「基底是武器但 `weaponAttributes()` 为空」的 content **完全不可见**（`continue` 在取值后，且没有 `base` 分支）⇒ **服主自己往 live 加一把剑忘了写 `weapon_attributes`，reload 一条 WARN 都没有**，而 `check_all` 只扫 defaults、`config drift` 只比「jar 默认 ↔ live」。要补得在生成器入口加一次「`ItemBase` Kind == WEAPON 且 ref 为空」的 `warnings.add`（**跨 `items/` 两文件、且改的是 reload 主路径**，属 S7 面）。**默认 A = 先不派**，等 T-0168 落地后看「离线尺够不够用」再定 | 无（S7 自评；与 C121 同族但面不同） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
