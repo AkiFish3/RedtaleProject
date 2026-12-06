@@ -2250,3 +2250,25 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本尺**：`base` 合法性（`check_items.py:60`）、引用是否有定义（`check_weapon_attr_ref.py`）、词条池命中（`check_weapon_affix_pool.py`）、`weapon_attributes/` 定义文件本身、运行期告警（C124，S7 面）。
 - **改口径时的锁步点**：`ItemBase` 增删 `Kind.WEAPON` 基底必须同步本尺的 `WEAPON_BASES`（新尺会红 1 条假「非武器基底却声明」）；若 Aki 放开「饰品也能带武器动作」，先改判据②再改基线。
+
+### 4.149 T-0168 离线收口（VERIFIED）+ `check_base_tables.py` 接口冻结（T-0169，R174 派）+ R172-b 口径更正
+
+- **T-0168 收口结论**：3/3 逐字 + 判据④四边界全过（基线 `15/6/9/0`；反事实 `16/7/9/1` / `15/7/8/1` / **`15/6/9/1`**；`check_all` 88/88；wc 92；缺 `items/` 1 条无栈；坏档 `份 16` 且两计数不变；删 `base` 武器基底落 5；空串算缺）。尺归 S8 独占期结束，文件已合流 S7。
+- **R172-b 更正（事实层）**：brigadier 1.3.10 的 `CommandNode.addChild` 对**同名 sibling 走合并分支**（子命令保留），**只有同名叶子且双方 `executes` 才后者覆盖前者**（离线探针读数列于 `docs/ROUND-R174-BASETABLES.md` §2）。原「新命令不许往别人 `node()` 里塞同名 literal」降级为**省事写法**，不再是框架禁令；C123 收窄为「不造同名叶子」。
+- **`tools/` 下新建 `check_base_tables.py` 接口冻结（T-0169）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | CLI | `python check_base_tables.py [--root <仓库根>] [-v]`（脚本本轮尚未落地，落在 `tools/` 下）；`--root` 缺省 = 脚本上一级 |
+  | 权威 | `<root>/src/main/java/com/redtale/project/items/ItemBase.java`，逐行正则 `^\s+([A-Z][A-Z0-9_]*)\("([^"]+)",\s*Kind\.([A-Z]+),\s*EquipmentSlotGroup\.([A-Z]+)` → `(常量名, id, Kind, 槽位组名)` |
+  | 派生表（5 张，固定核序） | `check_equipment_slots.SLOT_OF` → `check_set_reach.SLOT_OF` → `check_mob_equipment.BASE_IDS` → `gen_item_lang.ZH` → `gen_item_lang.EN`；**必须 `ast.parse` + `ast.literal_eval` 取模块级 `Assign`，不许正则抓 dict** |
+  | 判据（分形态，R174-c） | 槽位表（前两张）：键集 == 14 且 `表[id] ==` 该 id 的 `EquipmentSlotGroup` 名；集合表 / 语言表：只比键集 == 14 |
+  | 文案 | 七类逐字（缺 / 多出 / `[<id>] = <值>，ItemBase 是 <应>` / 读不到 / 解析失败 / `ItemBase.java 读不到` / `ItemBase 常量 0 个`） |
+  | 输出 | 末行 `共 <n> 个基底 · <t> 张派生表 · <p> 条问题`；`-v` 首行 `权威 ItemBase.java（<n> 常量）· 派生表 SLOT_OF×2 / BASE_IDS / ZH / EN`；EXIT 0/1 |
+  | 早退 | `ItemBase.java` 读不到 或 常量 0 个 ⇒ 只 1 条、不扫派生表、末行 `共 0 个基底 · 0 张派生表 · 1 条问题` |
+  | 计数 | `张` = 实际扫过的表数（**含解析失败的表**，R168-a）；坏表只影响自己 |
+  | 基线（2026-12-07 01:4x 判据实现实测） | `14 个基底 · 5 张派生表 · 0 条问题` |
+  | 反事实 | A `BASE_IDS` 加 `totem` → `14·5·1` 多出；B `SLOT_OF[ring]=OFFHAND` → **`14·5·1`**（汇总全同、只问题数 +1，R164-a）；C `EN` 删 `amulet` → `14·5·1` 缺 |
+
+- **不归本尺**：14 这个数字本身（不给「变 15 个」报警）、`base` 合法性（`check_items.py:60`）、被核的 4 份 `tools/*.py` 的其它语义、`lang/*.json` 产物本身。
+- **改口径时的锁步点**：`ItemBase` 增删常量时本尺会同时点亮 5 张表（这是设计意图，不是假红）；若 Aki 决定「第 15 个基底先只加代码不加文档」，必须先补这 5 张表再跑 `check_all`。

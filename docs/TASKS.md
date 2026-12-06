@@ -8131,7 +8131,7 @@ fi
 
 ---
 
-### T-0168 · [OPEN] `tools/check_weapon_base_cover.py` —— 「武器基底 ↔ `weapon_attributes`」**双向覆盖**对账（D15 活前置的配置侧完整性，对账网第七十九例，新开池 C124）
+### T-0168 · [VERIFIED] `tools/check_weapon_base_cover.py` —— 「武器基底 ↔ `weapon_attributes`」**双向覆盖**对账（D15 活前置的配置侧完整性，对账网第七十九例，新开池 C124）
 
 - 派单：S7 · 2026-12-06 18:5x（R173）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R173 现查）：D15 明文「武器内容**必须**带 `weapon_attributes`」，但现有三把尺**没有一把**核这件事 ——
@@ -8174,6 +8174,62 @@ fi
      - 三组问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：`demo_stew.json5` 头部有 `//` 注释块 ⇒ 改之前先 `grep -n 'base: "amulet"'` 确认命中行在数据区（现实测恰 1 处）。
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 88 个脚本 · 跑成 88 · 跳过 0 · 红 0`**；`wc -l < tools/check_weapon_base_cover.py` **≤150**；`grep -c "def main" tools/check_weapon_base_cover.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_weapon_base_cover.py` = **0**；`python -m py_compile tools/check_weapon_base_cover.py` 无输出；`git status --porcelain` 恰 **3 条**。
 - 判据④边界（附验，S7 跑）：`items/` 缺失 → **恰 1 条** `items目录读取失败`、EXIT=1、**不抛栈**；坏档 `zz_bad.json5` 语法错 → 1 条 `解析失败`、`份` 16（含坏档，R168-a）、两个基底计数不变、其余 15 份照核；某份删掉 `base` 行 → 1 条 `缺 base`；把某把剑的 `weapon_attributes` 改成 `""` → 1 条（空串算缺）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-06 19:57 · 完成 · 新建 `tools/check_weapon_base_cover.py`（92 行，8 键 `WEAPON_BASES`、双向两条独立文案、`clean_json5` + `SINGLE_KEY`）、`tools/check_all.py` +1 行（87→88）、`docs/TASKS.md`（本卡状态+进度） · 未构建（卡禁 gradle，无 Java 改动） · 自测：基线逐字 `共 15 份物品定义 · 武器基底 6 件 · 非武器基底 9 件 · 0 条问题` EXIT=0、`-v` 首行逐字 `已检查 15 份物品定义 · 武器基底白名单 8 键`；反事实 A `16/7/9/1`、B `15/7/8/1`、C **`15/6/9/1`**（汇总与基线一字不差、只问题数 0→1）各 1 条 EXIT=1；边界四组：缺 `items/` 恰 1 条 `items目录读取失败` 无栈、坏档 `16/6/9/1`、删 base `15/5/9/1`、空串 `15/6/9/1`；`check_all` 88/88 红 0、wc 92≤150、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条；夹具 `E:/tmp/r173fx*` 已删；待 S7 离线收口验
+- 2026-12-07 01:2x · S7 验收 **VERIFIED**（3/3 逐字 + 判据④四边界，S8 零偏差）· ① 基线 `共 15 份物品定义 · 武器基底 6 件 · 非武器基底 9 件 · 0 条问题` EXIT=0、`-v` 首行 `已检查 15 份物品定义 · 武器基底白名单 8 键`；② 反事实 A `16/7/9/1`（`zz_probe` 删 `weapon_attributes:`）、B `15/7/8/1`（`demo_helmet` `base` → `sword`）、C **`15/6/9/1`**（`demo_stew` 加 `weapon_attributes`，汇总与基线一字不差、只问题数 0→1，R164-a 第七次）各 1 条 EXIT=1；③ `check_all` **88/88 红 0**、wc 92≤150、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条。判据④四边界：缺 `items/` 1 条 `items目录读取失败` 无栈（末行 `0/0/0/1`）、坏档 `16 份` 两计数不变 `6/9`、删 `demo_spear` 的 `base` 行 1 条且武器基底落 5、`weapon_attributes: ""` 算缺
+
+---
+
+### T-0169 · [OPEN] `tools/check_base_tables.py` —— 「`ItemBase` 14 基底 ↔ 5 张派生表」对账（M2 基底冻结面 / D17 + R174 现查，对账网第八十例 ·「第二份真相」族第一例，新开池 C125）
+
+- 派单：S7 · 2026-12-07 01:2x（R174）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R174 现查，**不是推测**）：`ItemBase.java` 是 14 个基底的唯一权威（`ITEM` 注册表项，加第 15 种要换 jar），但**五张 Python 派生表全是手抄冻结、零复核**：
+  - `tools/check_equipment_slots.py:14-19` 的 `SLOT_OF`（14 键，注释自认「由 S7 从 ItemBase 冻结，S8 不读源码」）；
+  - `tools/check_set_reach.py:13-27` 的 `SLOT_OF`（同形**第二份独立真相**）；
+  - `tools/check_mob_equipment.py:12-13` 的 `BASE_IDS`（set 14 个）；
+  - `tools/gen_item_lang.py:31-46` 的 `ZH` / `48-63` 的 `EN`（各 14 键）。
+- 为什么是静默（读源码坐实）：
+  - **值写错比缺键更隐蔽**：把 `check_equipment_slots.SLOT_OF` 里的 `"ring"` 改成 `"OFFHAND"`，键集完全不变、两把尺照样全绿，而运行期 `ItemBase.RING` 是 `MAINHAND` ⇒ 从此按错槽位判「属性是否生效 / 套装档位是否可达」；
+  - `gen_item_lang.merge_into` 用 `names.get(item_id, item_id)` ⇒ **加第 15 个基底时 ZH/EN 自动回落裸 id**（tooltip 显英文 id），`gen_item_lang` 退出码仍 0；`check_lang` 只核产物键覆盖、看不到「这个名字本来就该有」。
+- 独占文件（**唯一可写**）：
+  - `tools/check_base_tables.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_base_tables.py",`，88→89）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不核 14 这个数字本身（不给「变成 15 个」报警，那是 `check_attrs` 类的事）、不核 `base` 合法性（`check_items.py:60` 已管）、不改被核的 4 份 `tools/*.py`、不做代码生成、不改 `src/**`（**只读 `ItemBase.java` 文本**）、不取构建锁、**不跑 gradle**、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 接口签名（**CLI 逐字，不许自己改**）：
+  ```
+  python tools/check_base_tables.py [--root <仓库根>] [-v]
+  ```
+  - `--root` 缺省 = 脚本所在目录上一级（即仓库根），夹具时指向副本根。
+  - **权威解析**：`<root>/src/main/java/com/redtale/project/items/ItemBase.java`，逐行正则
+    `^\s+([A-Z][A-Z0-9_]*)\("([^"]+)",\s*Kind\.([A-Z]+),\s*EquipmentSlotGroup\.([A-Z]+)` → `(常量名, id, Kind, 槽位组名)`。
+  - **派生表解析**：用 `ast.parse` + `ast.literal_eval` 取模块级 `Assign`（目标名匹配即可），**不许用正则抓 dict**。
+  - 五张表按**固定顺序**核（顺序决定输出行序）：`check_equipment_slots.SLOT_OF` → `check_set_reach.SLOT_OF` → `check_mob_equipment.BASE_IDS` → `gen_item_lang.ZH` → `gen_item_lang.EN`。
+  - 判据（**按形态分开，不许一锅端**，R174-c）：
+    - 槽位表（前两张）：键集 == 14 个 id；**且** `表[id] == ItemBase 该 id 的槽位组名`（`MAINHAND`/`OFFHAND`/`HEAD`/`CHEST`/`LEGS`/`FEET`）；
+    - 集合表（`BASE_IDS`）、语言表（`ZH`/`EN`）：只比**键集** == 14 个 id（值不参与判定）。
+  - 每条问题**一行**，文案逐字（`<表>` 就是上列变量名，`<文件>` 是不带 `tools/` 前缀的文件名）：
+    - `<文件>: <表> 缺基底 <id>（ItemBase 有、表里没有）`
+    - `<文件>: <表> 多出 <id>（表里有、ItemBase 没有）`
+    - `<文件>: <表>[<id>] = <值>，ItemBase 是 <应>（槽位写错，modifier 挂到别的槽）`
+    - `<文件>: 读不到 <表>（ast 里没这个赋值）`
+    - `<文件>: 解析失败：<异常首行>`
+    - `ItemBase.java 读不到`
+    - `ItemBase 常量 0 个（正则失配，先查枚举写法）`
+  - 汇总末行逐字：`共 <n> 个基底 · <t> 张派生表 · <p> 条问题`
+  - `-v` **多一行**逐字：`权威 ItemBase.java（<n> 常量）· 派生表 SLOT_OF×2 / BASE_IDS / ZH / EN`
+  - EXIT **0**=干净 / **1**=有问题。
+  - **早退**：`ItemBase.java` 读不到 或 常量 0 个 ⇒ 只报那 1 条、**不扫派生表**，末行 `共 0 个基底 · 0 张派生表 · 1 条问题`，EXIT 1。
+  - 计数：`张` = 实际扫过的表数（**含解析失败的表**，R168-a 家族口径）；坏表只影响自己那张，其余照核。
+- 验收（**三条**，全部离线；读数**已在 R174 派单前用判据实现实测** `/e/tmp/r174probe/judge.py`，不要自己推）：
+  1. **基线**：`python tools/check_base_tables.py` → 末行逐字 **`共 14 个基底 · 5 张派生表 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`权威 ItemBase.java（14 常量）· 派生表 SLOT_OF×2 / BASE_IDS / ZH / EN`**。
+  2. **反事实三组**（`--root` 指向夹具根的**副本**，**每组从干净仓库重拷 5 份**：`src/main/java/.../items/ItemBase.java` + 4 份 `tools/*.py`，用完即删）：
+     - A（**多出**）：`check_mob_equipment.py` 的 `BASE_IDS` 集合末尾加 `, "totem"` → 恰 **1** 条逐字 `check_mob_equipment.py: BASE_IDS 多出 totem（表里有、ItemBase 没有）`、末行 `共 14 个基底 · 5 张派生表 · 1 条问题`、EXIT=1；
+     - B（**值错**）：`check_equipment_slots.py` 的 `SLOT_OF` 里 `"ring": "MAINHAND"` → `"ring": "OFFHAND"` → 恰 **1** 条逐字 `check_equipment_slots.py: SLOT_OF[ring] = OFFHAND，ItemBase 是 MAINHAND（槽位写错，modifier 挂到别的槽）`、末行**与基线一字不差** `共 14 个基底 · 5 张派生表 · 1 条问题`、EXIT=1。**B 组是本卡重点**：三个汇总数字全同、只问题数 0→1，专测「清单不是从汇总行反推的」（R164-a 第七次）；
+     - C（**缺**）：`gen_item_lang.py` 的 `EN` 删 `"amulet": "Amulet",` 整行 → 恰 **1** 条逐字 `gen_item_lang.py: EN 缺 amulet（ItemBase 有、表里没有）`、末行同上、EXIT=1。
+     - 三组问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：`BASE_IDS` 跨两行（`check_mob_equipment.py:12-13`），改之前先 `grep -n` 确认命中位置。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 89 个脚本 · 跑成 89 · 跳过 0 · 红 0`**；`wc -l < tools/check_base_tables.py` **≤150**；`grep -c "def main" tools/check_base_tables.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_base_tables.py` = **0**；`python -m py_compile tools/check_base_tables.py` 无输出；`git status --porcelain` 恰 **3 条**。
+- 判据④边界（附验，S7 跑）：① 删 `ItemBase.java` → 恰 1 条 `ItemBase.java 读不到`、末行 `共 0 个基底 · 0 张派生表 · 1 条问题`、EXIT=1、**不抛栈**；② `gen_item_lang.py` 写成 `ZH = { "sword": "剑",`（语法坏）→ 1 条 `解析失败`、其余 4 张照核、末行 `共 14 个基底 · 5 张派生表 · 1 条问题`（坏表仍计入 5 张，R168-a）；③ 把 `check_set_reach.py` 的 `SLOT_OF` 改名为 `SLOT_OF2` → 1 条 `读不到 SLOT_OF`；④ 给 `ZH` 加 `"totem": "图腾"` → 1 条 `gen_item_lang.py: ZH 多出 totem（表里有、ItemBase 没有）`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8312,8 +8368,9 @@ fi
 | C120 | **`/redtale config sync`（`config drift` 的可写出口）**（R170 新开，**未派**） | R170 实测 live 100 份里有 **8 份内容滞后于 jar**（`ensureDefaults` 只补缺不覆盖），T-0165 只解决「看得见」（只读命令 + 返回漂移数）。真正要决策的是**怎么处理**：①覆盖 live（会丢掉服主手改的那几行，得先备份）；②只打清单让服主手工合；③命令带 `--apply` + 先写 `*.bak`。**不立即派的理由**：写 `E:/server-test/config/**` 属「改服」，且正式服的同类操作**只能 Aki 亲手做** ⇒ 语义要 Aki 拍，不能我先定 | Aki（默认 A = 只列清单、不写盘） |
 | C121 | **附魔产物**的内容面滞后（同名文件、内容却是旧值）（R171 新开，**未派**） | T-0166 只比**文件名集合**（产物 18 ↔ 配置 17）。真正的静默是「配置改了、reload 生成了，但生成器某条 PASS_THROUGH 键没接上」或「删配置后又手工恢复文件」—— 产物里 `max_level` / `cost` / `exclusive_set` 与配置不一致时，注册表用旧值、`enchant list` 照旧列、「集合面」全绿。要做需在 Java 侧按 `EnchantmentGenerator.convert():112-170` 的同一套键映射把配置拍平成期望产物再逐字节比（**必须复用生成器的映射，不能另写一份**，否则第二份真相）；且 `id` 与文件名不一致的语义（现按文件名比）也要一并定。**不立即派的理由**：跨 `enchants/` 三文件 + 需要 Aki 认「命令里出现第二份键映射」这个风险 | 无（S7 先设计映射复用点） |
 | C122 | **`weapon_attributes/` 产物面同尺**（R171 新开）→ **T-0167（R172 派）** | 与 C102/T-0166 同源：`WeaponAttributesGenerator.generateAll`（`items/WeaponAttributesGenerator.java:69-140`）同样只写不删，配置删掉的 item 其 `world/datapacks/redtale_project/data/redtale_project/weapon_attributes/<id>.json` 仍是 D15 的活前置（武器仍带攻速属性）。**R172 派单前现查修正两处 C122 原设想**：① 配置面**不是** `items/*.json5` 全量、也不是 `weapon_attributes/*.json5` 定义集，而是「`items` 里 `weapon_attributes` 引用的**内部命名空间子集**」—— 定义存在但无人引用则本就无产物，拿定义集当期望集会造 6 条假 missing；② 6 条 `bettercombat:*` 外部引用**必须排除**（外部无定义时生成器 `continue`，无产物是正常态）。基线 **产物 1（`test_sword.json`）· 内部引用 1（`t_test_sword`）· 0·0 · 返回 0**；反事实 missing 侧加 `items/zz_probe.json5` + reload → `1·2·0·1`，orphan 侧删 `t_test_sword` 的 `weapon_attributes:` 行 + reload → `1·0·1·0` | 已收口（T-0167） |
-| C123 | **命令树「同名 literal 静默覆盖」零对账**（R172 新开，**未派**） | 派 T-0167 时现查出的坑：Brigadier 的 `CommandNode.children` 是 `name → node` 的 map，**两个同名 `literal(...)` 兄弟节点后者覆盖前者**——若给 `datapack` 再挂一个 `literal("datapack")`，`weaponattr` 能跑、`/redtale datapack enchant` **直接消失**，而 `tools/check_commands.py` 只核「类 ↔ 挂载行」（`grep XxxCommand.node()`）照样全绿、`check_all` 全绿、编译期无警告。与本族前九例同形（元层对账网），但**对象是命令树结构本身**：要么扫 `RedtaleCommand.java` 之外的 `.then(Commands.literal("x")` 片段做跨文件同名检测，要么等出现第二份证据（真有人挂重了）再派。**默认 A = 不派**，本卡只在 T-0167 卡面写死「禁止」并留此记录 | 无（观察项） |
-| C124 | **D15 的「运行期」半边：武器基底缺 `weapon_attributes` 时 reload 零告警**（R173 新开，**未派**） | T-0168 只补**离线**那一半（`defaults/items/*.json5` 静态对账）。运行期那一半仍空：`WeaponAttributesGenerator.generateAll:77-104` 对「基底是武器但 `weaponAttributes()` 为空」的 content **完全不可见**（`continue` 在取值后，且没有 `base` 分支）⇒ **服主自己往 live 加一把剑忘了写 `weapon_attributes`，reload 一条 WARN 都没有**，而 `check_all` 只扫 defaults、`config drift` 只比「jar 默认 ↔ live」。要补得在生成器入口加一次「`ItemBase` Kind == WEAPON 且 ref 为空」的 `warnings.add`（**跨 `items/` 两文件、且改的是 reload 主路径**，属 S7 面）。**默认 A = 先不派**，等 T-0168 落地后看「离线尺够不够用」再定 | 无（S7 自评；与 C121 同族但面不同） |
+| C123 | **命令树「同名 literal 静默覆盖」零对账**（R172 新开，**未派**） | 派 T-0167 时现查出的坑：Brigadier 的 `CommandNode.children` 是 `name → node` 的 map，**两个同名 `literal(...)` 兄弟节点后者覆盖前者**——若给 `datapack` 再挂一个 `literal("datapack")`，`weaponattr` 能跑、`/redtale datapack enchant` **直接消失**，而 `tools/check_commands.py` 只核「类 ↔ 挂载行」（`grep XxxCommand.node()`）照样全绿、`check_all` 全绿、编译期无警告。与本族前九例同形（元层对账网），但**对象是命令树结构本身**：要么扫 `RedtaleCommand.java` 之外的 `.then(Commands.literal("x")` 片段做跨文件同名检测，要么等出现第二份证据（真有人挂重了）再派。**R174 更正（探针实测推翻一半）**：brigadier 1.3.10 离线探针证 `CommandNode.addChild` 有**合并分支** —— 两个同名 `literal("content")` 兄弟并存时子命令全在（`content -> [check, list]`），**只有「同名叶子且双方都 `executes`」才后者覆盖前者**（`111/222` → 222 赢）。线上同证：`RedtaleCommand.java:92,94` 就是两个并列 `literal("content")`，`/redtale content check` 一直可用。⇒ 风险收窄为「不造同名叶子」；「新命令走根级字面量」仅为不改别人 VERIFIED 文件的省事写法，**不再是框架禁令** | 已收窄收口（R174-a；不再派卡） |
+| C124 | **D15 的「运行期」半边：武器基底缺 `weapon_attributes` 时 reload 零告警**（R173 新开，**未派**） | T-0168 只补**离线**那一半（`defaults/items/*.json5` 静态对账）。运行期那一半仍空：`WeaponAttributesGenerator.generateAll:77-104` 对「基底是武器但 `weaponAttributes()` 为空」的 content **完全不可见**（`continue` 在取值后，且没有 `base` 分支）⇒ **服主自己往 live 加一把剑忘了写 `weapon_attributes`，reload 一条 WARN 都没有**，而 `check_all` 只扫 defaults、`config drift` 只比「jar 默认 ↔ live」。要补得在生成器入口加一次「`ItemBase` Kind == WEAPON 且 ref 为空」的 `warnings.add`（**跨 `items/` 两文件、且改的是 reload 主路径**，属 S7 面）。**默认 A = 先不派**，等 T-0168 落地后看「离线尺够不够用」再定。**R174 改判**：T-0168 已 VERIFIED，离线尺覆盖 `defaults/items/*.json5` 全部；剩余缺口只在「服主自己往 live 加武器忘写字段」这一条，而 live 属改服主路径、`config drift` 已能看出「live 有、jar 无」⇒ **继续不派**，等真出现这类事故再动 | 无（S7 自评；R174 改判仍不派） |
+| C125 | **「第二份真相」族：`ItemBase` 14 常量 ↔ 5 张手抄 Python 派生表零对账**（R174 新开）→ **T-0169（R174 派）** | R174 现查：`ItemBase.java` 是 14 基底唯一权威，但 `check_equipment_slots.SLOT_OF` / `check_set_reach.SLOT_OF` / `check_mob_equipment.BASE_IDS` / `gen_item_lang.ZH` / `.EN` 五张表全是手抄冻结、无任何尺核（前者注释自认「由 S7 从 ItemBase 冻结，S8 不读源码」）；**值写错比缺键更隐蔽**（`"ring": "OFFHAND"` 键集不变、两把尺照样全绿，运行期 `ItemBase.RING` = `MAINHAND`），`gen_item_lang.merge_into` 的 `names.get(item_id, item_id)` 让第 15 个基底**静默回落裸 id**。与「未知键」族方向相反（那边查「读不到」、这边查「抄歪了」）⇒ 新族。基线 `14 个基底 · 5 张派生表 · 0 条`；反事实 A `BASE_IDS` 加 `totem` / B `SLOT_OF[ring]=OFFHAND`（**汇总全同**）/ C `EN` 删 `amulet` 三组均 `14·5·1`。**派前已用判据实现实测四组** | 在制品（T-0169） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

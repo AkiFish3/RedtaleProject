@@ -108,6 +108,7 @@ TOOLS = (
     "check_set_keys.py",  # top-level + bonus-tier unknown-key safety net -- R167
     "check_level_keys.py",  # top-level + curve unknown-key safety net -- R168
     "check_affix_pool_keys.py",  # top-level + slots unknown-key safety net -- R169
+    "check_weapon_base_cover.py",  # weapon base vs weapon_attributes coverage -- R173
 )
 
 
