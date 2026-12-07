@@ -2337,3 +2337,25 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **本尺是 `convert()` 三条规则的 Python 复本**（「第二份真相」族新形态）：成立的前提是**真机基线 `17·17·0`** —— 复本 ↔ Java 产出在正常态逐键一致；此后任一侧漂移都会红。口径见 PLAN §13.180 R177-a。
 - **不归本尺**：文件名集合（`check_enchants --datapack`）、配置值域/顶层键（`check_enchants` / `check_enchant_keys`）、产物面多出文件（T-0166）。
+
+### 4.153 T-0172 离线收口（VERIFIED，92 门禁）+ `check_weaponattr_product_content.py` 接口冻结（T-0173，R178 派）
+
+- **T-0172 收口结论**：3/3 逐字 + 判据④四边界 + 六项文案附验全过（真机 `17·17·0`；无参 `17·0·0` 且 cwd 无关；合成 A/B/C 各 1 条 `1·1·1`；`check_all` 92/92；wc 147；`--config` 显式缺 → `配置目录读不到` `0·0·1`、`--datapack` 缺 → `datapack 读不到` `1·0·1`、坏档 `0·0·1`、坏 JSON `1·0·1`；附验 `多余字段` / `产物未知键` / `非数字` / `产物缺` / `不是 JSON 对象` / 产物多出文件不报）。尺文件已合流 S7，此后归 S7。
+- **`check_weaponattr_product_content.py` 接口冻结（T-0173，脚本本轮尚未落地、落在 `tools/` 下）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | CLI | `python check_weaponattr_product_content.py [--config <目录>] [--datapack <数据包根>]`；`--config` 缺省 = **脚本上一级**下 `src/main/resources/redtale/defaults/weapon_attributes`（见下注，**该目录当前不存在**）；`--datapack` 缺省 `""` = 不做产物面（0 份对账、0 问题、EXIT 0） |
+  | 读取 | 配置 `from check_progress import clean_json5` + `json.loads`，**递归** `<config>/**/*.json5`；产物 `json.load`；产物路径 `<datapack>/data/<ns>/weapon_attributes/<path>.json` |
+  | 文件名 ↔ id | 照抄 `WeaponAttributesGenerator.indexDefinitions:195-203`：`key` 里 `__` 首现 index > 0 ⇒ `ns:path`；否则 `redtale_project:key`。合法性照抄 `isValidNamespace` / `isValidPath` |
+  | 判据 | **配置根 ↔ 产物根结构等价**（生成器纯透传、零键映射 ⇒ **不许**复写附魔那套 `PASS_THROUGH` / `description` / 数字三键规则）；嵌套 dict 扁平成 `a.b` 逐键点名、**list 与标量整体比**；配置有产物无 = `缺字段`、产物有配置无 = `多余字段`、值不等 = `不一致`；**产物文件不存在不报**（T-0167 的活）；**同 id ≥2 份 ⇒ 1 条 `重复定义`、整组弃权**（R178-b） |
+  | 文案 | 逐字九类：`<id>: <路径> 不一致（配置 <cfg JSON> · 产物 <prod JSON>）` / `<id>: 缺字段 <路径>（配置有、产物没有）` / `<id>: 多余字段 <路径>（配置没写、产物有）` / `<id>: 重复定义（<k1>.json5 / <k2>.json5），跳过内容比对` / `<文件>.json5: 文件名不是合法 id（已跳过）` / `<文件>.json5: 不是 JSON 对象` / `产物 <id> 不是合法 JSON：<首行>` / `产物 <id> 不是 JSON 对象` / `<文件>.json5: 解析失败：<首行>` + 目录级 `配置目录读不到` / `datapack 读不到`。**`<id>` 用完整 id（`ns:path`）**，与 T-0172 的裸 path 不同（跨命名空间） |
+  | 输出 | 末行 `共 <c> 条配置 · <p> 份对账 · <n> 条问题`；**无问题时只打末行**；`条配置` = 成功解析且 id 合法份数；`份对账` = 既有配置又有可解析产物的配对数；EXIT 0/1 |
+  | 早退 | `--config` **显式**给出但目录不存在 ⇒ `配置目录读不到` + `共 0 条配置 · 0 份对账 · 1 条问题` + EXIT 1；`--config` **缺省**且目录不存在 ⇒ **不报**、`0·0·0`、EXIT 0（`check_all` 无参必须绿）；`--datapack` 不存在 ⇒ `datapack 读不到`、配置照常计数、`共 <c> 条配置 · 0 份对账 · 1 条问题` |
+  | 基线（2026-12-08 02:0x 判据实现实测） | 真机 live：`--config E:/server-test/config/redtale_project/weapon_attributes --datapack E:/server-test/world/datapacks/redtale_project` → `1 条配置 · 1 份对账 · 0 条问题`；缺省（jar 无该目录）`0·0·0`；合成夹具 `1·1·0` |
+  | 反事实 | A 产物 `attributes.range_bonus` 0.35→0.5 / B 删 `attributes.category` / C 加 `attributes.pose` → 各恰 1 条、`1·1·1`、EXIT 1/1/1；D 删产物文件 → `1·0·0` **不报**；⑦ 同 id 两份 → `2·0·1` |
+
+  > 注：缺省配置路径 = 脚本上一级下的 `src/main/resources/redtale/defaults/weapon_attributes`。该目录**当前不存在**（jar 合法不带默认动作定义，现查 `defaults/items` 6 处引用全是 `bettercombat:*` 外部）—— 这是「缺省缺目录静默绿」这条口径存在的唯一理由，改路径前先回看 R178-c。
+
+- **本尺是「等价型」而非「复本型」**：生成器 `GSON.toJson(root())` 纯透传，判据即结构等价，不存在"尺自己写歪"的空间（对比 T-0172 复写 `convert()` 三规则）。口径见 PLAN §13.181 R178-a。
+- **不归本尺**：产物↔引用集合（T-0167 `/redtale weaponattr`）、`defaults/items` 覆盖（T-0168 `check_weapon_base_cover.py`）、产物面多出文件、`weapon_attributes` 配置文件自身 schema（`check_items` / `check_numeric` 的活）。
