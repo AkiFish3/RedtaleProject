@@ -6,25 +6,7 @@ import os
 import re
 import sys
 
-# S7 冻结的 16 个原语合法 args 键集（脚本内不含源码文件名）
-ARG_KEYS = {
-    "message": frozenset({"text"}),
-    "console_log": frozenset({"text"}),
-    "heal": frozenset({"target", "ratio", "per_level", "flat"}),
-    "damage": frozenset({"amount", "damage_type", "radius"}),
-    "damage_aoe": frozenset({"amount", "radius", "falloff", "max_targets", "damage_type"}),
-    "buff": frozenset({"target", "effect", "amplifier", "duration_ticks"}),
-    "debuff": frozenset({"target", "effect", "amplifier", "duration_ticks"}),
-    "knockback": frozenset({"strength", "radius"}),
-    "pull": frozenset({"strength", "radius"}),
-    "stun": frozenset({"target", "radius", "duration_ticks"}),
-    "dash": frozenset({"power", "up", "direction"}),
-    "projectile": frozenset({"entity", "speed", "on_hit"}),
-    "grant_exp": frozenset({"amount", "target"}),
-    "always": frozenset(),
-    "health_below": frozenset({"ratio"}),
-    "chance": frozenset({"chance"}),
-}
+from primitive_args import ARG_KEYS  # 唯一一份表（R177 合并，防表间漂移）
 
 
 def _loads(text):

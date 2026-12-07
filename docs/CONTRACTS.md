@@ -2316,3 +2316,24 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本尺**：16/13/3/2 这些数字本身、`docs/SKILLS.md` 表格（`check_primitive_ids` 的活）、配置内容（`check_scripts` / `check_skills` 的活）、`check_skills.py:8` 的 `DEBUG_PRIMITIVES`（子集标记、非等值表）、原语 args 键集（C128 另议）。
 - **改口径时的锁步点**：加原语必须**同时**改 Java 类 + `Builtins.register` + 4 张白名单表 + `SKILLS.md` §4（换 jar，D17 记账）。只改一处会被本尺点名；两侧后果不对称 —— 漏抄表是**假红**（挡生产），表留着而 Java 删了是**假绿**（`ScriptRegistries.effect(id)` 返 `null` 零日志）。
+
+### 4.152 T-0171 离线收口（VERIFIED）+ `check_enchant_product_content.py` 接口冻结（T-0172，R177 派）+ `tools/primitive_args.py` 单一表合并
+
+- **T-0171 收口结论**：3/3 逐字 + 判据④四边界全过（基线 `13·3·2·5·0`；反事实 A/B/C 各 1 条、`13·3·2·5·1`、EXIT 1/1/1；`check_all` 91/91；wc 149；删 `builtin/` → `0·0·0·0·1` 无栈；空目录 → `0 个原语实现（正则失配…）`；`TRIGGERS = }{` → 1 条 `解析失败：unmatched '}' (<unknown>, line 7)` 其余照比；`CONDITIONS2` → `读不到`）。尺文件已合流 S7。
+- **C128 结构合并（不派卡，S7 自评落地）**：16 条原语的合法 args 键集原本在 `check_arg_keys.py:10-28` 与 `check_use_args.py:10-28` **逐字重复**，R177 抽出 `tools/primitive_args.py` 的 `ARG_KEYS` 单一权威，两尺改 `from primitive_args import ARG_KEYS`（键集 16 / 值全等 / 两尺单跑与 `check_all` 均绿）。**纪律**：`primitive_args.py` 不是 `check_*.py`、不进 `check_all` 清单（`check_checkall` 只扫 `check_` 前缀）；加原语改 args 键只改这一处。
+- **`check_enchant_product_content.py` 接口冻结（T-0172，脚本本轮尚未落地、落在 `tools/` 下）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | CLI | `python check_enchant_product_content.py [--config <目录>] [--datapack <数据包根>]`；`--config` 缺省 = **脚本上一级**下的 `src/main/resources/redtale/defaults/enchantments`（**不许依赖 cwd**）；`--datapack` 缺省 `""` = 不做产物面（记 0 份对账、0 问题、EXIT 0） |
+  | 读取 | 配置 `from check_progress import clean_json5` + `json.loads`；产物 `json.load`；产物路径 `<datapack>/data/<ns>/enchantment/<path>.json` |
+  | id 解析 | `id` 非空字符串则用，否则 `redtale_project:` + 文件名去 `.json5`；无 `:` 补 `redtale_project:` |
+  | 判据 | description 期望 `enchantment.<ns>.<path 里 / → .>`；10 键 `PASS_THROUGH` 按固定顺序逐键 deep-equal；配置缺/null ⇒ 产物不该有该键；`max_level`/`weight`/`anvil_cost` 配置值非数字 ⇒ 产物有该键才报；产物 `set(键) - PASS_THROUGH - {description}` 非空报未知键；**产物面多出文件不报**（T-0166 的活，R172-a） |
+  | 文案 | 逐字八类（`<id>: <key> 不一致（配置 <cfg> · 产物 <prod>）` / `缺字段 <key>（配置有、产物没有）` / `多余字段 <key>（配置没写、产物有）` / `<key> 非数字（配置 <repr> · 产物照写了）` / `description 不一致（配置 <期望> · 产物 <实际>）` / `产物未知键 <k1,k2>` / `产物缺（配置有、datapack 没有）` / `产物 <id> 不是合法 JSON：<首行>`）+ 目录级 `配置目录读不到` / `datapack 读不到` + 坏档 `<file>: 解析失败：<首行>` |
+  | 输出 | 末行 `共 <c> 条配置 · <p> 份对账 · <n> 条问题`；`条配置` = 成功解析份数（坏档不计）；`份对账` = 既有配置又有可解析产物的配对数；EXIT 0/1 |
+  | 早退 | `--config` 读不到 ⇒ `共 0 条配置 · 0 份对账 · 1 条问题`；`--datapack` 不存在 ⇒ `共 <c> 条配置 · 0 份对账 · 1 条问题` |
+  | 基线（2026-12-07 19:3x 判据实现实测） | 真机 `17 条配置 · 17 份对账 · 0 条问题`（jar 默认 ↔ live 产物）；合成夹具 `1 · 1 · 0` |
+  | 反事实 | A 产物 `max_level` 2→3 / B 删产物 `slots` / C 产物 `description.translate` 改错 → 各恰 1 条、`1·1·1`、EXIT 1/1/1 |
+
+- **本尺是 `convert()` 三条规则的 Python 复本**（「第二份真相」族新形态）：成立的前提是**真机基线 `17·17·0`** —— 复本 ↔ Java 产出在正常态逐键一致；此后任一侧漂移都会红。口径见 PLAN §13.180 R177-a。
+- **不归本尺**：文件名集合（`check_enchants --datapack`）、配置值域/顶层键（`check_enchants` / `check_enchant_keys`）、产物面多出文件（T-0166）。
