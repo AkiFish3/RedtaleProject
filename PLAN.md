@@ -3994,7 +3994,7 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **派 T-0172**（在制品 1/3，C121）：`tools/` 下新建 `check_enchant_product_content.py`（≤150 行）+ `check_all` **91→92**。补 T-0166 缺失的**内容面**：`EnchantmentGenerator.convert():139-157` 三条规则（description lang key / 10 键 `PASS_THROUGH` 原样搬 / 三个数字键类型不符即省略）零离线对账；写盘失败只 add warning 后 continue + `writeIfChanged` 幂等 ⇒ 产物停在旧值而全部门禁绿。**派前判据实现实测 8 组**（`E:/tmp/r177p/check_prod.py`，已删）：真机基线 `17 条配置 · 17 份对账 · 0 条问题`、合成夹具 `1·1·0`、反事实 A `t: max_level 不一致（配置 2 · 产物 3）` / B `t: 缺字段 slots（配置有、产物没有）` / C `t: description 不一致（配置 enchantment.redtale_project.t · 产物 enchantment.redtale_project.x）`、四边界（配置目录缺 `0·0·1` / datapack 缺 `1·0·1` / 配置坏档 `0·0·1` / 产物坏 JSON `1·0·1`）。
 - **新缺口（池 C129，未派）**：同族的 `weapon_attributes` 产物**内容面**也零尺（T-0167 只核集合、T-0168 只核覆盖），但形态与 T-0172 相同（复本型），先看 T-0172 落地后的维护成本再定。
 - 口径 §13.180 R177-a~c（复本型尺必须先证明「正常态 0 条」/ 能合并的重复不要用尺核 / 早退口径的 `条` 与 `份` 计数要分开写明）。
-- 七门禁全 0（`check_all` **91/91 红 0**、`check_tasks` **172 卡 · 在制品 1**、`check_contracts` **151**、`check_docs` **193 份/… 引用**、`check_rounds`/`check_ownership`/`check_checkall`/`check_commands` 各 0）。
+- 七门禁全 0（`check_all` **91/91 红 0**、`check_tasks` **172 卡 · 在制品 1**、`check_contracts` **151**、`check_docs` **193 份/714 引用**、`check_rounds`/`check_ownership`/`check_checkall`/`check_commands` 各 0）。
 - 环境：**未构建**（无 Java 改动）、**未启测试服**（全离线）、**正式服未触碰（25565 全程无监听，等 Aki 手动拉）**、夹具 `E:/tmp/r177fx`+`E:/tmp/r177p` 与 `tools/__pycache__` 已清、无锁。
 - 收尾：`docs/ROUND-R177-PRODUCTCONTENT.md`、PLAN §13 R177 + §13.180、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0171 VERIFIED + T-0172 OPEN + 池 C121 派 / C127·C128 收口 / C129 新开）、CONTRACTS §4.152、协作板 §3 三行。
 - 下轮：验 T-0172（真机基线 `17·17·0`、合成夹具反事实三组各 1 条、`check_all` **92/92**；判据④四边界）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C120 / C124 / C129 待拍板或 S7 自评。
