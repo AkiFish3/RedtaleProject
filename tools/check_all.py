@@ -110,6 +110,7 @@ TOOLS = (
     "check_affix_pool_keys.py",  # top-level + slots unknown-key safety net -- R169
     "check_weapon_base_cover.py",  # weapon base vs weapon_attributes coverage -- R173
     "check_base_tables.py",  # 基底表安全网：ItemBase ↔ 5 张手抄派生表 —— R174
+    "check_mob_bases.py",  # mob prototype 3-way cross-check -- R175
 )
 
 

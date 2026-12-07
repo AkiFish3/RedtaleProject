@@ -8237,7 +8237,7 @@ fi
 
 ---
 
-### T-0170 · [OPEN] `tools/check_mob_bases.py` —— 「8 原型两权威（`MobSpec.BASES` ↔ `RedtaleEntities.PROTOS`）+ 尺侧 `check_mobs.BASES`」三向对账（M6 原型冻结面 / D17 + R175 现查，对账网第八十一例 ·「第二份真相」族第二例，新开池 C126）
+### T-0170 · [VERIFIED] `tools/check_mob_bases.py` —— 「8 原型两权威（`MobSpec.BASES` ↔ `RedtaleEntities.PROTOS`）+ 尺侧 `check_mobs.BASES`」三向对账（M6 原型冻结面 / D17 + R175 现查，对账网第八十一例 ·「第二份真相」族第二例，新开池 C126）
 
 - 派单：S7 · 2026-12-07 07:2x（R175）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R175 现查，**不是推测**）：8 个原型有**两份 Java 真相同一契约**，且**无人核**：
@@ -8289,6 +8289,68 @@ fi
   3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 90 个脚本 · 跑成 90 · 跳过 0 · 红 0`**；`wc -l < tools/check_mob_bases.py` **≤150**；`grep -c "def main" tools/check_mob_bases.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_mob_bases.py` = **0**；`python -m py_compile tools/check_mob_bases.py` 无输出；`git status --porcelain` 恰 **3 条**。
 - 判据④边界（附验，S7 跑）：① 删 `MobSpec.java` → 恰 1 条 `MobSpec.java 读不到`、末行 `共 0 个原型 · 0 份名单 · 1 条问题`、EXIT=1、**不抛栈**；② `MobSpec` 改成 `BASES = Set.of()` → 1 条 `MobSpec 常量 0 个（正则失配，先查枚举写法）` + 早退 `0·0·1`；③ `check_mobs.py` 的 `BASES = {` 写成 `BASES = }{"x",`（语法坏）→ 1 条 `check_mobs.py: 解析失败：…`、其余两级照比、末行 `共 8 个原型 · 3 份名单 · 1 条问题`（坏份仍计入 3，R168-a）；④ `check_mobs.py` 的 `BASES` 改名 `BASES2` → 1 条 `check_mobs.py: 读不到 BASES（ast 里没这个赋值）`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-07 13:3x · S7 验收 **VERIFIED**（3/3 逐字 + 判据④四边界，S8 零偏差）· ① 基线 `共 8 个原型 · 3 份名单 · 0 条问题` EXIT=0、`-v` 首行逐字 `权威 MobSpec.BASES（8）· RedtaleEntities Proto（8）· 派生 check_mobs.BASES`；② 反事实 A `check_mobs.py: BASES 多出 totem（尺里有、MobSpec 没有）` / B `check_mobs.py: BASES 缺原型 ambient（MobSpec 有、尺里没有）` / C 删 Java `new Proto("ambient", 0.5F, 1.0F, 8));` → `MobSpec.BASES 多出 ambient（BASES 有、RedtaleEntities 没注册）`（`-v` 同步降到 Proto（7）），三组各恰 1 条、末行 `8·3·1`、EXIT 1/1/1；③ `check_all` `共 90 个脚本 · 跑成 90 · 跳过 0 · 红 0`、wc **115**、`def main`=1、禁词 0、py_compile 静默、`git status` 恰 3 条；判据④四边界：删 `MobSpec.java` → `MobSpec.java 读不到` + `0·0·1` 无栈 / `BASES = Set.of()` → `MobSpec 常量 0 个（正则失配，先查枚举写法）` + 早退 / `BASES = }{"melee"` → `解析失败：unmatched '}' (<unknown>, line 7)` 其余两级照比、末行仍 `8·3·1`、份名单仍 3 / `BASES2` → `读不到 BASES（ast 里没这个赋值）`；夹具 `E:/tmp/r176fx` 用完即删。
+- 2026-12-07 08:12 · 完成 · `tools/check_mob_bases.py`（新建 115 行）+ `tools/check_all.py`（+1 行，89→90，CRLF 字节插）+ `docs/TASKS.md`（本卡状态/进度）· 未构建（卡禁 gradle、未取锁、未碰 `E:/server-test`）· 基线 `共 8 个原型 · 3 份名单 · 0 条问题` EXIT=0、`-v` 首行逐字；反事实 A `check_mobs.py: BASES 多出 totem（尺里有、MobSpec 没有）` / B `… 缺原型 ambient（MobSpec 有、尺里没有）` / C `MobSpec.BASES 多出 ambient（BASES 有、RedtaleEntities 没注册）` 各恰 1 条、末行 `8·3·1`、EXIT=1/1/1；判据④ D1~D4 全过（另测两权威读不到/Proto 0 个，均早退 `0·0·1`、无栈）；`check_all` `共 90 个脚本 · 跑成 90 · 跳过 0 · 红 0`、`check_checkall` 0、`check_tasks` 170 卡/0 在制品/0 问题、`check_ownership` 0、`check_contracts` 149/0、wc 115、`def main` 1、禁词 0、py_compile 静默、git 恰 3 条；夹具 `E:/tmp/r175s8fx` 已删。
+
+### T-0171 · [OPEN] `tools/check_primitive_tables.py` —— 「原语 id → 三类别」**5 张手抄白名单表 ↔ Java 实现类**对账（M5 原语冻结面 / D17 + R176 现查，对账网第八十二例 ·「第二份真相」族第三例，新开池 C127）
+
+- 派单：S7 · 2026-12-07 13:4x（R176）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R176 现查，**不是推测**）：16 条已注册原语的「id → 类别」被手抄进 **4 张 Python 表**，Java 是第 5 份真相，**两两之间无人核**：
+  - **Java（权威）**：`core/script/builtin/` 17 个 `.java` 里，**13** 个 `implements EffectType`、**3** 个 `implements ConditionType`、`Builtins.java` 内 **2** 条 `record ... implements TriggerType`；每类各有一个 `public String id() { return "…"; }`。
+  - **表 1~3**：`tools/check_scripts.py:7` `TRIGGERS`（2）、`:8-11` `EFFECTS`（13）、`:12` `CONDITIONS`（3）—— `:109` 用 `EFFECTS` 判 `effects[].type` 合法性、`:124` 用 `CONDITIONS` 判 `conditions[].type`；`tools/check_use_script.py:5,8` 还把 `EFFECTS` 并进 `VALID`。
+  - **表 4**：`tools/check_skills.py:7` `CONDITIONS`（3）—— `:91` 判技能 `conditions[].type`。**与表 3 逐字重复**，第二份真相。
+  - **已有对账链缺的正是这一环**：`check_primitives.py` 只核「类文件 ↔ `Builtins` 里 `new Xxx()` 注册」；`check_primitive_ids.py` 只核「Java `id()` ↔ `docs/SKILLS.md` §4 表格」；**没有任何一把尺读过这 4 张白名单表**（本轮现查：`grep -l "EFFECTS\|CONDITIONS\|TRIGGERS" tools/*.py` 只命中上列 4 个消费点，无一比对 Java）。
+- 为什么是静默（读源码坐实）：
+  - **Java 加第 14 条 effect（换 jar，D17 记账）只注册、没抄进 `EFFECTS`** ⇒ 合法配置 `effects[].type` 被判 `未注册`（`check_scripts.py:109-111`），`check_all` **红**、`check_use_script` 同红 —— 是**假红**：内容明明能跑，门禁拦住。
+  - **反向：Java 删一条、表里留着** ⇒ 配置离线全绿，运行期 `ScriptRegistries.effect(id)`（`ScriptRegistries.java:45-47`）对未知 id **返回 `null`、零日志**（无 `getOrDefault`、无 WARN）⇒ 该条 effect 静默不执行。
+  - **表 3 ↔ 表 4 重复**：只改一处（如给 `check_skills` 补一条新条件）⇒ 同一份配置在「技能」与「脚本」两个入口给出**相反结论**，而 `check_all` 只会指出其中一边。
+- 独占文件（**唯一可写**）：
+  - `tools/check_primitive_tables.py`（新建，**≤150 行**）
+  - `tools/check_all.py`（**+1 行**：列表里加 `"check_primitive_tables.py",`，90→91）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不核「16 / 13 / 3 / 2」这些数字本身（不给「变成 14 条」报警）、不读 `docs/SKILLS.md`（`check_primitive_ids` 的活）、不读配置（`check_scripts` / `check_skills` 的活）、不核 `check_skills.py:8` 的 `DEBUG_PRIMITIVES`（它是子集标记、不是等值表）、不改被核的 3 份源码/脚本、不做代码生成、不改 `src/**` 任何字节（**只读 Java 文本**）、不取构建锁、**不跑 gradle**、不启停任何服、**不碰 `E:/server-test/**`**（本卡全离线）。
+- 接口签名（**CLI 逐字，不许自己改**）：
+  ```
+  python tools/check_primitive_tables.py [--root <仓库根>] [-v]
+  ```
+  - `--root` 缺省 = 脚本所在目录上一级（即仓库根），夹具时指向副本根。
+  - **权威（Java）**：扫 `<root>/src/main/java/com/redtale/project/core/script/builtin/` 下 `*.java`（**不递归**、按文件名排序）：
+    - 分类：文件内首个 `(class|record) <Name> … implements <接口列表>`（`re.S`），接口名映射 `EffectType→effect` / `ConditionType→condition` / `TriggerType→trigger`（**`record` 也算**；`Builtins.java` 里两条 record 各自出一个 trigger）；**无 `implements` 命中 → 整份文件跳过**（`Builtins` 类体本身不算）。
+    - id：`public\s+String\s+id\s*\(\s*\)\s*\{\s*return\s*"([^"]+)"`（`re.S`，逐文件 `findall` 全取并入库）；文件命中 0 个 id **静默不计**（那是 `check_primitive_ids` 的活）。
+  - **派生 4 张表**：`<root>/tools/check_scripts.py` 的 `EFFECTS` / `CONDITIONS` / `TRIGGERS`、`<root>/tools/check_skills.py` 的 `CONDITIONS`，一律 `ast.parse` + 模块级 `Assign` + `ast.literal_eval` 取集合，**不许用正则抓集合**。
+  - 判据（四条独立，**逐级点名**、每条问题一行、`<id>` 按字典序）：
+    1. Java `effect` ↔ `check_scripts.EFFECTS` 双向；
+    2. Java `condition` ↔ `check_scripts.CONDITIONS` 双向；
+    3. Java `trigger` ↔ `check_scripts.TRIGGERS` 双向；
+    4. `check_skills.CONDITIONS` ↔ `check_scripts.CONDITIONS` 双向（**只比这两张，不与 Java 直接比**，避免同一条漂移报两遍）。
+  - 文案逐字：
+    - `check_scripts.py: EFFECTS 多出 <id>（尺里有、Java 没实现）`
+    - `check_scripts.py: EFFECTS 缺 <id>（Java 实现了、尺里没有）`
+    - `check_scripts.py: CONDITIONS 多出 <id>（尺里有、Java 没实现）`
+    - `check_scripts.py: CONDITIONS 缺 <id>（Java 实现了、尺里没有）`
+    - `check_scripts.py: TRIGGERS 多出 <id>（尺里有、Java 没实现）`
+    - `check_scripts.py: TRIGGERS 缺 <id>（Java 实现了、尺里没有）`
+    - `check_skills.py: CONDITIONS 多出 <id>（尺里有、check_scripts 没有）`
+    - `check_skills.py: CONDITIONS 缺 <id>（check_scripts 有、尺里没有）`
+    - `builtin 目录读不到` / `builtin 目录里 0 个原语实现（正则失配，先查 implements 写法）`
+    - `check_scripts.py 读不到` / `check_skills.py 读不到` / `check_scripts.py: 解析失败：<异常首行>` / `check_skills.py: 解析失败：<异常首行>`
+    - `check_scripts.py: <EFFECTS|CONDITIONS|TRIGGERS> 读不到（ast 里没这个赋值）` / `check_skills.py: CONDITIONS 读不到（ast 里没这个赋值）`
+  - 汇总末行逐字：`共 <e> 条 effect · <c> 条 condition · <t> 条 trigger · 5 份名单 · <p> 条问题`（`e/c/t` = **Java** 三类个数）。
+  - `-v` **多一行**逐字：`权威 Java（effect <e> · condition <c> · trigger <t>）· 派生 check_scripts.EFFECTS/CONDITIONS/TRIGGERS · check_skills.CONDITIONS`
+  - EXIT **0**=干净 / **1**=有问题。
+  - **早退**：`builtin` 目录读不到、或三类合计 0 个 ⇒ 只报那 1 条、**不扫 4 张表**，末行 `共 0 条 effect · 0 条 condition · 0 条 trigger · 0 份名单 · 1 条问题`，EXIT 1。
+  - 计数：`份名单` **恒 5**（Java 算 1 份 + `check_scripts` 3 张 + `check_skills` 1 张；含解析失败/读不到的那些，R168-a 家族口径）；坏份只影响自己那级比较，其余照比。
+- 验收（**三条**，全部离线；读数**已在 R176 派单前用判据实现实测** `/e/tmp/r176probe/judge3.py`，不要自己推）：
+  1. **基线**：`python tools/check_primitive_tables.py` → 末行逐字 **`共 13 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`** EXIT=0；`-v` 首行逐字 **`权威 Java（effect 13 · condition 3 · trigger 2）· 派生 check_scripts.EFFECTS/CONDITIONS/TRIGGERS · check_skills.CONDITIONS`**。
+  2. **反事实三组**（`--root` 指向夹具根的**副本**，**每组从干净仓库重拷**：`builtin/*.java` + `tools/check_scripts.py` + `tools/check_skills.py`，用完即删）：
+     - A（**表侧多出**）：`check_scripts.py` 的 `EFFECTS = {` 后紧接加 `"summon",` → 恰 **1** 条逐字 `check_scripts.py: EFFECTS 多出 summon（尺里有、Java 没实现）`、末行 `共 13 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 1 条问题`、EXIT=1；
+     - B（**Java 侧少一条**）：删整个文件 `HealthBelowCondition.java` → 恰 **1** 条逐字 `check_scripts.py: CONDITIONS 多出 health_below（尺里有、Java 没实现）`、末行 **`共 13 条 effect · 2 条 condition · 2 条 trigger · 5 份名单 · 1 条问题`**（`condition` 计数跟着掉到 2，这是与 A 的区别）、EXIT=1；
+     - C（**表 3 ↔ 表 4 漂移**）：`check_skills.py` 的 `CONDITIONS` 改成 `{"always", "health_below"}` → 恰 **1** 条逐字 `check_skills.py: CONDITIONS 缺 chance（check_scripts 有、尺里没有）`、末行 `13·3·2·5·1`、EXIT=1。
+     - 三组问题数逐字 **1 / 1 / 1**，EXIT **1 / 1 / 1**。**R161-a 纪律**：改之前先 `grep -n` 确认命中位置（`EFFECTS` 是字典字面量首行 `EFFECTS = {`，`CONDITIONS` 在 `check_scripts.py:12`、`check_skills.py:7` 各一份，**别改错文件**）。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 91 个脚本 · 跑成 91 · 跳过 0 · 红 0`**；`wc -l < tools/check_primitive_tables.py` **≤150**；`grep -c "def main" tools/check_primitive_tables.py` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" tools/check_primitive_tables.py` = **0**；`python -m py_compile tools/check_primitive_tables.py` 无输出；`git status --porcelain` 恰 **3 条**。
+- 判据④边界（附验，S7 跑）：① 删 `builtin/` 整个目录 → 恰 1 条 `builtin 目录读不到`、末行 `0 条 effect · 0 条 condition · 0 条 trigger · 0 份名单 · 1 条问题`、EXIT=1、**不抛栈**；② `builtin/` 存在但清空（0 个 `.java`）→ 1 条 `builtin 目录里 0 个原语实现（正则失配，先查 implements 写法）` + 同形早退；③ `check_scripts.py` 的 `TRIGGERS = {` 写成 `TRIGGERS = }{` → 1 条 `check_scripts.py: 解析失败：unmatched '}' (<unknown>, line 7)`、末行仍 `13·3·2·5·1`（坏份仍计入 5）；④ `check_skills.py` 的 `CONDITIONS` 改名 `CONDITIONS2` → 1 条 `check_skills.py: CONDITIONS 读不到（ast 里没这个赋值）`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-07 13:4x · S7 派单（在制品 1/3）· 本卡为「第二份真相」族第三例：前两例（T-0169 / T-0170）都是「Java ↔ Python 抄本」，本例首次出现 **Python ↔ Python 表间漂移**（`check_scripts.CONDITIONS` 与 `check_skills.CONDITIONS` 逐字重复、各自被不同门禁消费）。派前判据实现实测 **8 组**（基线 `13·3·2·5·0`；A/B/C/D 各恰 1 条；四边界含 `0·0·0·0·1` 早退），夹具 `/e/tmp/r176p`、`/e/tmp/r176b`、`/e/tmp/r176fx` 已删。
 
 ---
 
@@ -8429,7 +8491,9 @@ fi
 | C123 | **命令树「同名 literal 静默覆盖」零对账**（R172 新开，**未派**） | 派 T-0167 时现查出的坑：Brigadier 的 `CommandNode.children` 是 `name → node` 的 map，**两个同名 `literal(...)` 兄弟节点后者覆盖前者**——若给 `datapack` 再挂一个 `literal("datapack")`，`weaponattr` 能跑、`/redtale datapack enchant` **直接消失**，而 `tools/check_commands.py` 只核「类 ↔ 挂载行」（`grep XxxCommand.node()`）照样全绿、`check_all` 全绿、编译期无警告。与本族前九例同形（元层对账网），但**对象是命令树结构本身**：要么扫 `RedtaleCommand.java` 之外的 `.then(Commands.literal("x")` 片段做跨文件同名检测，要么等出现第二份证据（真有人挂重了）再派。**R174 更正（探针实测推翻一半）**：brigadier 1.3.10 离线探针证 `CommandNode.addChild` 有**合并分支** —— 两个同名 `literal("content")` 兄弟并存时子命令全在（`content -> [check, list]`），**只有「同名叶子且双方都 `executes`」才后者覆盖前者**（`111/222` → 222 赢）。线上同证：`RedtaleCommand.java:92,94` 就是两个并列 `literal("content")`，`/redtale content check` 一直可用。⇒ 风险收窄为「不造同名叶子」；「新命令走根级字面量」仅为不改别人 VERIFIED 文件的省事写法，**不再是框架禁令** | 已收窄收口（R174-a；不再派卡） |
 | C124 | **D15 的「运行期」半边：武器基底缺 `weapon_attributes` 时 reload 零告警**（R173 新开，**未派**） | T-0168 只补**离线**那一半（`defaults/items/*.json5` 静态对账）。运行期那一半仍空：`WeaponAttributesGenerator.generateAll:77-104` 对「基底是武器但 `weaponAttributes()` 为空」的 content **完全不可见**（`continue` 在取值后，且没有 `base` 分支）⇒ **服主自己往 live 加一把剑忘了写 `weapon_attributes`，reload 一条 WARN 都没有**，而 `check_all` 只扫 defaults、`config drift` 只比「jar 默认 ↔ live」。要补得在生成器入口加一次「`ItemBase` Kind == WEAPON 且 ref 为空」的 `warnings.add`（**跨 `items/` 两文件、且改的是 reload 主路径**，属 S7 面）。**默认 A = 先不派**，等 T-0168 落地后看「离线尺够不够用」再定。**R174 改判**：T-0168 已 VERIFIED，离线尺覆盖 `defaults/items/*.json5` 全部；剩余缺口只在「服主自己往 live 加武器忘写字段」这一条，而 live 属改服主路径、`config drift` 已能看出「live 有、jar 无」⇒ **继续不派**，等真出现这类事故再动 | 无（S7 自评；R174 改判仍不派） |
 | C125 | ~~**「第二份真相」族：`ItemBase` 14 常量 ↔ 5 张手抄 Python 派生表零对账**（R174 新开）~~ → **T-0169（R174 派 / R175 验，89 门禁收口）** | R174 现查：`ItemBase.java` 是 14 基底唯一权威，但 `check_equipment_slots.SLOT_OF` / `check_set_reach.SLOT_OF` / `check_mob_equipment.BASE_IDS` / `gen_item_lang.ZH` / `.EN` 五张表全是手抄冻结、无任何尺核（前者注释自认「由 S7 从 ItemBase 冻结，S8 不读源码」）；**值写错比缺键更隐蔽**（`"ring": "OFFHAND"` 键集不变、两把尺照样全绿，运行期 `ItemBase.RING` = `MAINHAND`），`gen_item_lang.merge_into` 的 `names.get(item_id, item_id)` 让第 15 个基底**静默回落裸 id**。与「未知键」族方向相反（那边查「读不到」、这边查「抄歪了」）⇒ 新族。基线 `14 个基底 · 5 张派生表 · 0 条`；反事实 A `BASE_IDS` 加 `totem` / B `SLOT_OF[ring]=OFFHAND`（**汇总全同**）/ C `EN` 删 `amulet` 三组均 `14·5·1`。**派前已用判据实现实测四组** | 在制品（T-0169） |
-| C126 | **「第二份真相」族第二例：8 原型两权威（`MobSpec.BASES` ↔ `RedtaleEntities.PROTOS`）+ 尺侧 `check_mobs.BASES` 零对账**（R175 新开）→ **T-0170（R175 派）** | R175 现查：`RedtaleEntities.java:18-20` 注释自认「id 与 `MobSpec#BASES` 一一对应…唯一契约」，但**全仓无一把尺读过 `MobSpec.BASES`**；加第 9 原型只改 `BASES` ⇒ `MobSpawner.java:61-63` 返回「没有注册的实体类型」而 `Result` 无人读（同 C124）⇒ 怪物永不出生零 ERROR；只改 `PROTOS` ⇒ 白注册真空实体；尺侧 `check_mobs.BASES` 漂移 ⇒ 删除侧静默放行、新增侧**假红**。与 C125 的差别：那边是「一份 Java 权威 ↔ 多份 Python 抄本」，这边是**两份 Java 权威互相错位**（判据④也随之多一层）。基线 `8 个原型 · 3 份名单 · 0 条`；反事实 A 尺加 `totem` / B 尺删 `ambient` / C 删 Java `Proto("ambient"…)` 三组均 **`8·3·1`**。**派前已用判据实现实测七组**（基线 + A/B/C + 四边界） | 在制品（T-0170） |
+| C126 | **「第二份真相」族第二例：8 原型两权威（`MobSpec.BASES` ↔ `RedtaleEntities.PROTOS`）+ 尺侧 `check_mobs.BASES` 零对账**（R175 新开）→ **T-0170（R175 派）** | R175 现查：`RedtaleEntities.java:18-20` 注释自认「id 与 `MobSpec#BASES` 一一对应…唯一契约」，但**全仓无一把尺读过 `MobSpec.BASES`**；加第 9 原型只改 `BASES` ⇒ `MobSpawner.java:61-63` 返回「没有注册的实体类型」而 `Result` 无人读（同 C124）⇒ 怪物永不出生零 ERROR；只改 `PROTOS` ⇒ 白注册真空实体；尺侧 `check_mobs.BASES` 漂移 ⇒ 删除侧静默放行、新增侧**假红**。与 C125 的差别：那边是「一份 Java 权威 ↔ 多份 Python 抄本」，这边是**两份 Java 权威互相错位**（判据④也随之多一层）。基线 `8 个原型 · 3 份名单 · 0 条`；反事实 A 尺加 `totem` / B 尺删 `ambient` / C 删 Java `Proto("ambient"…)` 三组均 **`8·3·1`**。**派前已用判据实现实测七组**（基线 + A/B/C + 四边界）。**R176 验收收口**（3/3 + 四边界，S8 零偏差） | 已收口（T-0170 VERIFIED） |
+| C127 | **「第二份真相」族第三例：原语 id → 三类别 的 4 张 Python 白名单表 ↔ Java 实现类零对账**（R176 新开）→ **T-0171（R176 派）** | `check_scripts.py:7,8-11,12`（`TRIGGERS` 2 / `EFFECTS` 13 / `CONDITIONS` 3）与 `check_skills.py:7`（`CONDITIONS` 3）是**手抄白名单**，分别被 `check_scripts.py:109,124`、`check_skills.py:91`、`check_use_script.py:5,8` 当「合法 type 集」消费；Java 是第 5 份真相（13 `EffectType` / 3 `ConditionType` / `Builtins` 内 2 条 `TriggerType` record）。已有链只到「类 ↔ 注册」（`check_primitives`）与「Java `id()` ↔ `SKILLS.md` §4」（`check_primitive_ids`），**白名单表这一环没人核**。静默两个方向：Java 加第 14 条 effect 没抄表 ⇒ 合法配置**假红**；Java 删一条表里留着 ⇒ 配置全绿、运行期 `ScriptRegistries.effect(id)` 返 `null` 零日志。**本例新形态：Python ↔ Python 表间漂移**（表 3 与表 4 逐字重复、分别喂两个门禁）。基线 `13 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条`；A 表加 `summon` / B 删 `HealthBelowCondition.java`（`condition` 计数降到 2）/ C 改 `check_skills.CONDITIONS` / D 表加 `tick`四组均恰 1 条。**派前已用判据实现实测八组** | 在制品（T-0171） |
+| C128 | **原语 args 键集两份逐字表（`check_arg_keys.ARG_KEYS` ↔ `check_use_args.ARG_KEYS`）零对账**（R176 新开，**未派**） | 16 条原语的合法 args 键集在 `check_arg_keys.py:9-28` 与 `check_use_args.py:9-28` **逐字重复**（各 16 键、值全等），分别核「附魔脚本 args」与「消耗品 use.script args」；T-0171 只核 id → 类别，**不核 args 键**。漂移后果同族：改一处 ⇒ 同一份键在两条入口一绿一红。**不立即派的理由**：想做「↔ Java 读点」得先解决取参形态不可靠——Java 侧有 5 种读法（`num(args, "k", def)` / `args.has("k")` / `args.get("k")` / `str(...)` / 内联 `pick()`），正则抓不全，抓不全就会造**假绿**（比假红更坏）；只比两份 Python 表又等于只防「抄歪」不防「都没抄」 ⇒ 需 S7 先设计映射复用点（理想是把 ARG_KEYS 提出成单一模块，两边 `import`，而不是加尺） | 无（S7 自评，倾向改结构不派卡） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

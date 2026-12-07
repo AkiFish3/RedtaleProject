@@ -2295,3 +2295,24 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本尺**：8 这个数字本身、`mobs/*.json5` 的 `base` 合法性（`check_mobs.py:70`）、`lang` 键覆盖（`check_lang` 读 `ENTITY_RE` 已核 `EN`/`ZH`）、`PROTOS` 的宽高/追踪距离数值。
 - **改口径时的锁步点**：加第 9 原型必须**同时**改 `MobSpec.BASES`、`PROTOS`、`check_mobs.BASES`（换 jar，D17 记账）；只改一处会被本尺点名，这是设计意图。
+
+### 4.151 T-0170 离线收口（VERIFIED）+ `check_primitive_tables.py` 接口冻结（T-0171，R176 派）+ 「Python ↔ Python 表间漂移」新形态
+
+- **T-0170 收口结论**：3/3 逐字 + 判据④四边界全过（基线 `8·3·0`；反事实 `8·3·1` × 3；`check_all` 90/90；wc 115；删 `MobSpec.java` → `0·0·1` 无栈；`Set.of()` → `常量 0 个` + 早退；坏档 → 1 条 `解析失败` 其余两级照比；`BASES2` → `读不到 BASES`）。尺文件已合流 S7。
+- **`tools/` 下新建 `check_primitive_tables.py` 接口冻结（T-0171）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | CLI | `python check_primitive_tables.py [--root <仓库根>] [-v]`（脚本本轮尚未落地，落在 `tools/` 下）；`--root` 缺省 = 脚本上一级 |
+  | 权威（Java） | 扫 `src/main/java/com/redtale/project/core/script/builtin/` 下 `*.java`（不递归、按名排序）：分类用 `(class\|record) … implements` 的接口名映射 `EffectType→effect` / `ConditionType→condition` / `TriggerType→trigger`（`record` 也算）；id 用 `public\s+String\s+id\s*\(\s*\)\s*\{\s*return\s*"…"`（`re.S`） |
+  | 派生 4 表 | `check_scripts.py` 的 `EFFECTS` / `CONDITIONS` / `TRIGGERS`、`check_skills.py` 的 `CONDITIONS`；一律 `ast.parse` + 模块级 `Assign` + `literal_eval`，**禁正则抓集合** |
+  | 判据 | 四条、**分层**：① Java `effect` ↔ `EFFECTS` 双向；② Java `condition` ↔ `CONDITIONS` 双向；③ Java `trigger` ↔ `TRIGGERS` 双向；④ `check_skills.CONDITIONS` ↔ `check_scripts.CONDITIONS` 双向（**不与 Java 直接比**，避免同一条漂移报两遍，R176-a） |
+  | 文案 | 八类逐字（`check_scripts.py: EFFECTS 多出 <id>（尺里有、Java 没实现）` / `… 缺 <id>（Java 实现了、尺里没有）` × 三张表 / `check_skills.py: CONDITIONS 多出|缺 <id>（… check_scripts …）`）+ 五类读失败（`builtin 目录读不到` / `builtin 目录里 0 个原语实现（正则失配，先查 implements 写法）` / 两份 `读不到` / `解析失败：<首行>` / `<表> 读不到（ast 里没这个赋值）`） |
+  | 输出 | 末行 `共 <e> 条 effect · <c> 条 condition · <t> 条 trigger · 5 份名单 · <p> 条问题`（`e/c/t` = **Java** 三类个数）；`-v` 首行 `权威 Java（effect <e> · condition <c> · trigger <t>）· 派生 check_scripts.EFFECTS/CONDITIONS/TRIGGERS · check_skills.CONDITIONS`；EXIT 0/1 |
+  | 早退 | `builtin` 目录读不到 或 三类合计 0 ⇒ 只 1 条、不扫 4 表、末行 `共 0 条 effect · 0 条 condition · 0 条 trigger · 0 份名单 · 1 条问题` |
+  | 计数 | `份名单` **恒 5**（Java 1 + `check_scripts` 3 + `check_skills` 1，含坏份，R168-a）；坏份只影响自己那级 |
+  | 基线（2026-12-07 13:3x 判据实现实测） | `13 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题` |
+  | 反事实 | A `EFFECTS` 加 `summon` / B 删 `HealthBelowCondition.java`（`condition` 计数降到 **2**）/ C 改 `check_skills.CONDITIONS` / D `TRIGGERS` 加 `tick` → 四组各**恰 1 条** |
+
+- **不归本尺**：16/13/3/2 这些数字本身、`docs/SKILLS.md` 表格（`check_primitive_ids` 的活）、配置内容（`check_scripts` / `check_skills` 的活）、`check_skills.py:8` 的 `DEBUG_PRIMITIVES`（子集标记、非等值表）、原语 args 键集（C128 另议）。
+- **改口径时的锁步点**：加原语必须**同时**改 Java 类 + `Builtins.register` + 4 张白名单表 + `SKILLS.md` §4（换 jar，D17 记账）。只改一处会被本尺点名；两侧后果不对称 —— 漏抄表是**假红**（挡生产），表留着而 Java 删了是**假绿**（`ScriptRegistries.effect(id)` 返 `null` 零日志）。

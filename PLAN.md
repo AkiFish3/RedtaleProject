@@ -3967,3 +3967,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R175-a | **卡内「规则区模板」与「验收列逐字」冲突时，以验收列为准**。验收列是门禁实际执行的那一侧（`grep` 逐字、读数、EXIT）；规则区只是给人看的说明，写错只误导人不产生红。反向改（以规则区为准）要改已通过三组读数的实现并全量重跑，代价高一个量级。**写卡纪律：两处文案从同一常量抄，不各写一遍**。 |
 | R175-b | **「注释里的契约」不算契约，必须有一把尺**。`RedtaleEntities.java:18-20` 把「id 与 `MobSpec#BASES` 一一对应…唯一契约」写在 javadoc 里，全仓零校验 —— 自然语言契约的静默期从写下那一刻开始。凡代码/文档出现「必须同时改」「一一对应」「唯一契约」「D17 记账」，就要能指名**哪一把尺**在核它；指不出来即缺口。 |
 | R175-c | **反事实要求「解析失败」时必须写明坏在哪**：`ZH = { "sword": "剑",` 后面原文件的其余行仍在字典内，**仍是合法 Python**（实测 0 条问题）。必须给出真正不闭合的写法（如删掉配对 `}`）。否则验收会假过 —— 与 R168-a「口径措辞不严」同型，只是这次坏在测试设置而非计数定义。 |
+
+## R176 · 2026-12-07 13:2x~13:4x · 验 T-0170（8 原型两 Java 权威三向对账尺收口，离线 3/3）+ 数出「第二份真相」族第三例（Python ↔ Python 表间漂移）+ 派 T-0171（原语白名单表 ↔ Java 实现类）
+
+- **验收 T-0170 → VERIFIED**（3/3 逐字 + 判据④四边界，S8 零偏差）：基线 `共 8 个原型 · 3 份名单 · 0 条问题` EXIT=0、`-v` 首行逐字 `权威 MobSpec.BASES（8）· RedtaleEntities Proto（8）· 派生 check_mobs.BASES`；反事实 A `check_mobs.py: BASES 多出 totem（尺里有、MobSpec 没有）` / B `check_mobs.py: BASES 缺原型 ambient（MobSpec 有、尺里没有）` / C 删 Java `new Proto("ambient", 0.5F, 1.0F, 8));` → `MobSpec.BASES 多出 ambient（BASES 有、RedtaleEntities 没注册）`（`-v` 同步降到 `Proto（7）`），三组各恰 1 条、末行 `8·3·1`、EXIT 1/1/1。`check_all` **90/90 红 0**、wc **115**、`def main`=1、禁词 0、`py_compile` 静默、`git status` 恰 3 条。判据④四边界：删 `MobSpec.java` → `0·0·1` 无栈；`BASES = Set.of()` → `常量 0 个` + 早退；`BASES = }{"melee"` → `解析失败：unmatched '}' (<unknown>, line 7)` 其余两级照比、末行仍 `8·3·1`、份名单仍 3；`BASES2` → `读不到 BASES`。
+- **本轮缺口（第八十二例，「第二份真相」族第三例，形态再升级）**：前两例都是「Java 权威 ↔ Python 抄本」，本轮首次出现 **Python ↔ Python 表间漂移** —— 16 条已注册原语的「id → 三类别」被手抄进 **4 张白名单表**（`check_scripts.py:7` `TRIGGERS` 2 / `:8-11` `EFFECTS` 13 / `:12` `CONDITIONS` 3、`check_skills.py:7` `CONDITIONS` 3），其中**表 3 与表 4 逐字重复**却分别喂 `check_scripts.py:124` 与 `check_skills.py:91` 两个门禁，还有 `check_use_script.py:5,8` 把 `EFFECTS` 并进 `VALID`。已有链只到「类 ↔ 注册」（`check_primitives`）与「Java `id()` ↔ `SKILLS.md` §4」(`check_primitive_ids`)，**白名单表这一环无人核**。静默两个方向：Java 加第 14 条 effect 没抄表 ⇒ 合法配置被判 `未注册`（**假红**，挡生产）；Java 删一条表里留着 ⇒ 配置全绿、运行期 `ScriptRegistries.effect(id)`（`:45-47`）返 `null` **零日志**（**假绿**）。
+- **派 T-0171**（在制品 1/3）：`tools/` 下新建 `check_primitive_tables.py`（≤150 行）+ `check_all` **90→91**。Java 侧正则读 `(class|record) … implements EffectType|ConditionType|TriggerType` + `public String id()` 字面量；派生 4 张表 `ast` 取集合（禁正则）。四级判据**分层**：Java ↔ 表 1~3（类别权威），表 4 只 ↔ 表 3（第二份抄本，不重复报）。末行 `共 <e> 条 effect · <c> 条 condition · <t> 条 trigger · 5 份名单 · <p> 条问题`；`份` 恒 5、早退 `0·0·0·0·1`。**派前用判据实现实测八组**（`/e/tmp/r176probe/judge3.py`）：基线 `13·3·2·5·0`；A 表加 `summon` / B 删 `HealthBelowCondition.java`（`condition` 计数掉到 2，与 A 唯一可辨差别）/ C 改 `check_skills.CONDITIONS` / D 表加 `tick` 四组各恰 1 条；四边界含空目录 `0·0·0·0·1` 与坏档仍计 5 份。新开池 **C127**（本卡）、**C128**（原语 args 键集两份逐字表，倾向改结构不派卡）、C126 收口。
+- 口径 §13.179 R176-a~c（表间漂移必须指定谁跟谁比 / 假红与假绿分开记账 / 「逐字重复」不等于「一致」）。
+- 七门禁全 0（`check_all` **90/90 红 0**、`check_tasks` **171 卡 · 在制品 1**、`check_contracts`、`check_docs` **191 份/703 引用**、`check_rounds` / `check_ownership` / `check_checkall` 各 0）。环境：**未构建**（无 Java 改动）、**未启测试服**（全离线）、**正式服未触碰**、夹具 `/e/tmp/r176fx`、`/e/tmp/r176p`、`/e/tmp/r176b`、`/e/tmp/r176e`、`/e/tmp/r176probe` 已清、无构建锁。
+- 收尾：`docs/ROUND-R176-PRIMTABLES.md`、PLAN §13 R176 + §13.179、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0170 VERIFIED + T-0171 OPEN + 池 C126 收口 / C127 / C128）、`docs/CONTRACTS.md` §4.151、协作板 §3 一行。
+- 下轮：验 T-0171（基线 `13·3·2·5·0`、`-v` 首行逐字；反事实 A/B/C 各 `1` 条、`check_all` **91/91**；判据④四边界）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C120 / C121 / C124 / C128 待拍板或 S7 自评。
+
+### §13.179 R176 的三条口径（表间漂移必须指定谁跟谁比 / 假红与假绿分开记账 / 「逐字重复」不等于「一致」）
+
+| 编号 | 口径 |
+|---|---|
+| R176-a | **「Python ↔ Python 表间漂移」是新形态：判据必须指定谁跟谁比，不能每张表各自对 Java**。表 3（`check_scripts.CONDITIONS`）与表 4（`check_skills.CONDITIONS`）逐字重复，若两边都比 Java，一条漂移会报两遍且读者分不清谁是源头。分层：**类别权威 = Java ↔ 前 3 张表**；第 4 张只 ↔ 表 3。判据④不是「多一条边」，是**划定层级**。 |
+| R176-b | **假红与假绿要分开记账**。「Java 有、表没有」= 门禁拦合法内容（**假红**，挡生产、会逼内容作者绕过门禁，长期把门禁变摆设）；「表有、Java 没有」= 配置全绿、运行期 `ScriptRegistries.effect(id)` 返 `null` 零日志（**假绿**，漏问题）。两者都记问题数，但写卡时**必须分开说清后果**，否则 S8 不知道为什么要两头都查。 |
+| R176-c | **「逐字重复」不等于「一致」**。两份 `ARG_KEYS`（16 键）当前逐字全等，`diff` 也全等 —— 但只要没有尺，下一次改动必然是单边，而 `check_all` 只会指出其中一边红、另一边继续放行。**重复即债**：要么加尺，要么合并成单一模块（`C128` 倾向后者）。 |
+
