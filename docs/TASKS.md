@@ -8415,7 +8415,7 @@ fi
 
 ---
 
-### T-0173 · [OPEN] `tools/check_weaponattr_product_content.py` —— 武器动作产物**内容面** ↔ 配置逐键对账（T-0167 只比集合、T-0168 只比覆盖，C129 / D15 / 对账网第八十四例）
+### T-0173 · [VERIFIED] `tools/check_weaponattr_product_content.py` —— 武器动作产物**内容面** ↔ 配置逐键对账（T-0167 只比集合、T-0168 只比覆盖，C129 / D15 / 对账网第八十四例）
 
 - 派单：S7 · 2026-12-08 02:0x（R178）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R178 现查）：`weapon_attributes` 的产物面只有**集合**（T-0167 真机 `产物 1 · 引用 1 · 0 · 0`）与 `defaults/items` 的**覆盖**（T-0168 `15/6/9/0`）两把尺，**内容是否仍与配置一致无人核**。生成器 `WeaponAttributesGenerator.generateAll:129-132` 靠 `TagJson.writeIfChanged` 幂等写盘（改了才写，写失败只 `warnings.add` 后 continue）⇒ 配置改了攻速/角度而产物停在旧值时，D15 的玩家手感面**静默错但全部门禁绿**；产物被手工改宽同样全绿。
@@ -8476,6 +8476,49 @@ fi
 - 判据④边界（附验，S7 跑）：① `--config <不存在目录>` → 恰 1 条 `配置目录读不到`、`共 0 条配置 · 0 份对账 · 1 条问题`、EXIT=1、**不抛栈**；② **不给 `--config`** 且缺省目录不存在 → 末行 `共 0 条配置 · 0 份对账 · 0 条问题`、EXIT=0、无任何问题行；③ `--datapack <不存在目录>` → 恰 1 条 `datapack 读不到`、`共 1 条配置 · 0 份对账 · 1 条问题`、EXIT=1；④ 夹具配置写成 `{ attributes: { range_bonus: 0.35,`（坏档）→ 1 条 `w.json5: 解析失败：…`、`共 0 条配置 · 0 份对账 · 1 条问题`；⑤ 产物写成 `{"attributes":{` → 1 条 `产物 redtale_project:w 不是合法 JSON：…`、`共 1 条配置 · 0 份对账 · 1 条问题`；⑥ 配置文件名 `Better.json5`（大写非法）→ 1 条 `Better.json5: 文件名不是合法 id（已跳过）`、`共 0 条配置 · 0 份对账 · 1 条问题`；⑦ **同 id 两份定义**（`w.json5` + 复制成 `redtale_project__w.json5`，两者都 → `redtale_project:w`）→ 恰 1 条 `redtale_project:w: 重复定义（redtale_project__w.json5 / w.json5），跳过内容比对`、`共 2 条配置 · 0 份对账 · 1 条问题`、EXIT=1。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - 2026-12-08 02:0x · S7 派单（在制品 1/3）· 本卡补 T-0167/T-0168 留下的**内容面**空洞。**派前现查**：`WeaponAttributesGenerator:129-132` 是 `GSON.toJson(root())` 纯透传（零键映射、零白名单、零类型省略）⇒ 判据直接是结构等价，不复本 `convert()` 那套（照抄 T-0172 会造假红）。**派前判据实现实测**（`E:/tmp/r178p/j.py` 原型 + `tools/_r178j.py` / `_r178j2.py` 正式形态，均已删）：真机 live 基线 `1·1·0`、缺省 `0·0·0`、合成基线 `1·1·0`、A/B/C 各恰 1 条、D `1·0·0` 不报、七组边界全中（含重复定义 `2·0·1`）。判据实现 110 行 ⇒ 留 40 行余量。**口径提示**：`--config` 显式缺目录报 1 条、缺省缺目录静默绿——两口径必须分开写，否则 `check_all` 无参会红；同 id 两份定义**一律跳过内容比对**，挑「第一份」会造假红。
+- 2026-12-08 04:31 · 完成 · tools/check_weaponattr_product_content.py（新建 150 行）+ tools/check_all.py（+1 行，92→93）+ docs/TASKS.md（本卡状态/进度）· 未构建（卡禁 gradle/锁；未取锁、未碰 E:/server-test/**、未启停任何服）· 验收 2/2 离线通过：合成基线 1·1·0 EXIT=0、cwd 无关；反事实 A attributes.range_bonus 不一致 / B 缺字段 attributes.category / C 多余字段 attributes.pose 各恰 1 条 1·1·1 EXIT=1/1/1，D 产物缺 1·0·0 不报 EXIT=0；判据④七组（显式缺配置、缺省缺目录、缺 datapack、坏档、坏产物、非法文件名、同 id 重复 2·0·1）全过；另测配置/产物非对象各 1 条；共 15/15 断言通过 · check_all 93/93 红 0、wc 150≤150、def main 1、禁词 0、py_compile 静默、git 恰 3 条、check_tasks 173 卡 / check_ownership / check_contracts / check_checkall 均 0 问题；夹具 E:/tmp/r178s8fx 与临时 harness 已删。真机基线待 S7（本卡禁读 live）。
+- 2026-12-08 07:5x · S7 验收 → **VERIFIED**（3/3 + 判据④七边界，S8 零偏差）· ① 真机 live `--config E:/server-test/config/redtale_project/weapon_attributes --datapack E:/server-test/world/datapacks/redtale_project` 逐字 `共 1 条配置 · 1 份对账 · 0 条问题` EXIT=0；缺省 `0·0·0` EXIT=0、只给配置不给 datapack `1·0·0` · ② 合成基线 `1·1·0`；A/B/C 各恰 1 条 `1·1·1` EXIT 1/1/1；D 删产物 `1·0·0` 不报 EXIT=0 · ③ `check_all` 93/93、wc 150、def main 1、禁词 0、py_compile 静默、`git status` 3 条 · ④ 七边界全中（含 ⑥ 夹具澄清：卡面 `0·0·1` 隐含「只留 Better.json5」，与合法 w.json5 同目录同跑为 `1·1·1` 属正确读数）。尺已合流 S7。
+
+### T-0174 · [OPEN] `tools/check_enchant_product_content.py` —— 回填 T-0172 的 **id 复本四缺口**（trim / 非字符串跳过 / 非法 id 跳过 / 同 id 弃权；C131 / R178-b 落点回填 / 对账网第八十五例）
+
+- 派单：S7 · 2026-12-08 07:5x（R179）、在制品 **1/3**（本卡）
+- 缺口（数出来的，R179 现查）：T-0173 验收时 R178-b 的「同 id 两份 ⇒ 尺弃权」只写进了 T-0173 卡面，**没回头看 T-0172**。回头读 `EnchantmentGenerator` 后数出四处 id 复本漂移，**根因是 T-0172 卡面写松了**（卡面只写「`id` 为非空字符串则用它，否则 `redtale_project:` + 文件名」），S8 按卡面逐字实现、零责任：
+  - ① `resolveId:169-190` 对字符串取 `.trim()`；尺 `:61` 只判 `raw.strip()` 真值、**没把 trim 结果赋给 `ident`** ⇒ `id: " redtale_project:shared "` 变**假红** `shared : 产物缺（配置有、datapack 没有）`（标签还带尾空格）。
+  - ② `id` 为 null 之外的非字符串（数字 / 数组 / 对象）⇒ Java `warnings.add("id 类型不符，已跳过该条")`、**整条不产生产物**；尺回落文件名 ⇒ 报 `产物缺`，**红对了但指错病因**。
+  - ③ `ResourceLocation.tryParse:124-128` 非法（`..` / 前导 `/` / 非法字符）⇒ Java 告警跳过；尺零校验 ⇒ 同样报 `产物缺`。
+  - ④ 逐条 `writeIfChanged` 写同一路径 ⇒ **后写覆盖先写**（载入序在 `ConfigStore` 里，尺看不见）；尺逐份比对 ⇒ 落选那份全键报不一致，实测 `shared: max_level 不一致` + `shared: weight 不一致`、`2·2·2`（`份对账` 也虚高成 2，实际 1 份产物）。
+- 独占文件（**唯一可写**）：
+  - `tools/check_enchant_product_content.py`（**改在役文件**，现 147 行 → **≤200 行**；判据原型 173 行）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+  - **不动** `tools/check_all.py`（不新增脚本，93 不变）
+- 禁止：不核文件名集合（`check_enchants --datapack`）、不核配置值域（`check_enchants` / `check_enchant_keys`）、不核产物面多出文件（T-0166）、**不改 `compare()` 的三条转换规则**（description / `PASS_THROUGH` / 数字三键 —— T-0172 已验收、R178 口径不许翻案）、不写盘、不生成 datapack、**不改 `src/**` 任何字节**、不取构建锁、不跑 gradle、不启停任何服、**不读 `E:/server-test/**`**（真机基线由 S7 跑）、不做代码生成。
+- 接口签名（**CLI 不变，逐字**）：
+  ```
+  python tools/check_enchant_product_content.py [--config <目录>] [--datapack <数据包根>]
+  ```
+- 判据改动（**四处，照 `EnchantmentGenerator` 逐分支复写，不发明规则**）：
+  - **id 三分支**（`resolveId:169-190`）：`id` 缺键 / `null` ⇒ 用文件名去 `.json5` 作 `rel`；字符串 ⇒ `raw.strip()`，**trim 后为空**则用 `rel`；**其他任何类型** ⇒ 报 1 条 `<key>.json5: id 类型不符（已跳过）`，**该条不进比对、不计入 `条配置`**。
+  - **补默认命名空间**：`ident` 无 `:` ⇒ `redtale_project:` + ident。
+  - **合法性**（照 `ResourceLocation.tryParse` + `:124-128`）：`ns` 须匹配 `[a-z0-9_.-]+`、`path` 须匹配 `[a-z0-9_./-]+`、两者非空、`path` 不含 `..` 且不以 `/` 开头；不合法 ⇒ 1 条 `<key>.json5: id 不是合法 id（已跳过）`，**不进比对、不计入 `条配置`**。
+  - **同 id 弃权**（R178-b）：按 `ident` 分组，**≥2 份** ⇒ 报 1 条 `<裸 path>: 重复定义（<a>.json5 / <b>.json5），跳过内容比对`（文件名按**字典序**、` / ` 分隔），整组不进比对、`份对账` 计 **0**；**无 `--datapack` 时也报**（重复定义与产物面无关）。重复组同时**不再**报 `产物缺` / 键级差异。
+- 文案逐字（**沿用 T-0172 的八类不改**；新增 2 类，`<裸 path>` = `path_id`，与该尺既有标签口径一致，**不要改用完整 id** —— 完整 id 只有 T-0173 用，那边跨命名空间）：
+  - `<裸 path>: 重复定义（<a>.json5 / <b>.json5），跳过内容比对`
+  - `<key>.json5: id 类型不符（已跳过）`
+  - `<key>.json5: id 不是合法 id（已跳过）`
+- 汇总末行逐字不变：`共 <c> 条配置 · <p> 份对账 · <n> 条问题`；`条配置` = 成功解析**且 id 规则放行**的份数（坏档 / id 类型不符 / id 非法均不计入，各自报 1 条）；`份对账` = 既有配置又有可解析产物的**配对数**（重复组计 0）。EXIT 0/1。
+- 早退不变：`--config` 读不到 ⇒ `配置目录读不到` + `0·0·1` EXIT 1；`--datapack` 不存在 ⇒ `datapack 读不到` + `共 <c> 条配置 · 0 份对账 · 1 条问题` EXIT 1（`c` 仍按上面口径计）。
+
+- 验收（**三条**；读数已在 R179 派单前用判据实现实测 `E:/tmp/r179p/j.py`，已删，不要自己推）：
+  1. **真机基线（S7 跑，S8 不跑）**：`python tools/check_enchant_product_content.py --config E:/server-test/config/redtale_project/enchantments --datapack E:/server-test/world/datapacks/redtale_project` → 末行逐字 **`共 17 条配置 · 17 份对账 · 0 条问题`**、EXIT=0（加严不加红：live 17 份 `id` 全部与文件名一致、无空格、无重复）。无参 → `共 17 条配置 · 0 份对账 · 0 条问题` EXIT=0。
+  2. **反事实四组（S8 跑，合成夹具，每组从干净夹具重拷，用完即删）**。夹具：`<fx>/cfg/*.json5` + `<fx>/dp/data/redtale_project/enchantment/shared.json` = `{"description":{"translate":"enchantment.redtale_project.shared"},"max_level":3,"weight":7,"supported_items":"#minecraft:enchantable/sharp_weapon","slots":["mainhand"]}`。配置样板 `{ id: "redtale_project:shared", max_level: 3, weight: 7, supported_items: "#minecraft:enchantable/sharp_weapon", slots: ["mainhand"] }`：
+     - 夹具基线：`共 1 条配置 · 1 份对账 · 0 条问题`、EXIT=0；
+     - A（同 id 两份）：`a.json5`（`max_level: 2, weight: 5`）+ `b.json5`（`max_level: 3, weight: 7`）→ 恰 1 条逐字 `shared: 重复定义（a.json5 / b.json5），跳过内容比对`、`共 2 条配置 · 0 份对账 · 1 条问题`、EXIT=1；**再跑一次不带 `--datapack`** → 同一条、`2·0·1`、EXIT=1；
+     - B（trim）：`id: " redtale_project:shared "` → **不报问题**、`1·1·0`、EXIT=0（T-0172 此处是假红 `shared : 产物缺`）；
+     - C（id 类型不符）：`id: 5` → 恰 1 条逐字 `n.json5: id 类型不符（已跳过）`、`共 0 条配置 · 0 份对账 · 1 条问题`、EXIT=1；
+     - D（id 非法）：`id: "redtale_project:Bad/Path"` → 恰 1 条逐字 `u.json5: id 不是合法 id（已跳过）`、`0·0·1`、EXIT=1。
+  3. **接线与形态**：`python tools/check_all.py 2>&1 | tail -1` → 逐字 **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**（**93 不变**）；`wc -l < tools/check_enchant_product_content.py` **≤200**；`grep -c "def main" …` = **1**；`grep -cE "net\.minecraft|subprocess|exec\(|urllib|requests" …` = **0**；`python -m py_compile …` 无输出；`git status --porcelain` 恰 **2 条**（本尺 + `docs/TASKS.md`）。
+- 判据④边界（附验，S7 跑）：① `--config <不存在目录>` → `配置目录读不到` + `0·0·1` EXIT=1 无栈；② 坏档 `{ id: "redtale_project:x",` → 1 条 `z.json5: 解析失败：…` + `0·0·1`；③ 产物 `{"description":{` → `产物 … 不是合法 JSON：…` + `1·0·1`；④ `id: "   "`（纯空格字符串）→ **trim 为空 ⇒ 回落文件名**，无产物 ⇒ `1·0·1`（`e: 产物缺`），**不得**报 `id 类型不符`；⑤ `id: " shared "`（无命名空间 + 空格）→ 补默认 ns 后正常比对（夹具里产物另带 `slots` 时只报 `多余字段`，与 id 无关）；⑥ 同 id 且 datapack 不存在 → 只报 `datapack 读不到` 1 条（**不叠加**重复定义之外的键级差异）；⑦ T-0172 原有反事实 A/B/C（`max_level 不一致` / `缺字段 slots` / `description 不一致`）**必须仍然各恰 1 条**（改的是 id 层，不许动 `compare()`）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
 
@@ -8619,7 +8662,9 @@ fi
 | C126 | **「第二份真相」族第二例：8 原型两权威（`MobSpec.BASES` ↔ `RedtaleEntities.PROTOS`）+ 尺侧 `check_mobs.BASES` 零对账**（R175 新开）→ **T-0170（R175 派）** | R175 现查：`RedtaleEntities.java:18-20` 注释自认「id 与 `MobSpec#BASES` 一一对应…唯一契约」，但**全仓无一把尺读过 `MobSpec.BASES`**；加第 9 原型只改 `BASES` ⇒ `MobSpawner.java:61-63` 返回「没有注册的实体类型」而 `Result` 无人读（同 C124）⇒ 怪物永不出生零 ERROR；只改 `PROTOS` ⇒ 白注册真空实体；尺侧 `check_mobs.BASES` 漂移 ⇒ 删除侧静默放行、新增侧**假红**。与 C125 的差别：那边是「一份 Java 权威 ↔ 多份 Python 抄本」，这边是**两份 Java 权威互相错位**（判据④也随之多一层）。基线 `8 个原型 · 3 份名单 · 0 条`；反事实 A 尺加 `totem` / B 尺删 `ambient` / C 删 Java `Proto("ambient"…)` 三组均 **`8·3·1`**。**派前已用判据实现实测七组**（基线 + A/B/C + 四边界）。**R176 验收收口**（3/3 + 四边界，S8 零偏差） | 已收口（T-0170 VERIFIED） |
 | C127 | **「第二份真相」族第三例：原语 id → 三类别 的 4 张 Python 白名单表 ↔ Java 实现类零对账**（R176 新开）→ **T-0171（R176 派）** | `check_scripts.py:7,8-11,12`（`TRIGGERS` 2 / `EFFECTS` 13 / `CONDITIONS` 3）与 `check_skills.py:7`（`CONDITIONS` 3）是**手抄白名单**，分别被 `check_scripts.py:109,124`、`check_skills.py:91`、`check_use_script.py:5,8` 当「合法 type 集」消费；Java 是第 5 份真相（13 `EffectType` / 3 `ConditionType` / `Builtins` 内 2 条 `TriggerType` record）。已有链只到「类 ↔ 注册」（`check_primitives`）与「Java `id()` ↔ `SKILLS.md` §4」（`check_primitive_ids`），**白名单表这一环没人核**。静默两个方向：Java 加第 14 条 effect 没抄表 ⇒ 合法配置**假红**；Java 删一条表里留着 ⇒ 配置全绿、运行期 `ScriptRegistries.effect(id)` 返 `null` 零日志。**本例新形态：Python ↔ Python 表间漂移**（表 3 与表 4 逐字重复、分别喂两个门禁）。基线 `13 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条`；A 表加 `summon` / B 删 `HealthBelowCondition.java`（`condition` 计数降到 2）/ C 改 `check_skills.CONDITIONS` / D 表加 `tick`四组均恰 1 条。**派前已用判据实现实测八组** | 已收口（T-0171 VERIFIED，R177 验） |
 | C128 | **原语 args 键集两份逐字表（`check_arg_keys.ARG_KEYS` ↔ `check_use_args.ARG_KEYS`）零对账**（R176 新开，**未派**） | 16 条原语的合法 args 键集在 `check_arg_keys.py:9-28` 与 `check_use_args.py:9-28` **逐字重复**（各 16 键、值全等），分别核「附魔脚本 args」与「消耗品 use.script args」；T-0171 只核 id → 类别，**不核 args 键**。漂移后果同族：改一处 ⇒ 同一份键在两条入口一绿一红。**不立即派的理由**：想做「↔ Java 读点」得先解决取参形态不可靠——Java 侧有 5 种读法（`num(args, "k", def)` / `args.has("k")` / `args.get("k")` / `str(...)` / 内联 `pick()`），正则抓不全，抓不全就会造**假绿**（比假红更坏）；只比两份 Python 表又等于只防「抄歪」不防「都没抄」 ⇒ 需 S7 先设计映射复用点（理想是把 ARG_KEYS 提出成单一模块，两边 `import`，而不是加尺） | 已收口（R177 结构合并，不派卡） |
-| C129 | **`weapon_attributes` 产物内容面零尺**（R177 新开）→ **T-0173（R178 派）** | T-0167 只核「产物 ↔ 内部引用」的**集合**（`1 份产物 · 1 份引用 · 0 条 · 0 提示`），T-0168 只核 `defaults/items/*.json5` 里「武器基底必带 `weapon_attributes`」的**覆盖**；`WeaponAttributesGenerator.generateAll:69-140` 把配置里的 `attack_speed` / `attack_damage` 等值写进产物，**内容是否仍与配置一致无人核**——配置改了攻速、reload 写盘失败（`TagJson.writeIfChanged` 只 add warning 后 continue）或产物被手工改回，武器实际攻速静默停在旧值（D15 属玩家手感面，最难发现）。**R178 派前修正**：T-0172 已验证「复本型尺」可行（92 门禁收口），但现查发现本尺**根本不需要复本键映射**——`WeaponAttributesGenerator:129-132` 是 `GSON.toJson(root())` 纯透传（附魔那套 `convert()` 改写/白名单/类型省略这里全无）⇒ 判据即结构等价，唯一复本是「文件名 ↔ id」；难度低于 T-0172 | 在制品（T-0173） |
+| C129 | **`weapon_attributes` 产物内容面零尺**（R177 新开）→ **T-0173（R178 派）** | T-0167 只核「产物 ↔ 内部引用」的**集合**（`1 份产物 · 1 份引用 · 0 条 · 0 提示`），T-0168 只核 `defaults/items/*.json5` 里「武器基底必带 `weapon_attributes`」的**覆盖**；`WeaponAttributesGenerator.generateAll:69-140` 把配置里的 `attack_speed` / `attack_damage` 等值写进产物，**内容是否仍与配置一致无人核**——配置改了攻速、reload 写盘失败（`TagJson.writeIfChanged` 只 add warning 后 continue）或产物被手工改回，武器实际攻速静默停在旧值（D15 属玩家手感面，最难发现）。**R178 派前修正**：T-0172 已验证「复本型尺」可行（92 门禁收口），但现查发现本尺**根本不需要复本键映射**——`WeaponAttributesGenerator:129-132` 是 `GSON.toJson(root())` 纯透传（附魔那套 `convert()` 改写/白名单/类型省略这里全无）⇒ 判据即结构等价，唯一复本是「文件名 ↔ id」；难度低于 T-0172 | 已收口（T-0173 VERIFIED，R179 验 3/3 + 七边界） |
+| C130 | **`weapon_attributes` 的两条内容面事实**（R178 新开，**不派 S8**） | ① jar 默认侧**没有** `defaults/weapon_attributes/` 目录、`defaults/items` 6 处引用**全是 `bettercombat:*` 外部** ⇒ 只装 jar 时武器动作全走 BetterCombat 内置（D15「只乘不覆盖」成立），内部动作目前**仅 live 侧 1 份**（`test_sword.json5`）；② 同 id 两份定义时 `indexDefinitions:202 putIfAbsent` 静默失效零 WARN，与 T-0166/T-0167「只写不删」同族。均属内容/结构决策（要不要给 jar 带一份内部默认动作、重复 id 要不要在 reload 面加 WARN），归 S7 自评 | 无（S7 自评；R178 记录） |
+| C131 | **T-0172 的 id 复本比 Java 松四处**（R179 新开）→ **T-0174（R179 派）** | T-0173 验收时发现的回溯问题：R178-b 的「同 id 弃权」只写进 T-0173 卡面、没回填 T-0172。顺线读 `EnchantmentGenerator` 数出四处：① `resolveId:169-190` `.trim()` 未复写（尺 `:61` 只判 `strip()` 真值）⇒ `id: " redtale_project:shared "` 假红 `shared : 产物缺`；② 非字符串 id Java **整条跳过**、尺回落文件名 ⇒ `产物缺` **指错病因**；③ `ResourceLocation.tryParse:124-128` 非法 id Java 跳过、尺零校验 ⇒ 同样指错病因；④ 逐条 `writeIfChanged` 后写覆盖先写 ⇒ 同 id 两份时落选那份全键假红（实测 2 条 + `份对账` 虚高 2）。**根因是 T-0172 卡面把 id 解析写松了，S8 零责任** | 在制品（T-0174） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

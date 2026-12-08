@@ -2359,3 +2359,22 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **本尺是「等价型」而非「复本型」**：生成器 `GSON.toJson(root())` 纯透传，判据即结构等价，不存在"尺自己写歪"的空间（对比 T-0172 复写 `convert()` 三规则）。口径见 PLAN §13.181 R178-a。
 - **不归本尺**：产物↔引用集合（T-0167 `/redtale weaponattr`）、`defaults/items` 覆盖（T-0168 `check_weapon_base_cover.py`）、产物面多出文件、`weapon_attributes` 配置文件自身 schema（`check_items` / `check_numeric` 的活）。
+
+### 4.154 T-0173 离线收口（VERIFIED，93 门禁）+ `check_enchant_product_content.py` 的 **id 层**回填（T-0174，R179 派）
+
+- **T-0173 收口结论**：3/3 逐字 + 判据④七边界全过（真机 live `1·1·0` EXIT=0；缺省 `0·0·0`、只给配置 `1·0·0`；合成 A/B/C 各 1 条 `1·1·1`；D 删产物 `1·0·0` 不报；`check_all` 93/93、wc 150、`def main` 1、禁词 0、`git status` 3 条；七边界 `0·0·1`/`0·0·0`/`1·0·1`/`0·0·1`/`1·0·1`/`0·0·1`/`2·0·1`）。尺文件已合流 S7。
+- **`check_enchant_product_content.py` 的 id 层（T-0174 冻结，脚本本轮尚未落地）**：`compare()` 的三条转换规则（`description` / `PASS_THROUGH` / 数字三键）**不动**（T-0172 已验收）；本轮只改 id 解析与分组。
+
+  | 项 | 冻结值 |
+  |---|---|
+  | CLI | `python check_enchant_product_content.py [--config <目录>] [--datapack <数据包根>]`（**不变**；`--config` 缺省 = 脚本上一级 `src/main/resources/redtale/defaults/enchantments`；`--datapack` 缺省 `""` = 不做产物面） |
+  | id 三分支 | 照 `EnchantmentGenerator.resolveId:169-190`：缺键 / `null` ⇒ 文件名去 `.json5`；字符串 ⇒ **`.strip()`**，trim 空则回文件名；**其他任何类型** ⇒ `<key>.json5: id 类型不符（已跳过）`、不比对、不计 `条配置` |
+  | id 合法性 | 照 `ResourceLocation.tryParse` + `EnchantmentGenerator:124-128`：`ns` `[a-z0-9_.-]+`、`path` `[a-z0-9_./-]+`、均非空、`path` 不含 `..` 不以 `/` 开头；不合法 ⇒ `<key>.json5: id 不是合法 id（已跳过）`、不比对、不计 `条配置` |
+  | 同 id 弃权 | R178-b：同 `ident` ≥2 份 ⇒ 1 条 `<裸 path>: 重复定义（<a>.json5 / <b>.json5），跳过内容比对`（字典序、` / ` 分隔），整组不比对、`份对账` 计 **0**、不报 `产物缺` / 键级差异；**无 `--datapack` 也报** |
+  | 文案 | T-0172 八类不变 + 新增 `重复定义` / `id 类型不符（已跳过）` / `id 不是合法 id（已跳过）`；标签用**裸 path**（T-0173 才用 `ns:path`，跨命名空间） |
+  | 输出 | 末行不变 `共 <c> 条配置 · <p> 份对账 · <n> 条问题`；`条配置` = 成功解析**且 id 规则放行**份数；EXIT 0/1 |
+  | 基线（2026-12-08 07:5x 判据实现实测） | 真机 live `17 条配置 · 17 份对账 · 0 条问题`（**加严不加红**，17 份 id 全与文件名一致、无空格无重复）；合成 `1·1·0` |
+  | 反事实 | A 同 id 两份 → `2·0·1`、A′ 无 `--datapack` 同一条；B `id: " redtale_project:shared "` → `1·1·0`（原假红消失）；C `id: 5` → `0·0·1`；D `Bad/Path` → `0·0·1` |
+
+- **两台生成器的 id 规则不同，卡面禁止互抄**：`WeaponAttributesGenerator:181-203` 用 `NS_SEP` + `putIfAbsent` 建索引（同 id 后者静默失效）；`EnchantmentGenerator:169-190` 用 `resolveId`（`root.id` 优先、trim、非字符串跳过）+ 逐条 `writeIfChanged`（**后写覆盖先写**）。同一句「同 id 弃权」在两边都成立，但「谁赢」的机制不同。
+- 口径见 PLAN §13.182 R179-a~c（id 复本逐分支写 / 读数不符先查夹具 / VERIFIED 尺回填走新卡）。

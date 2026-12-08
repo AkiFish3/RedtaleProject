@@ -113,6 +113,7 @@ TOOLS = (
     "check_mob_bases.py",  # mob prototype 3-way cross-check -- R175
     "check_primitive_tables.py",  # primitive id -> category 5-table cross-check -- R176
     "check_enchant_product_content.py",  # enchant product content vs config -- R177
+    "check_weaponattr_product_content.py",  # weaponattr product content vs config -- R178
 )
 
 
