@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 
 from check_progress import clean_json5
@@ -14,6 +15,8 @@ DEFAULT_CONFIG = os.path.join(ROOT, "src", "main", "resources", "redtale", "defa
 PASS_THROUGH = ("max_level", "weight", "anvil_cost", "slots", "supported_items",
                 "primary_items", "min_cost", "max_cost", "exclusive_set", "effects")
 NUMERIC_KEYS = ("max_level", "weight", "anvil_cost")
+NS_RE = re.compile(r"^[a-z0-9_.-]+$")
+PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
 
 
 def _utf8_stdout():
@@ -33,6 +36,12 @@ def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _valid_id(ns, path_id):
+    """照 ResourceLocation.tryParse + EnchantmentGenerator:124-128。"""
+    return (bool(NS_RE.match(ns)) and bool(PATH_RE.match(path_id))
+            and ".." not in path_id and not path_id.startswith("/"))
+
+
 def _equal(a, b):
     if isinstance(a, bool) != isinstance(b, bool):
         return False
@@ -44,7 +53,7 @@ def _equal(a, b):
 
 
 def load_configs(folder):
-    """返回 (id, (ns, path, data)|None, 错误行) 列表；坏档不计入配置份数。"""
+    """返回 (id, (ns, path, data)|None, 错误行, 文件名) 列表；坏档 / id 不放行不计配置份数。"""
     entries = []
     for name in sorted(os.listdir(folder)):
         if not name.endswith(".json5"):
@@ -55,14 +64,23 @@ def load_configs(folder):
             if not isinstance(data, dict):
                 raise ValueError("配置不是 JSON 对象")
         except Exception as ex:
-            entries.append((None, None, name + ": 解析失败：" + _first_line(ex)))
+            entries.append((None, None, name + ": 解析失败：" + _first_line(ex), name))
             continue
         raw = data.get("id")
-        ident = raw if isinstance(raw, str) and raw.strip() else "redtale_project:" + name[:-6]
+        if raw is None:
+            ident = name[:-6]
+        elif isinstance(raw, str):
+            ident = raw.strip() or name[:-6]
+        else:
+            entries.append((None, None, name + ": id 类型不符（已跳过）", name))
+            continue
         if ":" not in ident:
             ident = "redtale_project:" + ident
         ns, _, path_id = ident.partition(":")
-        entries.append((ident, (ns, path_id, data), None))
+        if not _valid_id(ns, path_id):
+            entries.append((None, None, name + ": id 不是合法 id（已跳过）", name))
+            continue
+        entries.append((ident, (ns, path_id, data), None, name))
     return entries
 
 
@@ -126,15 +144,24 @@ def main(argv=None):
         return 1
 
     entries = load_configs(args.config)
-    configs = sum(1 for _ident, info, _err in entries if info is not None)
+    configs = sum(1 for _ident, info, _err, _name in entries if info is not None)
     if args.datapack and not os.path.isdir(args.datapack):
         print("datapack 读不到")
         print("共 %d 条配置 · 0 份对账 · 1 条问题" % configs)
         return 1
-    for ident, info, err in entries:
+    groups = {}
+    for ident, info, _err, name in entries:
+        if info is not None:
+            groups.setdefault(ident, []).append((info, name))
+    repeated = {ident for ident, members in groups.items() if len(members) > 1}
+    for ident in sorted(repeated):
+        members = groups[ident]
+        names = " / ".join(sorted(name for _info, name in members))
+        problems.append(members[0][0][1] + ": 重复定义（" + names + "），跳过内容比对")
+    for ident, info, err, _name in entries:
         if err:
             problems.append(err)
-        elif args.datapack and compare(ident, info, args.datapack, problems):
+        elif args.datapack and ident not in repeated and compare(ident, info, args.datapack, problems):
             paired += 1
 
     if problems:
