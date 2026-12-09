@@ -2401,3 +2401,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **不归本命令**：产物↔配置集合（`/redtale datapack enchant`）、产物内容（`check_enchant_product_content.py`）、产物清单与脚本断链（`/redtale enchant list`）、可获取性 tag（`/redtale enchant obtain`）、jar↔live 配置漂移（`/redtale config drift`）。
 - **真机验收口径（S7 跑）**：首启 `enchantreg` 条数 **== 同时刻 `enchant list` 条数**（当前 18 ↔ 18）；live 加 `enchantments/zz_probe.json5` + `reload` 后 `enchant list` 变 19 而 `enchantreg` **仍 18** —— 这就是「必须重启」的可断言形态。
+
+### 4.156 T-0175 真机收口（VERIFIED）+ `enchantreg <id>` 单条查询接口冻结（T-0176，R182 派）
+
+- **4.155 的实测收口**（三段真机，3 启 3 停）：首启 `enchantreg` 18 == `enchant list` 18、`execute store result` 读数 **18**；同进程 `reload` 后 `enchant list` **19** 而 `enchantreg` **仍 18**；**删配置留产物重启后注册表 19**（孤儿产物照样 bake，`reload`/启动不 prune）⇒ 下架 = 删配置 + 删产物 + 重启（§13.184 R182-a）。
+
+- **T-0176 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令树 | `Commands.literal("enchantreg").executes(...)` **再挂** `.then(Commands.argument("id", ResourceLocationArgument.id()).executes(...))`；**no-arg 与输出逐字不变**（4.155 全部条款仍生效） |
+  | 类 | `com.redtale.project.core.command.EnchantRegistryCommand`（`final`、私有构造、`static node()` / `static run(...)` / `static runOne(CommandSourceStack, ResourceLocation)`） |
+  | id 解析 | 交给 `net.minecraft.commands.arguments.ResourceLocationArgument.id()` 与 `getId(ctx, "id")`（21.1.257 `javap` 核过，`getId` 不抛检查异常）；**禁止自写解析/校验/补前缀** —— 裸名由原版补 `minecraft:`，查本模组附魔必须写全 `redtale_project:<path>` |
+  | 判据 | `registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet().contains(id)`，**命名空间不限**（`minecraft:sharpness` 必须命中，反证读的是真注册表） |
+  | 输出 | `[redtale] 附魔 <ns:path>：已注册` / `[redtale] 附魔 <ns:path>：未注册`（`sendSuccess(..., false)`） |
+  | 返回值 | 命中 **1** / 未命中 **0**（布尔语义，供 `execute store result`；注意 no-arg 仍返条数，两组断言要用**两个计分板**） |
+  | 只读性 | 仍**只有注册表一面**：不读配置、不读产物、不比对、不写盘、不打日志（R181-b） |
+
+- **不归本命令**：4.155 的「不归本命令」全部沿用；此外不做「按 id 查产物 / 查配置」——那两面各有自己的网。

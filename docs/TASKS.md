@@ -8523,7 +8523,7 @@ fi
 2026-12-08 08:53 · 完成 · tools/check_enchant_product_content.py（147→174 行；id 三分支/合法性/同 id 弃权，compare() 三条转换规则未动）· 未构建（卡禁 gradle/锁，EXIT=N/A）· 自测 15/15：合成基线 1·1·0、A 同 id 两份 2·0·1 逐字（含无 --datapack）、B trim 1·1·0、C 类型不符 0·0·1、D 非法 id 0·0·1、边界 D1~D6 + T-0172 旧反事实 A/B/C 各恰 1 条；check_all 93/93 红 0、wc 174≤200、def main 1、禁词 0、py_compile 静默、git 恰 2 条、七门禁全 0 · 真机 17·17·0 待 S7
 - **S7 已代跑验收（R180，2026-12-08 11:2x，全离线，S8 零偏差）**：① 真机 live `--config E:/server-test/config/redtale_project/enchantments --datapack E:/server-test/world/datapacks/redtale_project` → 逐字 `共 17 条配置 · 17 份对账 · 0 条问题` EXIT=0；无参 → `共 17 条配置 · 0 份对账 · 0 条问题` EXIT=0。② 反事实：夹具基线 `1·1·0`；A（a/b 同 id）带与不带 `--datapack` 均 1 条逐字 `shared: 重复定义（a.json5 / b.json5），跳过内容比对` + `2·0·1` EXIT=1；B trim `1·1·0` 不报（T-0172 假红已消除）；C `id: 5` → `n.json5: id 类型不符（已跳过）` + `0·0·1`；D `Bad/Path` → `u.json5: id 不是合法 id（已跳过）` + `0·0·1`。③ 判据④边界：D1 `配置目录读不到` `0·0·1` 无栈；D2 坏档 `z.json5: 解析失败：…` `0·0·1`；D3 产物坏 JSON（id 指向 `bad`）→ `产物 bad 不是合法 JSON：… (char 16)` + `1·0·1`；D4 纯空格 id → trim 空回落文件名、`e: 产物缺` + `1·0·1`（未误报类型不符）；D5 `" shared "` → 补默认 ns 正常比对 `1·1·0`；D6 同 id + datapack 不存在 → 只 1 条 `datapack 读不到`（不叠加）；⑦ T-0172 旧反事实回归 `max_level 不一致` 恰 1 条。④ `check_all` 逐字 93/93 红 0、wc **174** ≤200、`def main`=1、禁词 0、py_compile 静默、`git status` 恰 2 条。⇒ **VERIFIED**。
 
-### T-0175 · [OPEN] `EnchantRegistryCommand` —— `/redtale enchantreg`：附魔**注册表面**只读清单（第三张网，C132 / 对账网第八十六例）
+### T-0175 · [VERIFIED] `EnchantRegistryCommand` —— `/redtale enchantreg`：附魔**注册表面**只读清单（第三张网，C132 / 对账网第八十六例）
 
 - 派单：S7 · 2026-12-09 12:5x（R181）、在制品 **1/3**（本卡）
 - 缺口（数出来的，R181 现查）：R171-b 立的口径是「配置面与产物面是**两张网**」，R154-c 四度复现「新增附魔必须重启」，但**注册表面（真正生效的那一面）至今零观测面**：
@@ -8558,6 +8558,46 @@ fi
   2. **形态**：`wc -l < src/main/java/com/redtale/project/core/command/EnchantRegistryCommand.java` **≤200**；`grep -c "registryOrThrow(Registries.ENCHANTMENT)"` = **1**；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson"` = **0**；`grep -c 'literal("enchantreg")'` = **1**；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
   3. **工作区**：`git status --porcelain` 恰 **3 条**（新类 + `RedtaleCommand.java` + `docs/TASKS.md`）。
 - **真机验收（S7 跑，S8 不跑 —— 需启停测试服）**：新 jar 首启后 `/redtale enchantreg` 条数**等于同一时刻 `enchant list` 的条数**（当前两侧均 **18**，R179 实测产物 18 / 配置 17）；`execute store result score #rt rtenchreg run redtale enchantreg` 读数 = 该条数。**核心反事实**：live 加一份 `enchantments/zz_probe.json5` + `/redtale reload` 后，`enchant list` 变 19 而 `enchantreg` **仍 18**（这就是「必须重启」的可断言证据）；删探针 + 重启后回到 18。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+2026-12-09 20:03 · 完成 · 新建 `src/main/java/com/redtale/project/core/command/EnchantRegistryCommand.java`（55 行，final + 私有构造 + `node()` + `run()`；`registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet()` → 只收本 ns 裸 path、TreeSet 字典序、前 8 折行 + `…等 k 条`、返回 n）+ `RedtaleCommand.java` 在 `WeaponAttrDriftCommand.node()` 后 +1 行（其余行未动）+ 本卡状态/进度 · 构建 `gradle build --offline` EXIT=0（BUILD SUCCESSFUL 33s，锁已删；jar 743309→745890 B）· 自测：jar 内主类 `.class` 精确 1、wc 55≤200、`registryOrThrow(Registries.ENCHANTMENT)` 1 / 写盘禁词 0 / `literal("enchantreg")` 1、`javap -p` 签名与接口逐字一致、`check_commands` 1 份树 0 问题、`check_all` 93/93 红 0、`check_tasks` 175 卡在制品 1/问题 0、`check_ownership` 0、`check_contracts` 154/0、`check_checkall` 0；API 已 `javap` 核对（`MinecraftServer.registryAccess()`→`RegistryAccess$Frozen`、`RegistryAccess.registryOrThrow` default、`Registry.keySet()`、`Registries.ENCHANTMENT`、`ResourceLocation.getNamespace/getPath`、`Commands.literal`、`Component.literal`）；`sendFailure` 在 21.1.257 只收 `Component`，按同义包 `Component.literal(...)` 传字面文本。待 S7 真机两启两停。注意：卡面验收③「`git status --porcelain` 恰 3 条」实测 **4 条**——R180 已把 `build/libs/redtale_project-0.1.0.jar` 纳入跟踪，本次构建必然产生第 4 条 ` M build/libs/...jar`；未回退 jar（回退会让 S7 拿旧包验真机），请 S7 按 3 条源码 + 1 条新 jar 验收
+- **S7 验收（R182，2026-12-10 00:0x~00:1x，构建已由 S8 做过、我复跑离线门禁 + 测试服 3 启 3 停）**：
+  - ① **构建/产物**（不重跑 gradle，吃 S8 的 jar）：`build/libs/redtale_project-0.1.0.jar` **745890 B**、`unzip -l` 主类 `core/command/EnchantRegistryCommand.class` 精确 **1**、`md5sum` 与 live 副本 `0ea2f85365a72dbbaca28b4beea2d2e5` 一致。
+  - ② **形态**（逐条实测）：`wc -l`=**55**≤200；`grep -c "registryOrThrow(Registries.ENCHANTMENT)"`=**1**；写盘禁词 `Files.(write|newOutputStream)|writeString|TagJson`=**0**；`literal("enchantreg")`=**1**；`check_commands` 逐字 `共 1 份命令树 · 0 条问题`；`check_all` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  - ③ **工作区**：`git status --porcelain` **4 条** = 新类 + `RedtaleCommand.java`（+1 行，`git diff` 只多 `.then(EnchantRegistryCommand.node())`）+ `docs/TASKS.md` + `build/libs/…jar`（R180 起 jar 已纳入跟踪 ⇒ S8 已在进度行报备，**裁定实现正确、卡面 3 条为笔误**，同 R43-a 口径）。
+  - ④ **真机（3 启 3 停，逐字读数）**：
+    - 启 1 `Done (2.151s)`：`enchantreg` → `[redtale] 附魔注册面：redtale_project 命名空间 18 条` + `  deep_delve, deep_pierce, ember_bite, endless_quiver, frost_edge, heavy_impact, hunter_insight, master_angler…等 10 条`；`enchant list` → `已生成附魔 18 条`；`execute store result score #rt rtenchreg run redtale enchantreg` → `#rt has 18 [rtenchreg]`（**返回值=条数成立**）。
+    - 启 1 反事实（同进程内）：live 加 `enchantments/zz_probe.json5` + `reload` → `enchant list` **19 条**、`enchantreg` **仍 18 条**、score **仍 18**、`datapack enchant` → `产物 19 · 配置 18 · 仅产物有 1 · 仅配置有 0` / `仅产物有：frost_edge`。⇒ **「新增附魔必须重启」首次变成一条可断言读数**。
+    - 启 2（**删配置、留产物**）`Done (2.124s)`：`enchantreg` **19 条**、`enchant list` 19 条、`datapack enchant` → `产物 19 · 配置 17 · 仅产物有 2` / `仅产物有：frost_edge, zz_probe`。⇒ 孤儿产物**重启后照样 bake**，`reload` 不 prune（本节新发现，见 §13.184）。
+    - 启 3（删产物）`Done (2.517s)`：三面回到 **18 / 18 / 18**，score 18；计分板 `rtenchreg` 已 `remove`，测试服已 `stop`（25567/25577 无 LISTEN），正式服未触碰（25565/25575 = PID 46640，仅 netstat）。
+  - 结论：**S8 零偏差，VERIFIED**。唯一偏差是卡面「3 条」与实测「4 条」（jar 已跟踪），已按笔误裁定。
+
+### T-0176 · [OPEN] `enchantreg <id>` 单条查询 —— 「这条附魔启动后到底生效没有」一句话答案（C132 续，T-0175 第二用法）
+
+- 派单：S7 · 2026-12-10 00:1x（R182）、在制品 **1/3**（本卡）
+- 缺口（R182 现查 + 实测）：T-0175 只给**条数**，运营拿到 18 条之后仍要人眼在 `enchant list`（19 条，含孤儿）与 `enchantreg`（18 条）两张名单之间**手工求差**才知道某一条到底生效没有；R182 实测的孤儿（`zz_probe` 删配置后仍 bake）正是这种差集，而它在两张名单里都"有"或"没有"，肉眼极易读反。**单条布尔查询**把这件事降成一条返回 1/0 的命令，可被 `execute store result` / 命令方块 / 脚本直接断言（R171-a）。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/command/EnchantRegistryCommand.java`（改现有类，≤200 行；现 **55** 行）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不读配置 / 不读产物文件（**判据仍只有注册表一面**，R181-b）、不做比对、不写盘、不打日志、不碰 tag、**不改 no-arg 输出（两行逐字不变）**、不改 `RedtaleCommand.java`（已挂好，不用再动）、不改 `EnchantListCommand`、不新增 Python 尺（`check_all` **93 不变**）、不碰 `src/**` 其它文件、不启停任何服。
+- 接口签名（**逐字给定，不得改**）：
+  ```java
+  public final class EnchantRegistryCommand {
+      private EnchantRegistryCommand() {}
+      public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> node();
+      private static int run(net.minecraft.commands.CommandSourceStack src);
+      private static int runOne(net.minecraft.commands.CommandSourceStack src, net.minecraft.resources.ResourceLocation id);
+  }
+  ```
+  - `node()` = `Commands.literal("enchantreg").executes(ctx -> run(ctx.getSource())).then(Commands.argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id()).executes(ctx -> runOne(ctx.getSource(), net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "id"))))`
+    —— `ResourceLocationArgument.id()` / `getId(ctx,"id")` 已在 21.1.257 `javap` 核对（`public static ResourceLocationArgument id()` / `public static ResourceLocation getId(CommandContext<CommandSourceStack>, String)`，**不抛检查异常**），非法 id 由 brigadier 的 `parse` 自己报红，**不要自己再写 id 解析与校验**。
+  - `runOne` 语义：`srv.registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet().contains(id)` → 命中打 `[redtale] 附魔 <id>：已注册` 返 **1**；未命中打 `[redtale] 附魔 <id>：未注册` 返 **0**。`registryAccess()` 为 null 时同 `run` 的 `[redtale] 当前没有服务端实例` 返 0。
+  - **命名空间不限**（本卡判据是"注册表里有没有这一条"，`enchantreg minecraft:sharpness` 必须返 1 —— 这是"读的是真注册表而不是本模组名单"的反证）；裸名由原版 `ResourceLocation.read` 补 `minecraft:`，因此查本模组附魔**必须写全 `redtale_project:<path>`**（写进进度行即可，不要自己加前缀）。
+  - 两行文案逐字（`sendSuccess(..., false)`，中英文标点照抄）：`[redtale] 附魔 <ns:path>：已注册` / `[redtale] 附魔 <ns:path>：未注册`。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "core/command/EnchantRegistryCommand\.class$"` = **1**。
+  2. **形态**：`wc -l < src/main/java/com/redtale/project/core/command/EnchantRegistryCommand.java` **≤200**；`grep -c 'argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id())'` = **1**；`grep -c "runOne"` = **2**（方法声明兼定义 1 + `node()` 里引用 1）；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson"` = **0**；`grep -c '附魔注册面：redtale_project 命名空间'` = **1**（no-arg 首行未被改）；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
+  3. **工作区**：源码侧 `git status --porcelain -- src docs` 恰 **2 条**（本类 + `docs/TASKS.md`）；若跑了构建则整体 **3 条**（多 `build/libs/…jar`）。
+- **真机验收（S7 跑，S8 不跑）**：**两个独立计分板**（`rtenchreg` 记 no-arg 条数、`rtregone` 记单条 1/0，别混用）。首启后 ① `enchantreg redtale_project:deep_delve` → `已注册`，`execute store result score #rt rtregone run redtale enchantreg redtale_project:deep_delve` 读数 **1**；② `enchantreg redtale_project:zz_probe` → `未注册` 读数 **0**；③ `enchantreg minecraft:sharpness` → `已注册` 读数 **1**（**反证读的是真注册表**，不是本模组名单）；④ 回归：无参 `enchantreg` 仍逐字 18 条两行、`rtenchreg` 读数 **18**（T-0175 文案零改动）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8705,7 +8745,8 @@ fi
 | C129 | **`weapon_attributes` 产物内容面零尺**（R177 新开）→ **T-0173（R178 派）** | T-0167 只核「产物 ↔ 内部引用」的**集合**（`1 份产物 · 1 份引用 · 0 条 · 0 提示`），T-0168 只核 `defaults/items/*.json5` 里「武器基底必带 `weapon_attributes`」的**覆盖**；`WeaponAttributesGenerator.generateAll:69-140` 把配置里的 `attack_speed` / `attack_damage` 等值写进产物，**内容是否仍与配置一致无人核**——配置改了攻速、reload 写盘失败（`TagJson.writeIfChanged` 只 add warning 后 continue）或产物被手工改回，武器实际攻速静默停在旧值（D15 属玩家手感面，最难发现）。**R178 派前修正**：T-0172 已验证「复本型尺」可行（92 门禁收口），但现查发现本尺**根本不需要复本键映射**——`WeaponAttributesGenerator:129-132` 是 `GSON.toJson(root())` 纯透传（附魔那套 `convert()` 改写/白名单/类型省略这里全无）⇒ 判据即结构等价，唯一复本是「文件名 ↔ id」；难度低于 T-0172 | 已收口（T-0173 VERIFIED，R179 验 3/3 + 七边界） |
 | C130 | **`weapon_attributes` 的两条内容面事实**（R178 新开，**不派 S8**） | ① jar 默认侧**没有** `defaults/weapon_attributes/` 目录、`defaults/items` 6 处引用**全是 `bettercombat:*` 外部** ⇒ 只装 jar 时武器动作全走 BetterCombat 内置（D15「只乘不覆盖」成立），内部动作目前**仅 live 侧 1 份**（`test_sword.json5`）；② 同 id 两份定义时 `indexDefinitions:202 putIfAbsent` 静默失效零 WARN，与 T-0166/T-0167「只写不删」同族。均属内容/结构决策（要不要给 jar 带一份内部默认动作、重复 id 要不要在 reload 面加 WARN），归 S7 自评 | 无（S7 自评；R178 记录） |
 | C131 | **T-0172 的 id 复本比 Java 松四处**（R179 新开）→ **T-0174（R179 派）** | T-0173 验收时发现的回溯问题：R178-b 的「同 id 弃权」只写进 T-0173 卡面、没回填 T-0172。顺线读 `EnchantmentGenerator` 数出四处：① `resolveId:169-190` `.trim()` 未复写（尺 `:61` 只判 `strip()` 真值）⇒ `id: " redtale_project:shared "` 假红 `shared : 产物缺`；② 非字符串 id Java **整条跳过**、尺回落文件名 ⇒ `产物缺` **指错病因**；③ `ResourceLocation.tryParse:124-128` 非法 id Java 跳过、尺零校验 ⇒ 同样指错病因；④ 逐条 `writeIfChanged` 后写覆盖先写 ⇒ 同 id 两份时落选那份全键假红（实测 2 条 + `份对账` 虚高 2）。**根因是 T-0172 卡面把 id 解析写松了，S8 零责任** | 在制品（T-0174） |
-| C132 | **附魔「注册表面」零观测面**（R181 新开）→ **T-0175（R181 派）** | R171-b 立了「配置面 / 产物面两张网」，R154-c 四度复现「新增附魔必须重启」，但**第三张网（注册表）没人看得见**：`EnchantListCommand:26` 注释自认「不碰附魔注册表」，`datapack enchant` 只比文件名，`config drift` 只比 jar↔live 配置 ⇒ reload 后产物 18→19、注册表仍 18，`enchant list` 报「19 条在」而游戏内只有 18 条生效（R156 靠原版 `/enchant` 报 `Can't find element` 才发现）。判据只读 `registryOrThrow(Registries.ENCHANTMENT).keySet()`、零复本（不读配置、不读产物），返回值 = 条数可供 `execute store result` 断言 | 在制品（T-0175） |
+| C132 | **附魔「注册表面」零观测面**（R181 新开）→ **T-0175（R181 派 / R182 验）** | R171-b 立了「配置面 / 产物面两张网」，R154-c 四度复现「新增附魔必须重启」，但**第三张网（注册表）没人看得见**：`EnchantListCommand:26` 注释自认「不碰附魔注册表」，`datapack enchant` 只比文件名，`config drift` 只比 jar↔live 配置 ⇒ reload 后产物 18→19、注册表仍 18，`enchant list` 报「19 条在」而游戏内只有 18 条生效（R156 靠原版 `/enchant` 报 `Can't find element` 才发现）。判据只读 `registryOrThrow(Registries.ENCHANTMENT).keySet()`、零复本（不读配置、不读产物），返回值 = 条数可供 `execute store result` 断言。**R182 验**：形态 6 项全中、真机 3 启 3 停 —— 首启 18↔18 且读数 18、reload 后 list 19 而 reg 恒 18、**删配置留产物重启后注册 19**（孤儿照样 bake，§13.184 R182-a） | 已收口（T-0175 VERIFIED） |
+| C133 | **单条「生效了吗」查询**（R182 新开）→ **T-0176（R182 派）** | T-0175 只给条数，运营判断「我加的那条生效没有」仍要在 `enchant list`（19 条含孤儿）与 `enchantreg`（18 条）之间手工求差；孤儿在两张名单里都可能"有"（`enchant list` 有 `zz_probe` / `enchantreg` 有 `frost_edge`）⇒ 肉眼极易读反（R182 第 2 节三行表即证据）。单条布尔查询把这件事降成一条可 `execute store result` 的读数；判据仍只有注册表一面，连 id 解析都交给 `ResourceLocationArgument.parse()` ⇒ 复本结构性不可能 | 在制品（T-0176） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

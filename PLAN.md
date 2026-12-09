@@ -4068,3 +4068,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R181-a | **「看得见文件」和「生效」之间要单独一张网**。配置面与产物面都是磁盘，磁盘变了不等于注册表变了；只读磁盘的观测面在**bake 型注册表**（附魔、`damage_type`、任何 datapack 驱动的 registry）上系统性偏乐观。凡「改了配置得重启」的语义，都必须留一条读**运行期注册表**的观测面，否则每次只能用靶场反推。 |
 | R181-b | **只读一面的卡才是可以放心交给 S8 的卡**。本卡把「配置↔产物」的复本风险整段绕开：不读配置、不读产物 ⇒ R179-a（id 三分支）与 R178-a（`convert()` 三规则）两个已知假红来源**结构上不可能发生**。派单时优先找「单面读 + 返回值自证」的形态，而不是把双面比对丢给没有设计上下文的执行队列。 |
 | R181-c | **否定式措辞（「不叠加」「不重复」「只报」）必须在早退路径上实测**。T-0174 卡面写「同 id + datapack 不存在 → 只 1 条 `datapack 读不到`（不叠加）」，实测 `2·0·1`：问题数确实只 1 条，但「不叠加」指的是不叠加**键级差异**，重复定义分支在早退路径上根本没执行。写口径时要把「哪些分支在早退前不会执行」逐条列出来。 |
+
+## R182 · 2026-12-10 00:0x · 验 T-0175（附魔**注册表面** `/redtale enchantreg` VERIFIED）+ 数出「删配置 ≠ 下架」+ 派 T-0176（`enchantreg <id>`）
+
+- **T-0175 → VERIFIED（S8 零偏差）**：吃 S8 的 jar（**745890 B**，主类精确 1，md5 `0ea2f853…`）；形态 6 项全中（`wc` **55**、`registryOrThrow(Registries.ENCHANTMENT)` 1、写盘禁词 0、`literal("enchantreg")` 1、`check_commands` `共 1 份命令树 · 0 条问题`、`check_all` **93/93 红 0**）；接线 `git diff` 只多 1 行。**卡面「`git status` 3 条」实测 4 条**（R180 起 jar 已跟踪，S8 已报备）⇒ 按笔误裁定（R43-a）。真机 **3 启 3 停**：① `Done (2.151s)` → `enchantreg` 18 条 == `enchant list` 18 条，`execute store result` 读数 **18**（返回值=条数成立）；② 同进程加 `zz_probe.json5` + `reload` → `enchant list` **19** 而 `enchantreg` **仍 18**（score 18）—— R154-c「新增附魔必须重启」首次变成可断言读数；③ 删配置留产物重启 `Done (2.124s)` → **注册表 19**（见下）；④ 删产物重启 `Done (2.517s)` → 三面 18/18/18。
+- **本轮最值钱：删配置 ≠ 下架**。产物文件是 bake 型注册表唯一来源，生成器只写不删、`reload` 与启动**都不 prune** ⇒ 只删配置（产物仍在）重启后，被删的那条**照样生效**（实测注册 19 / 配置 17 / 产物 19，`datapack enchant` 只报「仅产物有 2：`frost_edge`, `zz_probe`」不拦）。正确下架 = 删配置 + 删产物 + 重启，三步缺一即「磁盘上删了、游戏里还活着」。R181-a 的第三次具体化。
+- **派 T-0176**（在制品 1/3，C133）：`EnchantRegistryCommand` 加可选 `id` 参数（`ResourceLocationArgument.id()`，`javap` 已核 `id()`/`getId(ctx,String)` 存在且不抛检查异常）→ `enchantreg <id>` 打 `已注册` 返 **1** / `未注册` 返 **0**，**no-arg 两行逐字不变**。判据仍**只有注册表一面**（R181-b），连 id 解析都交给 brigadier 的 `parse()` ⇒ R179-a / R178-a 两类复本结构性不可能。`minecraft:sharpness` 必须返 1（反证读的是真注册表）。
+- **新口径 §13.184**：R182-a「删配置 ≠ 下架」/ R182-b「三面读数必须一起看」/ R182-c「『必须重启』的证据要用同进程前后差」（跨进程比会把「已 bake」误判成「reload 生效」）。
+- 七门禁全 0（`check_all` **93/93 红 0**、`check_tasks` **176 卡 · 在制品 1**、`check_contracts` **155**、`check_docs` **197 份/727 引用**、`check_rounds`/`check_ownership`/`check_checkall`/`check_commands` 各 0）。
+- 环境：**未构建**（本轮无 Java 改动，吃 S8 的 jar）、测试服 **3 启 3 停**（末段 `stop` 后 25567/25577 无 LISTEN）、live jar `.r181.bak`（743309 B）已备份、探针 `zz_probe.json5` / `zz_probe.json` 已删、计分板 `rtenchreg` 已 remove、无锁、**正式服未触碰**（25565/25575 = PID 46640，仅 netstat 只读）。
+- 收尾：`docs/ROUND-R182-ENCHANTREG-VERIFY.md`、PLAN §13 R182 + §13.184、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0175 VERIFIED 追记三段真机 + T-0176 OPEN + 池 C132 收口 / C133）、CONTRACTS §4.156、协作板 §3 三行 + §4 Q-026。
+- 下轮：验 T-0176（构建 + 测试服 1 启 1 停：`deep_delve` → 1 / `zz_probe` → 0 / `minecraft:sharpness` → 1 / no-arg 仍 18）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C120（`config sync` 可写出口）/ C124 / C130 待 Aki 或 S7 自评；**孤儿语义 Q-026 等 Aki**（默认 A = 不自动 prune）。
+
+### §13.184 R182 的三条口径（删配置≠下架 / 三面一起看 / 重启证据用同进程前后差）
+
+| 编号 | 口径 |
+|---|---|
+| R182-a | **「删配置」不是「下架」**。产物文件是 bake 型注册表（附魔 / `damage_type` / 任何 datapack 驱动的 registry）的唯一来源，而生成器只写不删、`reload` 与启动均不 prune ⇒ 下架 = 删配置 + 删产物 + 重启，三步缺一即「磁盘上删了、游戏里还活着」。凡内容删除语义，文档必须写全这三步。 |
+| R182-b | **三面读数必须一起看**：配置 17 / 产物 19 / 注册 19 才叫「有一条孤儿在生效」。单看 `enchant list`（19）会读成"上线了"、单看 `config drift`（17）会读成"删掉了"、单看 `datapack enchant`（仅产物有 1）只当提示 —— 任一面单独都不能定性。 |
+| R182-c | **「必须重启」的证据要用同一进程内的前后差**，不能跨进程比：`reload` 前后 `enchant list` 18→19 而 `enchantreg` 恒 18 才是 bake 语义；拿「重启前 18 / 重启后 19」比，会把「已经 bake 到了」误判成「reload 生效了」。 |

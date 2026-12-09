@@ -142,6 +142,7 @@ public final class RedtaleCommand {
                 .then(ConfigDriftCommand.node())
                 .then(DatapackDriftCommand.node())
                 .then(WeaponAttrDriftCommand.node())
+                .then(EnchantRegistryCommand.node())
                 .then(ExpCommand.node())
                 .then(SpawnCommand.node())
                 // /redtale skill [list|cast|probe|cd]（M5-A 引擎观测面与 v1 触发入口；同包无需 import）
