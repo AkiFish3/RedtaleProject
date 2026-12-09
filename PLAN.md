@@ -4049,3 +4049,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R179-a | **卡面写「id 解析」时必须把 Java 的每个分支逐条写出来**，包括「非字符串 ⇒ 整条跳过」「字符串要 trim」「非法 id ⇒ 跳过」。T-0172 卡面只写「非空字符串则用、否则文件名」，尺就成了**松复本**：Java 拒绝的条目它照样去找产物，红是红了，但病因写成「datapack 没有」——比假红更难查（人会去翻生成器写盘逻辑，而问题在配置被拒）。复本型尺（R177-a）的成立条件不只是「正常态 0 条」，还要**每个拒绝分支的文案与 Java 的拒绝理由对得上**。 |
 | R179-b | **验收读数与卡面预期不符时，先查夹具，再判卡**。T-0173 的边界⑥ 卡面写 `0·0·1`，隐含「夹具里只剩 `Better.json5`」；夹具里同时留着合法 `w.json5` 时正确读数就是 `1·1·1`。卡面的数字都是**某一份具体夹具**下的读数，夹具一改读数就变 —— 对不上先复述夹具，差异确认属夹具后再记「口径澄清」，不要当缺陷改代码。 |
 | R179-c | **已 VERIFIED 的尺要回填口径，走新卡并在台账记账，不静默改**。T-0173 合流后文件归 S7，我本可直接改；仍派 T-0174 的理由是①改动机械但跨四处、要有卡面逐字兜住文案；②「不回头改已 VERIFIED 的文件而不在台账记原因」这条纪律需要一个可审计的落点。卡面必须写明「禁止动 `compare()` 的三条转换规则」—— 回填 id 层不许顺手动已验收的判据。 |
+
+## R181 · 2026-12-09 12:5x · 补 R180 台账（T-0174 复验 VERIFIED 维持）+ 数出附魔**注册表面**零观测面 + 派 T-0175（`/redtale enchantreg`，C132）
+
+- **台账补记（R180 断在半路）**：R180 提交 `1aadaa8`（T-0174 `[VERIFIED]`）+ `bed86ed`（交付 jar 0.1.0，743309 B）后中断，`ROUND-R180` 文档 / 本节 / ROUNDS 行都没落。本轮把 T-0174 三条验收**全部原样重跑**，读数与 R180 逐字一致：真机 live `共 17 条配置 · 17 份对账 · 0 条问题` EXIT=0、无参 `17·0·0`；夹具基线 `1·1·0`、A 同 id 两份（带/不带 `--datapack`）均 `shared: 重复定义（a.json5 / b.json5），跳过内容比对` + `2·0·1`、B trim `1·1·0`、C `id 类型不符` `0·0·1`、D `id 不是合法 id` `0·0·1`；`check_all` 93/93、wc 174、`def main` 1、禁词 0、`git status` 0；判据④ D1~D7 全过。⇒ **VERIFIED 维持，S8 零偏差**。
+- **本轮最值钱（第三张网）**：R171-b 只说「配置面与产物面是两张网」。本轮数出**第三面 —— 注册表面**（`registryOrThrow(Registries.ENCHANTMENT)` 里真正生效的 18 条）**零观测面**：`EnchantListCommand:26` 类注释自认「不碰附魔注册表」、`DatapackDriftCommand` 只比文件名、`ConfigDriftCommand` 只比 jar↔live 文件、93 把离线尺全跑磁盘。后果可量化：`reload` 后产物 18→19、注册表仍 18 ⇒ `enchant list` 列 19 条而游戏内只有 18 条生效。R154-c「新增附魔必须重启」四度复现（R154/R155/R156/R158），四次都是靠原版 `/enchant` 报 `Can't find element` 反推出来的。
+- **派 T-0175**（在制品 1/3，C132）：`core/command/EnchantRegistryCommand.java`（新建 ≤200 行，纯只读）+ `RedtaleCommand.java` **只加 1 行**（`WeaponAttrDriftCommand.node()` 之后）。`/redtale enchantreg` 只读 `src.getServer().registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet()`，过滤 `redtale_project` 命名空间、字典序前 8 个 + `…等 k 条`，**返回值 = 条数**（供 `execute store result`）。**零复本**：不读配置、不读产物 ⇒ R179-a / R178-a 两个已知假红来源结构上不可能发生（R181-b）。派前 `javap` 四条断言（`MinecraftServer#registryAccess()` 返回 `RegistryAccess$Frozen`、`registryOrThrow` 是 default、`Registries.ENCHANTMENT` 类型、`Registry#keySet()` 返回 `Set<ResourceLocation>`）+ 本仓同族写法 `DamageEffect:147` / `ContentItem:199` 佐证，不猜 API。挂**根级字面量** `enchantreg`（R172-b：不往 VERIFIED 的 `EnchantListCommand.node()` 里塞分支）。
+- **新口径 §13.183**：R181-a「看得见文件≠生效，bake 型注册表要单独一条运行期面」/ R181-b「只读一面的卡才能交给 S8」/ R181-c「否定式措辞必须在早退路径上实测」（T-0174 的 D6 实测为 `2·0·1`：早退只 `datapack 读不到`，重复定义分支压根不执行）。
+- 七门禁全 0（`check_all` **93/93 红 0**、`check_tasks` **175 卡 · 在制品 1**、`check_contracts` **154**、`check_docs` **196 份/725 引用**、`check_rounds`/`check_ownership`/`check_checkall`/`check_commands` 各 0）。
+- 环境：**未构建**（本轮无 Java 改动）、**未启测试服**（全离线）、**正式服未触碰（25565 无监听，等 Aki 手动拉）**、夹具 `E:/tmp/r181fx` + `E:/tmp/r181fx_nope` + `tools/__pycache__` 已清、无锁。
+- 收尾：`docs/ROUND-R181-ENCHANTREG.md`、PLAN §13 R181 + §13.183、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0174 追记 R181 复验行 + T-0175 OPEN + 池 C132）、CONTRACTS §4.155、协作板 §3 三行。
+- 下轮：**构建 + 测试服两启两停**验 T-0175（首启 `enchantreg` 条数 == `enchant list` 条数 = 18；加 `zz_probe.json5` + `reload` 后 `enchant list` 19 而 `enchantreg` 仍 18 —— 「必须重启」的首次可断言证据；删探针重启回 18）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C108（二档附魔，卡 D-02）/ C120（`config sync` 可写出口）/ C124 待拍板。
+
+### §13.183 R181 的三条口径（看得见≠生效 / 只读一面的卡才交 S8 / 否定式措辞要真跑）
+
+| 编号 | 口径 |
+|---|---|
+| R181-a | **「看得见文件」和「生效」之间要单独一张网**。配置面与产物面都是磁盘，磁盘变了不等于注册表变了；只读磁盘的观测面在**bake 型注册表**（附魔、`damage_type`、任何 datapack 驱动的 registry）上系统性偏乐观。凡「改了配置得重启」的语义，都必须留一条读**运行期注册表**的观测面，否则每次只能用靶场反推。 |
+| R181-b | **只读一面的卡才是可以放心交给 S8 的卡**。本卡把「配置↔产物」的复本风险整段绕开：不读配置、不读产物 ⇒ R179-a（id 三分支）与 R178-a（`convert()` 三规则）两个已知假红来源**结构上不可能发生**。派单时优先找「单面读 + 返回值自证」的形态，而不是把双面比对丢给没有设计上下文的执行队列。 |
+| R181-c | **否定式措辞（「不叠加」「不重复」「只报」）必须在早退路径上实测**。T-0174 卡面写「同 id + datapack 不存在 → 只 1 条 `datapack 读不到`（不叠加）」，实测 `2·0·1`：问题数确实只 1 条，但「不叠加」指的是不叠加**键级差异**，重复定义分支在早退路径上根本没执行。写口径时要把「哪些分支在早退前不会执行」逐条列出来。 |

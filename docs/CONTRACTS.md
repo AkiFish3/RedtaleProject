@@ -2378,3 +2378,26 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 
 - **两台生成器的 id 规则不同，卡面禁止互抄**：`WeaponAttributesGenerator:181-203` 用 `NS_SEP` + `putIfAbsent` 建索引（同 id 后者静默失效）；`EnchantmentGenerator:169-190` 用 `resolveId`（`root.id` 优先、trim、非字符串跳过）+ 逐条 `writeIfChanged`（**后写覆盖先写**）。同一句「同 id 弃权」在两边都成立，但「谁赢」的机制不同。
 - 口径见 PLAN §13.182 R179-a~c（id 复本逐分支写 / 读数不符先查夹具 / VERIFIED 尺回填走新卡）。
+
+### 4.155 `/redtale enchantreg` —— 附魔**注册表面**只读清单（T-0175，R181 派）
+
+- **定位（第三张网）**：R171-b 的「配置面 / 产物面」之外再加一面 —— `registryAccess().registryOrThrow(Registries.ENCHANTMENT)` 里**真正生效**的那些 `Enchantment`。它只在服务端启动时 bake 一次，`/redtale reload` 改的是产物文件、不是它（R154-c 四度复现的根因）。
+
+  | 面 | 载体 | 观测面 |
+  |---|---|---|
+  | 配置面 | live `config/redtale_project/enchantments/*.json5` | `/redtale config drift` |
+  | 产物面 | `world/datapacks/redtale_project/.../enchantment/*.json` | `/redtale datapack enchant`、`/redtale enchant list`、`check_enchant_product_content.py` |
+  | **注册面** | **`Registries.ENCHANTMENT` 里的实例** | **`/redtale enchantreg`（本契约）** |
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令树 | 根级 `literal("enchantreg")`，**无子命令、无参数**（不挂到 `enchant` 下 —— `EnchantListCommand.node()` 已 VERIFIED，R172-b） |
+  | 类 | `com.redtale.project.core.command.EnchantRegistryCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | `src.getServer().registryAccess().registryOrThrow(Registries.ENCHANTMENT).keySet()` → 只收 `ResourceLocation#getNamespace().equals("redtale_project")` 的 `getPath()`，`TreeSet` 字典序 |
+  | 输出 | 首行逐字 `[redtale] 附魔注册面：redtale_project 命名空间 <n> 条`；`n>0` 时第二行 `  ` + 前 8 个（`, ` 分隔，超出补 `…等 <k> 条`）；`n==0` **只打首行** |
+  | 返回值 | **`n`（条数）**，不是布尔 —— `execute store result score` 要能读出条数（R171-a 口径） |
+  | 失败分支 | 无服务端实例 ⇒ `sendFailure("[redtale] 当前没有服务端实例")` 返 0；注册表读不到（理论不可达）⇒ 单行提示返 0 |
+  | 只读性 | 不读配置、不读产物文件、不比对、不写盘、不打日志、不碰 tag —— 本命令**只有一面输入**，故不存在「第二份真相」或复本假红（R181-b） |
+
+- **不归本命令**：产物↔配置集合（`/redtale datapack enchant`）、产物内容（`check_enchant_product_content.py`）、产物清单与脚本断链（`/redtale enchant list`）、可获取性 tag（`/redtale enchant obtain`）、jar↔live 配置漂移（`/redtale config drift`）。
+- **真机验收口径（S7 跑）**：首启 `enchantreg` 条数 **== 同时刻 `enchant list` 条数**（当前 18 ↔ 18）；live 加 `enchantments/zz_probe.json5` + `reload` 后 `enchant list` 变 19 而 `enchantreg` **仍 18** —— 这就是「必须重启」的可断言形态。
