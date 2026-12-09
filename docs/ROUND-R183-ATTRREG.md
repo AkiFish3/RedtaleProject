@@ -79,4 +79,5 @@
 ## 5. 门禁与环境
 
 - 七门禁全 0：`check_all` **93/93 红 0**、`check_tasks` **177 卡 · 在制品 1**、`check_contracts` **156**、`check_docs` **198 份 / 729 引用**、`check_rounds` / `check_ownership` / `check_checkall` / `check_commands` 各 0。
-- 构建 1 次（EXIT=0）；测试服 1 启 1 停；live jar 备份 `.r182.bak`；计分板已清；无锁；正式服未触碰。
+- 构建 1 次（EXIT=0）；测试服 1 启 1 停；计分板已清；无锁；正式服未触碰。
+- live jar：本轮覆盖前未先备份，事后从 `git 5d4b4ab:build/libs/redtale_project-0.1.0.jar` 恢复出 `.r182.bak`（**745890 B、md5 `0ea2f853…`，与 R182 记录的 live jar 同一份**）⇒ 备份结论成立，但顺序是「先覆盖后补备份」，下轮起改为「先 `cp` 备份再覆盖」。
