@@ -2419,3 +2419,23 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | 只读性 | 仍**只有注册表一面**：不读配置、不读产物、不比对、不写盘、不打日志（R181-b） |
 
 - **不归本命令**：4.155 的「不归本命令」全部沿用；此外不做「按 id 查产物 / 查配置」——那两面各有自己的网。
+
+### 4.157 T-0176 真机收口（VERIFIED）+ `/redtale attrreg` 属性注册面接口冻结（T-0177，R183 派）
+
+- **T-0176 的实测收口**（真机 1 启 1 停，`Done (2.208s)`）：`redtale_project:deep_delve` → `已注册`、`rtregone` **1**；`redtale_project:zz_probe` → `未注册`、**0**；`minecraft:sharpness` → `已注册`、**1**（命名空间不限成立）；无参回归两行逐字与 R182 全同、`rtenchreg` **18**。
+- **id 解析的实测结论**：裸名由原版 `ResourceLocationArgument.parse` 补 `minecraft:` ⇒ 查本模组附魔**必须写全 `redtale_project:<path>`**（`enchantreg deep_delve` 会返回「未注册」—— 这是正常语义，不是 bug）。
+
+- **T-0177 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令树 | 根级 `Commands.literal("attrreg")`，**无子命令、无参数**（与既有 `/redtale attr` 是同前缀不同词，不冲突；不挂到 `attr` 下 —— `RedtaleCommand` 的 `attr` 分支已 VERIFIED） |
+  | 类 | `com.redtale.project.core.command.AttributeRegistryCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | **只有 `BuiltInRegistries.ATTRIBUTE` 一面**：① `keySet()` 里 `namespace == "redtale_project"` 的条数 `c`；② 其中 `get(id).isClientSyncable() == false` 的条数 `a`；③ `AttributeSpecs.vanilla()` 逐条 `ResourceLocation.tryParse(spec.id())` + `containsKey` 能否解析（`ok/total`，坏 id 收原样字符串） |
+  | 输出 | 首行逐字 `[redtale] 属性注册面：自建 <c> 条 · 未同步 <a> 条 · 原版引用 <ok>/<total> 可解析`；`a>0` 或坏 id 非空时第二行 `  问题：` + 前 8 个（自建写裸 `path`、原版写 `spec.id()`），`, ` 分隔，超出补 `…等 <k> 条`；正常态**只打首行** |
+  | 返回值 | **`c`（自建条数）**，供 `execute store result score` 一条断言「66 条都在」（问题数看输出，不看返回值） |
+  | 禁抄常数 | 代码里**不得出现 `66` / `14`** —— 唯一权威是 `AttributeSpecs`（`ALL` 的 `vanilla()` 过滤），抄了就成第二份真相（§13.185 R183-c） |
+  | API 约束 | 取值只走 `Registry#get(ResourceLocation)`（**`getValue` 不存在**）；同步性只走 `Attribute#isClientSyncable()`（`syncable` 是 private 字段）。两条均 21.1.257 `javap` 核实 |
+  | 只读性 | 不读配置、不读 JSON、不写盘、不打日志、不碰 tag ⇒ 复本假红结构性不可能（R181-b） |
+
+- **不归本命令**：属性值结算与拆来源（`/redtale attr <属性>`，D18）、属性表→文档→lang 三向（`check_attrs.py`）、实体是否挂上属性（`EntityAttributeModificationEvent`，启动日志 `属性挂载完成`）。

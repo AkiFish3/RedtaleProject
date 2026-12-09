@@ -4087,3 +4087,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R182-a | **「删配置」不是「下架」**。产物文件是 bake 型注册表（附魔 / `damage_type` / 任何 datapack 驱动的 registry）的唯一来源，而生成器只写不删、`reload` 与启动均不 prune ⇒ 下架 = 删配置 + 删产物 + 重启，三步缺一即「磁盘上删了、游戏里还活着」。凡内容删除语义，文档必须写全这三步。 |
 | R182-b | **三面读数必须一起看**：配置 17 / 产物 19 / 注册 19 才叫「有一条孤儿在生效」。单看 `enchant list`（19）会读成"上线了"、单看 `config drift`（17）会读成"删掉了"、单看 `datapack enchant`（仅产物有 1）只当提示 —— 任一面单独都不能定性。 |
 | R182-c | **「必须重启」的证据要用同一进程内的前后差**，不能跨进程比：`reload` 前后 `enchant list` 18→19 而 `enchantreg` 恒 18 才是 bake 语义；拿「重启前 18 / 重启后 19」比，会把「已经 bake 到了」误判成「reload 生效了」。 |
+
+## R183 · 2026-12-10 06:0x · 验 T-0176（`enchantreg <id>` VERIFIED，1 启 1 停 1/0/1）+ 数出属性「注册表面」零观测面 + 派 T-0177（`/redtale attrreg`，C134）
+
+- **T-0176 → VERIFIED（S8 零偏差）**：构建 `gradle build --offline` EXIT=0（jar **746489 B**，`EnchantRegistryCommand.class` 精确 1）；形态 5 项逐字（`wc` **68**、`argument("id", …id())` **1**、`runOne` **2**、写盘禁词 **0**、no-arg 首行 **1**），`check_commands` `共 1 份命令树 · 0 条问题`、`check_all` **93/93 红 0**，`git status -- src docs` **2 条** / 整体 **3 条**（jar 已跟踪）。**真机 1 启 1 停**（`Done (2.208s)`）：① `redtale_project:deep_delve` → `已注册`、`rtregone` 读数 **1**；② `redtale_project:zz_probe` → `未注册`、读数 **0**；③ `minecraft:sharpness` → `已注册`、读数 **1**（反证读的是真注册表）；④ 无参回归两行逐字与 R182 全同、`rtenchreg` 读数 **18**。两计分板分开记（条数板 / 单条板），`stop` 后 25567+25577 已释放，计分板已 remove。
+- **本轮最值钱：属性注册表也有「看得见 ≠ 生效」，而且比附魔更早被踩**。`RedtaleAttributes` 类注释自认三条必须知道的事实，其中 ② `holder()` 对原版 id 走 `getHolder(id).orElse(null)` —— **id 写错即静默 null**、调用方按约定判空 ⇒ 该属性贡献恒 0、无红无 WARN；③ `setSyncable(true)` 必须显式调（1.21.1 `Attribute.syncable` 默认 `false`，不调就不同步到客户端、tooltip 拿过期值 —— 直接踩 D20「显示与结算共用 `settle()`」）。而现有观测面**全在源码侧**：`check_attrs.py` 比「文档 §2 ↔ `AttributeSpecs` ↔ lang」三份源码，`/redtale attr list` 打的也是 `AttributeSpecs` 表；全仓**没有一处读过运行期 `BuiltInRegistries.ATTRIBUTE`**。这是 R181-a 的第四面具体化（前三面 = 配置 / 产物 / 附魔注册）。
+- **派 T-0177**（在制品 1/3，C134）：新建 `core/command/AttributeRegistryCommand.java`（≤150 行）+ `RedtaleCommand.java` **追加 1 行**挂载。`/redtale attrreg` 单面只读 `BuiltInRegistries.ATTRIBUTE`：自建条数（namespace `redtale_project`）/ `isClientSyncable()` 未同步条数 / `AttributeSpecs.vanilla()` 14 条能否 `containsKey` 解析；返回值 = 自建条数。**判据零复本**：条数不写死（卡面禁 `66`/`14` 常数），原版清单复用 `AttributeSpecs.vanilla()` 唯一权威 ⇒ 「第二份真相」结构性不可能。派前 `javap` 四条断言：`Registry#keySet()` → `Set<ResourceLocation>`、**`Registry#get(ResourceLocation)` 是唯一取值口（不存在 `getValue`）**、`containsKey`、`Attribute#isClientSyncable()`（`syncable` 是 **private 字段**，只能走访问器）；并核对 14 条原版 id 全为 1.21.1 现有 `generic.*`。
+- **新口径 §13.185**：R183-a「源码面全绿 ≠ 运行期注册面正确」（凡启动期注册表，源码尺只能证「表写对」，证不了「注册成功且可同步」）/ R183-b「访问器优先于字段：`javap` 先看有没有 public 访问器，别按记忆猜字段名」/ R183-c「条数不写进代码，写进验收读数」。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **177 卡 · 在制品 1**、`check_contracts` **156**、`check_docs` **198 份/729 引用**、rounds/ownership/checkall/commands 各 0）。
+- 环境：**构建 1 次**（EXIT=0、锁已删）、测试服 **1 启 1 停**（`Done (2.208s)`，25567/25577 无 LISTEN）、live jar `.r182.bak` 已备份、计分板 `rtregone`/`rtenchreg` 已 remove、无锁、**正式服未触碰**（25565/25575 = PID 46640，仅 netstat 只读）。
+- 收尾：`docs/ROUND-R183-ATTRREG.md`、PLAN §13 R183 + §13.185、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0176 VERIFIED 追记真机 + T-0177 OPEN + 池 C133 收口 / C134）、CONTRACTS §4.157、协作板 §3 三行。
+- 下轮：验 T-0177（构建 + 测试服 1 启 1 停：`attrreg` 逐字 `自建 66 条 · 未同步 0 条 · 原版引用 14/14 可解析`、`rtattrreg` 读数 **66**、形态含禁常数 `0`）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C120（`config sync` 可写出口）/ C124 / C130 待 Aki 或 S7 自评。
+
+### §13.185 R183 的三条口径（源码面全绿 ≠ 注册面正确 / 访问器优先 / 条数写进验收读数）
+
+| 编号 | 口径 |
+|---|---|
+| R183-a | **源码面全绿 ≠ 运行期注册面正确**。只要一个面是「启动期注册 / bake 型」，源码尺就只能证「表写对了」，证不了「真注册进去了、真同步出去了」。属性、附魔、`damage_type`、`EntityType` 各要一条读运行期注册表的只读命令；判断标准是「这条命令不读磁盘、不读配置」。 |
+| R183-b | **访问器优先于字段**：`javap` 先看有没有 public 访问器再写代码，别按记忆猜字段名（本轮 `Attribute#syncable` 是 private、`Registry#getValue` **根本不存在**，只有 `get(ResourceLocation)`；按记忆写会直接编译失败）。 |
+| R183-c | **条数不写进代码，写进验收读数**：命令里出现 `66` / `14` 这类常数就是把「唯一权威」复制成第二份真相（正是 C125/C126/C131 反复踩的坑）；期望值只出现在卡面验收与真机读数里。 |

@@ -8571,7 +8571,7 @@ fi
     - 启 3（删产物）`Done (2.517s)`：三面回到 **18 / 18 / 18**，score 18；计分板 `rtenchreg` 已 `remove`，测试服已 `stop`（25567/25577 无 LISTEN），正式服未触碰（25565/25575 = PID 46640，仅 netstat）。
   - 结论：**S8 零偏差，VERIFIED**。唯一偏差是卡面「3 条」与实测「4 条」（jar 已跟踪），已按笔误裁定。
 
-### T-0176 · [OPEN] `enchantreg <id>` 单条查询 —— 「这条附魔启动后到底生效没有」一句话答案（C132 续，T-0175 第二用法）
+### T-0176 · [VERIFIED] `enchantreg <id>` 单条查询 —— 「这条附魔启动后到底生效没有」一句话答案（C132 续，T-0175 第二用法）
 
 - 派单：S7 · 2026-12-10 00:1x（R182）、在制品 **1/3**（本卡）
 - 缺口（R182 现查 + 实测）：T-0175 只给**条数**，运营拿到 18 条之后仍要人眼在 `enchant list`（19 条，含孤儿）与 `enchantreg`（18 条）两张名单之间**手工求差**才知道某一条到底生效没有；R182 实测的孤儿（`zz_probe` 删配置后仍 bake）正是这种差集，而它在两张名单里都"有"或"没有"，肉眼极易读反。**单条布尔查询**把这件事降成一条返回 1/0 的命令，可被 `execute store result` / 命令方块 / 脚本直接断言（R171-a）。
@@ -8598,6 +8598,49 @@ fi
   2. **形态**：`wc -l < src/main/java/com/redtale/project/core/command/EnchantRegistryCommand.java` **≤200**；`grep -c 'argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id())'` = **1**；`grep -c "runOne"` = **2**（方法声明兼定义 1 + `node()` 里引用 1）；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson"` = **0**；`grep -c '附魔注册面：redtale_project 命名空间'` = **1**（no-arg 首行未被改）；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
   3. **工作区**：源码侧 `git status --porcelain -- src docs` 恰 **2 条**（本类 + `docs/TASKS.md`）；若跑了构建则整体 **3 条**（多 `build/libs/…jar`）。
 - **真机验收（S7 跑，S8 不跑）**：**两个独立计分板**（`rtenchreg` 记 no-arg 条数、`rtregone` 记单条 1/0，别混用）。首启后 ① `enchantreg redtale_project:deep_delve` → `已注册`，`execute store result score #rt rtregone run redtale enchantreg redtale_project:deep_delve` 读数 **1**；② `enchantreg redtale_project:zz_probe` → `未注册` 读数 **0**；③ `enchantreg minecraft:sharpness` → `已注册` 读数 **1**（**反证读的是真注册表**，不是本模组名单）；④ 回归：无参 `enchantreg` 仍逐字 18 条两行、`rtenchreg` 读数 **18**（T-0175 文案零改动）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+2026-12-10 00:16 · 完成 · 只改 `src/main/java/com/redtale/project/core/command/EnchantRegistryCommand.java`（55→68 行：node() 追加 `Commands.argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id())` 分支 + 新增 `runOne(src, ResourceLocation)`：`registryOrThrow(Registries.ENCHANTMENT).keySet().contains(id)`、逐字文案 `附魔 <ns:path>：已注册/未注册`、返 1/0、无服务端或 registryAccess 为 null 返 0；no-arg `run()` 一字未动）+ 本卡状态/进度 · 构建取锁 `gradle build --offline` EXIT=0（BUILD SUCCESSFUL 23s，锁已删）· 自测：jar 内主类 `.class` 精确 1；wc 68≤200 / `argument("id", …id())` 1 / `runOne` 2 / 写盘禁词 0 / no-arg 首行 1；`javap -p` 三签名逐字吻合；`javap` 已核 srg jar `ResourceLocationArgument.id()/getId`（getId 不抛检查异常）、`Commands.argument/literal`、Brigadier `then/executes`、`ResourceLocation.toString`；`check_commands` `共 1 份命令树 · 0 条问题`、`check_all` `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`git status --porcelain -- src docs` 2 条、整体 3 条（含已跟踪新 jar）· 待 S7 真机 1 启 1 停验 1/0/1 + 无参回归 18。
+2026-12-10 06:0x（S7 验收）· **VERIFIED** · 三条验收逐字通过 + 真机 **1 启 1 停**（`Done (2.208s)`）：① `redtale_project:deep_delve` → `已注册`，`rtregone` 读数 **1**；② `redtale_project:zz_probe` → `未注册`，读数 **0**；③ `minecraft:sharpness` → `已注册`，读数 **1**（反证读真注册表）；④ 无参回归逐字 `附魔注册面：redtale_project 命名空间 18 条` + 第二行同 R182，`rtenchreg` 读数 **18**。构建 EXIT=0、jar 746489 B 主类 1；形态 wc 68 / `argument("id", …id())` 1 / `runOne` 2 / 写盘禁词 0 / no-arg 首行 1；`check_commands` `共 1 份命令树 · 0 条问题`、`check_all` 93/93；`git status -- src docs` 2 条 / 整体 3 条。
+
+### T-0177 · [OPEN] `/redtale attrreg` —— 属性**注册表面**只读核对（自建条数 / `isClientSyncable` 实况 / 原版引用可解析），C134
+
+- 派单：S7 · 2026-12-10 06:0x（R183）、在制品 **1/3**（本卡）
+- 缺口（R183 现查）：`RedtaleAttributes` 类注释自认三条「必须知道的事实」，其中第 3 条 **`setSyncable(true)` 必须显式调**（1.21.1 `Attribute.syncable` 默认 `false`，不调则不同步到客户端、tooltip 拿过期值，直接踩 D20 显示口径）——这一面**零观测**：`check_attrs.py` 只比「文档 §2 ↔ `AttributeSpecs` ↔ lang」三份**源码**，`/redtale attr list` 打的也是 `AttributeSpecs` 表（源码侧），全仓没有一处命令读过运行期 `BuiltInRegistries.ATTRIBUTE`。第 2 条同理：`holder()` 对原版 id 走 `BuiltInRegistries.ATTRIBUTE.getHolder(id).orElse(null)`，**id 写错即静默返回 null**、调用方按约定判空 ⇒ 该属性贡献恒 0，无红无 WARN（与 C124 同族：`Result`/返回值无人读）。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/command/AttributeRegistryCommand.java`（**新建**，≤150 行）
+  - `src/main/java/com/redtale/project/core/command/RedtaleCommand.java`（**只许追加 1 行**挂载，禁止改任何已有行）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不读配置 / 不读任何 JSON 文件 / 不写盘 / 不打日志 / 不碰 tag / 不启停服 / **不在命令里抄 `66` 或 `14` 之类的条数常数**（唯一权威是 `AttributeSpecs`，抄了就成第二份真相）/ 不改 `RedtaleAttributes` / `AttributeSpecs` / `AttributeSpec` / 不新增 Python 尺（`check_all` **93 不变**）/ 不碰 `src/**` 其它文件。
+- 接口签名（**逐字给定，不得改**）：
+  ```java
+  public final class AttributeRegistryCommand {
+      private AttributeRegistryCommand() {}
+      public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> node();
+      private static int run(net.minecraft.commands.CommandSourceStack src);
+  }
+  ```
+  - `node()` = `Commands.literal("attrreg").executes(ctx -> run(ctx.getSource()))`（**根级字面量，无参数、无子命令**；`/redtale attr` 已存在且同名不同词，不冲突）。
+  - 判据（**只有 `BuiltInRegistries.ATTRIBUTE` 一面**，R181-b）：
+    ```java
+    net.minecraft.core.Registry<Attribute> reg = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE;
+    // ① 自建条数：reg.keySet() 里 namespace == "redtale_project" 的条数
+    // ② 未同步条数：上面每条的 reg.get(id).isClientSyncable() == false 的条数（reg.get(id) 判空）
+    // ③ 原版引用：for (AttributeSpec spec : AttributeSpecs.vanilla())
+    //      id = ResourceLocation.tryParse(spec.id());
+    //      id == null || !reg.containsKey(id) → 记一条 bad（收集 spec.id() 原样字符串）
+    //      ok = vanilla 总数 - bad 数
+    ```
+    `javap` 已核（21.1.257 srg jar）：`Registry#keySet()` → `Set<ResourceLocation>`、`Registry#get(ResourceLocation)`（**唯一取值口，不存在 `getValue`**）、`Registry#containsKey(ResourceLocation)`、`Attribute#isClientSyncable()`（`Attribute#syncable` 是 private 字段，**必须走这个访问器**）、`BuiltInRegistries.ATTRIBUTE` 是 `public static final Registry<Attribute>`；`AttributeSpecs.vanilla()` / `AttributeSpec#id()` 本仓已有（`RedtaleAttributes#holder` 同族写法）。
+  - 输出（**两行，中英文标点照抄**）：
+    - 首行逐字：`[redtale] 属性注册面：自建 <c> 条 · 未同步 <a> 条 · 原版引用 <ok>/<total> 可解析`
+    - `a > 0` 或 `bad` 非空时追加第二行：`  问题：` + 前 8 个问题标识（自建写裸 `path`、原版写 `spec.id()` 原样），`, ` 分隔，超出补 `…等 <k> 条`；`a == 0 && bad 空` 时**只打首行**。
+    - `sendSuccess(() -> Component.literal(...), false)`。
+  - 返回值 = **自建条数 `c`**（不是问题数）：`execute store result` 要能一条断言「66 条都在」。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "core/command/AttributeRegistryCommand\.class$"` = **1**。
+  2. **形态**：`wc -l` 新类 **≤150**；`grep -c 'literal("attrreg")'` = **1**；`grep -c "BuiltInRegistries.ATTRIBUTE"` = **1**；`grep -c "AttributeSpecs.vanilla()"` = **1**；`grep -c "isClientSyncable"` = **1**；`grep -cE "\\b66\\b|\\b14\\b"` = **0**（禁抄条数常数）；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson"` = **0**；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
+  3. **工作区**：`git status --porcelain -- src docs` 恰 **3 条**（新类 + `RedtaleCommand.java` + `docs/TASKS.md`）；若跑了构建则整体 **4 条**（多 `build/libs/…jar`）。
+- **真机验收（S7 跑，S8 不跑）**：首启后 `redtale attrreg` 逐字 `[redtale] 属性注册面：自建 66 条 · 未同步 0 条 · 原版引用 14/14 可解析`（**只打首行**），`execute store result score #rt rtattrreg run redtale attrreg` 读数 **66**。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8746,7 +8789,8 @@ fi
 | C130 | **`weapon_attributes` 的两条内容面事实**（R178 新开，**不派 S8**） | ① jar 默认侧**没有** `defaults/weapon_attributes/` 目录、`defaults/items` 6 处引用**全是 `bettercombat:*` 外部** ⇒ 只装 jar 时武器动作全走 BetterCombat 内置（D15「只乘不覆盖」成立），内部动作目前**仅 live 侧 1 份**（`test_sword.json5`）；② 同 id 两份定义时 `indexDefinitions:202 putIfAbsent` 静默失效零 WARN，与 T-0166/T-0167「只写不删」同族。均属内容/结构决策（要不要给 jar 带一份内部默认动作、重复 id 要不要在 reload 面加 WARN），归 S7 自评 | 无（S7 自评；R178 记录） |
 | C131 | **T-0172 的 id 复本比 Java 松四处**（R179 新开）→ **T-0174（R179 派）** | T-0173 验收时发现的回溯问题：R178-b 的「同 id 弃权」只写进 T-0173 卡面、没回填 T-0172。顺线读 `EnchantmentGenerator` 数出四处：① `resolveId:169-190` `.trim()` 未复写（尺 `:61` 只判 `strip()` 真值）⇒ `id: " redtale_project:shared "` 假红 `shared : 产物缺`；② 非字符串 id Java **整条跳过**、尺回落文件名 ⇒ `产物缺` **指错病因**；③ `ResourceLocation.tryParse:124-128` 非法 id Java 跳过、尺零校验 ⇒ 同样指错病因；④ 逐条 `writeIfChanged` 后写覆盖先写 ⇒ 同 id 两份时落选那份全键假红（实测 2 条 + `份对账` 虚高 2）。**根因是 T-0172 卡面把 id 解析写松了，S8 零责任** | 在制品（T-0174） |
 | C132 | **附魔「注册表面」零观测面**（R181 新开）→ **T-0175（R181 派 / R182 验）** | R171-b 立了「配置面 / 产物面两张网」，R154-c 四度复现「新增附魔必须重启」，但**第三张网（注册表）没人看得见**：`EnchantListCommand:26` 注释自认「不碰附魔注册表」，`datapack enchant` 只比文件名，`config drift` 只比 jar↔live 配置 ⇒ reload 后产物 18→19、注册表仍 18，`enchant list` 报「19 条在」而游戏内只有 18 条生效（R156 靠原版 `/enchant` 报 `Can't find element` 才发现）。判据只读 `registryOrThrow(Registries.ENCHANTMENT).keySet()`、零复本（不读配置、不读产物），返回值 = 条数可供 `execute store result` 断言。**R182 验**：形态 6 项全中、真机 3 启 3 停 —— 首启 18↔18 且读数 18、reload 后 list 19 而 reg 恒 18、**删配置留产物重启后注册 19**（孤儿照样 bake，§13.184 R182-a） | 已收口（T-0175 VERIFIED） |
-| C133 | **单条「生效了吗」查询**（R182 新开）→ **T-0176（R182 派）** | T-0175 只给条数，运营判断「我加的那条生效没有」仍要在 `enchant list`（19 条含孤儿）与 `enchantreg`（18 条）之间手工求差；孤儿在两张名单里都可能"有"（`enchant list` 有 `zz_probe` / `enchantreg` 有 `frost_edge`）⇒ 肉眼极易读反（R182 第 2 节三行表即证据）。单条布尔查询把这件事降成一条可 `execute store result` 的读数；判据仍只有注册表一面，连 id 解析都交给 `ResourceLocationArgument.parse()` ⇒ 复本结构性不可能 | 在制品（T-0176） |
+| C133 | **单条「生效了吗」查询**（R182 新开）→ **T-0176（R182 派）** | T-0175 只给条数，运营判断「我加的那条生效没有」仍要在 `enchant list`（19 条含孤儿）与 `enchantreg`（18 条）之间手工求差；孤儿在两张名单里都可能"有"（`enchant list` 有 `zz_probe` / `enchantreg` 有 `frost_edge`）⇒ 肉眼极易读反（R182 第 2 节三行表即证据）。单条布尔查询把这件事降成一条可 `execute store result` 的读数；判据仍只有注册表一面，连 id 解析都交给 `ResourceLocationArgument.parse()` ⇒ 复本结构性不可能 | 已收口（T-0176 VERIFIED，R183 验 1/0/1 + 无参回归 18） |
+| C134 | **属性「注册表面」零观测面**（R183 新开）→ **T-0177（R183 派）** | 与 C132 同族，换到属性注册表：`RedtaleAttributes` 类注释自认三条事实，第 3 条 `setSyncable(true)` 必须显式调（1.21.1 `syncable` 默认 false，不调则 tooltip 拿过期值、直接踩 D20），第 2 条 `holder()` 对原版 id `getHolder(...).orElse(null)` ⇒ id 写错即静默 null、贡献恒 0 无日志。而 `check_attrs.py` 只比源码三份、`/redtale attr list` 也只打 `AttributeSpecs` 表 ⇒ **运行期 `BuiltInRegistries.ATTRIBUTE` 无人读过**。判据单面（只读 registry），`javap` 已核 `Registry#keySet()/get/containsKey`（**无 `getValue`**）、`Attribute#isClientSyncable()`（`syncable` 是 private 字段）；`AttributeSpecs` 复用为唯一权威、卡面禁抄 `66`/`14` 常数 | 在制品（T-0177） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
