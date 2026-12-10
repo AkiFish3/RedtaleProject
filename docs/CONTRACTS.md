@@ -2439,3 +2439,24 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | 只读性 | 不读配置、不读 JSON、不写盘、不打日志、不碰 tag ⇒ 复本假红结构性不可能（R181-b） |
 
 - **不归本命令**：属性值结算与拆来源（`/redtale attr <属性>`，D18）、属性表→文档→lang 三向（`check_attrs.py`）、实体是否挂上属性（`EntityAttributeModificationEvent`，启动日志 `属性挂载完成`）。
+
+### 4.158 T-0177 真机收口（VERIFIED）+ `/redtale entityreg` 实体注册面接口冻结（T-0178，R184 派）
+
+- **T-0177 的实测收口**（真机 2 启 2 停，`Done (2.080s)` ×2）：首启 `[redtale] 属性注册面：自建 66 条 · 未同步 0 条 · 原版引用 13/14 可解析` + `  问题：minecraft:generic.block_break_speed`，`rtattrreg` **66**；修正 `AttributeSpecs.java:108` 的 id（`generic.` → `player.`）后同机复跑 `14/14`、**只打首行**、读数仍 **66**。⇒ 4.157 的输出/返回值/只读性三栏**全部成立**，本条只补实测值。
+- **4.157「不归本命令」的补注**：`EntityAttributeModificationEvent` 的挂载结果仍不归本命令（见 4.158 末尾「不归本命令」与池 C135）。
+
+- **T-0178 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令树 | 根级 `Commands.literal("entityreg")`，**无子命令、无参数** |
+  | 类 | `com.redtale.project.core.command.EntityRegCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | 两面：① `BuiltInRegistries.ENTITY_TYPE.keySet()` 里 `namespace == "redtale_project"` 的条数 `r`；② `RedtaleEntities.ALL`（8 条，唯一权威）逐条 `holder.getKey().location()` 是否在注册表（`missing`）、在位者 `DefaultAttributes.hasSupplier(type)` 是否成立（`noSupplier`） |
+  | 输出 | 首行逐字 `[redtale] 实体注册面：注册表 <r> 条 · 原型名单 <n> 条 · 有默认属性 <h> 条`；有问题时第二行 `  问题：` + 前 8 个（`未注册`/`无默认属性` 写裸 base、`多出` 写 `ns:path`）；正常态**只打首行** |
+  | 返回值 | **`r`（注册表条数）**；问题数看输出，不看返回值 |
+  | 禁抄常数 | 代码里**不得出现 `8`** —— 唯一权威是 `RedtaleEntities.ALL`（§13.185 R183-c 同源） |
+  | id 取法 | 只许 `DeferredHolder#getKey().location()`；**禁止 `ResourceLocation.fromNamespaceAndPath` 拼字符串**（拼了就是第二份真相，`TYPES.register` 改前缀时静默漂移） |
+  | API 约束 | `DefaultAttributes.hasSupplier(EntityType<?>)` 已 `javap` 核实；本卡**禁用** `getSupplier`（要 `EntityType<? extends LivingEntity>`，且 bake 顺序不可证） |
+  | 只读性 | 不读配置、不读 JSON、不写盘、不打日志 ⇒ 复本假红结构性不可能（R181-b） |
+
+- **不归本命令**：实体身上是否真存在这 66 条自建属性的 `AttributeInstance`（需活实体实例，池 C135 / `MobSpawner` 埋点）、`MobSpec` 解析合法性（`check_mobs.py`）、8 原型三份名单对账（`check_mob_bases.py`）。

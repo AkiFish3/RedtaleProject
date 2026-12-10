@@ -118,7 +118,7 @@ PHYSICAL_DAMAGE PROJECTILE_DAMAGE WEAPON_DAMAGE SKILL_DAMAGE DAMAGE_REDUCTION
 | # | id | 落点 | 说明 |
 |---|---|---|---|
 | 49 | `minecraft:generic.movement_speed` | 原版 | 移动速度（上游上限 0.3） |
-| 50 | `minecraft:generic.block_break_speed` | 原版 | 挖掘速度倍率 |
+| 50 | `minecraft:player.block_break_speed` | 原版 | 挖掘速度倍率 |
 | 51 | `minecraft:generic.jump_strength` | 原版 | 跳跃力 |
 | 52 | `minecraft:generic.safe_fall_distance` | 原版 | 安全下落距离 |
 | 53 | `minecraft:generic.step_height` | 原版 | 跨步高度 |

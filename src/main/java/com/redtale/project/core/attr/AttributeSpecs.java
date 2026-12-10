@@ -105,7 +105,7 @@ public final class AttributeSpecs {
 
             // ---------------------------------------------------------------- D. 采集与移动（10）
             v("minecraft:generic.movement_speed", GATHER, "移动速度", "Movement Speed"),
-            v("minecraft:generic.block_break_speed", GATHER, "挖掘速度", "Block Break Speed"),
+            v("minecraft:player.block_break_speed", GATHER, "挖掘速度", "Block Break Speed"),
             v("minecraft:generic.jump_strength", GATHER, "跳跃力", "Jump Strength"),
             v("minecraft:generic.safe_fall_distance", GATHER, "安全下落距离", "Safe Fall Distance"),
             v("minecraft:generic.step_height", GATHER, "跨步高度", "Step Height"),

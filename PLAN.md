@@ -4106,3 +4106,21 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R183-a | **源码面全绿 ≠ 运行期注册面正确**。只要一个面是「启动期注册 / bake 型」，源码尺就只能证「表写对了」，证不了「真注册进去了、真同步出去了」。属性、附魔、`damage_type`、`EntityType` 各要一条读运行期注册表的只读命令；判断标准是「这条命令不读磁盘、不读配置」。 |
 | R183-b | **访问器优先于字段**：`javap` 先看有没有 public 访问器再写代码，别按记忆猜字段名（本轮 `Attribute#syncable` 是 private、`Registry#getValue` **根本不存在**，只有 `get(ResourceLocation)`；按记忆写会直接编译失败）。 |
 | R183-c | **条数不写进代码，写进验收读数**：命令里出现 `66` / `14` 这类常数就是把「唯一权威」复制成第二份真相（正是 C125/C126/C131 反复踩的坑）；期望值只出现在卡面验收与真机读数里。 |
+
+## R184 · 2026-12-10 18:1x · 验 T-0177（`/redtale attrreg` VERIFIED）+ **新观测面上线首跑抓出真 bug**（原版属性 id 写错）+ 派 T-0178（`/redtale entityreg`）
+
+- **T-0177 → VERIFIED（S8 零偏差）**：构建 EXIT=0（jar **749257 B**、`AttributeRegistryCommand.class` 精确 1）；形态 9 项逐字（`wc` **67** / `literal("attrreg")` 1 / `BuiltInRegistries.ATTRIBUTE` 1 / `AttributeSpecs.vanilla()` 1 / `isClientSyncable` 1 / 禁抄条数常数 **0** / 写盘禁词 **0** / `check_commands` `共 1 份命令树 · 0 条问题` / `check_all` **93/93 红 0**）；`git status -- src docs` 3 条 / 整体 4 条（jar 已跟踪）；接线 `git diff` **只多 1 行**。真机 **2 启 2 停**（`Done (2.080s)` ×2）：首启 `自建 66 条 · 未同步 0 条 · 原版引用 13/14 可解析` + `  问题：minecraft:generic.block_break_speed`、`rtattrreg` **66**；修数据后 `14/14` **只打首行**、读数仍 **66**。
+- **本轮最值钱：新观测面上线首跑就抓出一条真 bug**。`minecraft:generic.block_break_speed` 在 1.21.1 **不存在** —— 取证走**第三方裁决**：`unzip` 服务端 `server-1.21.1-…-srg.jar` 的 `Attributes.class` 常量池是 `player.block_break_speed`（同批 `player.block_interaction_range` / `player.entity_interaction_range` / `player.mining_efficiency` 全 `player.*`）。受害落点 `AttributeSpecs.java:108` + `ATTRIBUTE-REGISTRY.md:121`，静默机制即 C134 正文：`holder()` 走 `getHolder(id).orElse(null)` ⇒ **null**、贡献恒 0、无红无 WARN。**影响面诚实版**：不是启动炸点（`onEntityAttributes` 只遍历 `CUSTOM` 66 条，原版引用不进挂载循环），仓内当前无内容引用该 spec ⇒ **潜伏**而非现症。反讽：`ENCHANT-API.md:24` 与 `DAMAGE-PIPELINE.md:103` 早就写对了，是**代码抄错文档**。修正 2 处（S7 自有面，`core/attr/` 不派 S8）→ `check_attrs` `共 3 份来源 · 0 条问题`、重建 6s、真机 `14/14`。
+- **派 T-0178**（在制品 1/3）：`core/command/` 下新建 `EntityRegCommand.java`（≤150 行）+ `RedtaleCommand.java` **追加 1 行**。`/redtale entityreg` 单面只读 `BuiltInRegistries.ENTITY_TYPE`：注册表 `redtale_project:` 条数 `r` / `RedtaleEntities.ALL` 8 条是否都在 / `DefaultAttributes.hasSupplier` 条数 `h`，返回值 = `r`。**卡面禁抄 `8`**（唯一权威是 `ALL`）。派前 `javap`：`ENTITY_TYPE` 是 `DefaultedRegistry<EntityType<?>>`、`containsKey(ResourceLocation)` / `keySet()` 存在、`DefaultAttributes.hasSupplier(EntityType<?>)` 存在、id 走 `DeferredHolder#getKey().location()` 不拼字符串。**刻意划掉的一面**：「实体身上挂没挂 66 条自建属性」需要活实体实例，`javap` 看不出 `EntityAttributeModificationEvent` 与 `DefaultAttributes` 的 bake 顺序 ⇒ 不塞进本卡，另开池 **C135**（`MobSpawner` 生成路径埋点，S7 面）。
+- **口径 §13.186**：R184-a「首跑读数与卡面不符先判『表错』还是『尺错』，裁决用独立第三方」/ R184-b「『外部 id 存在性』的断言不许落在我方源码」/ R184-c「数据修正后同机同命令复跑取证」。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **178 卡 · 在制品 1**、`check_contracts` **157**、`check_docs` **199 份/733 引用**、rounds/ownership/checkall/commands 各 0）。环境：构建 **2 次**（锁取删）、测试服 **2 启 2 停**（25567/25577 已释放）、**正式服未触碰**（25565/25575 仅 netstat）、live jar `.r183.bak`、计分板已清、夹具 `E:/tmp/r184` 已清、无锁。
+- 收尾：`docs/ROUND-R184-ATTRREG-VERIFY.md`、PLAN §13 R184 + §13.186、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0177 VERIFIED + T-0178 OPEN + 池 C134 收口 / C135 / C136）、CONTRACTS §4.158、协作板 §3 三行。
+- 下轮：验 T-0178（构建 + 1 启 1 停：`实体注册面：注册表 8 条 · 原型名单 8 条 · 有默认属性 8 条`、读数 **8**、禁常数 0）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C120（`config sync`） / C124 / C130 / C135 待拍板或 S7 自评。
+
+### §13.186 R184 的三条口径（第三方裁决 / 外部 id 断言落外部制品 / 修正后同机复跑）
+
+| 编号 | 口径 |
+|---|---|
+| R184-a | **新观测面首跑读数与卡面预期不符时，先判「表错」还是「尺错」，裁决必须用独立第三方**。本轮两条候选病因（`AttributeSpecs` 抄错 / 命令比错），裁决证据来自**原版 jar 常量池**，不是拿我们自己的两份抄本互比 —— 互比只能得出「两份不一致」，指不出哪份对。 |
+| R184-b | **「外部 id 存在性」的断言不许落在我方源码上**。R183 写「14 条全为 1.21.1 现有 `generic.*`」，实际是在 `AttributeSpecs` 里复读自己；凡断言 X 存在于**外部制品**（原版 / NeoForge / 前置模组），取证必须在那个制品上（jar 字节码、registry dump、真机读数）。 |
+| R184-c | **数据修正后必须同机同命令复跑取证**，跨轮次比会混进其它改动。本轮 `13/14 → 14/14` 是同一台测试服、同一条命令、只差一个 id 字符。 |
