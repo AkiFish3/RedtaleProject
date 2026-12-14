@@ -4142,3 +4142,21 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R185-a | **卡面内数字冲突时以「禁第二份真相」优先**：展示文案「前 N 个」若与「禁止写死 N」冲突，实现取权威集合 `.size()` 作上限，N 只出现在验收读数；派单时两处必须引用同一权威，不许留给执行队列裁。 |
 | R185-b | **文档里的「冻结集合 / 只有这几个」是第二份真相**：实测与制品不一致时（`CONTRACTS.md` 写「只有两个」而 jar 实发 3 份），以运行期注册表为准，文档应指向只读命令读数而不是继续列举；离线尺只读磁盘文件集合，证不了「注册成功」。 |
 | R185-c | **干净首跑只证正常态，否定式分支（「第二行不出现」）是空真**：T-0178 问题行分支本轮真机未执行，不宣称已验证；要验问题行必须造出真问题夹具（本轮未造，属范围外欠测，如实记账）。 |
+
+## R186 · 2026-12-15 06:0x~06:4x · 验 T-0179（`/redtale damagereg` VERIFIED，1 启 1 停两行逐字 / 读数 3）+ 数出物品与数据组件注册面零观测面 + 派 T-0180（`/redtale itemreg`）
+
+- **T-0179 → VERIFIED（S8 零偏差）**：构建 `gradle build --offline` EXIT=0（UP-TO-DATE 23s，jar **755068 B / md5 `3db16cd1…`**、`DamageTypeRegistryCommand.class` 精确 1）；形态 9 项逐字（`wc` **54** / `literal("damagereg")` 1 / `registryOrThrow(Registries.DAMAGE_TYPE)` 1 / `keySet()` 1 / 禁常数 `\b3\b` **0** / 禁条目名 **0** / 写盘与拼 id 禁词 **0** / `check_commands` `共 1 份命令树 · 0 条问题` / `check_all` **93/93 红 0**）；`git status -- src docs` 3 条 / 整体 4 条（jar 已跟踪）；接线 `git diff` 只多 1 行（`RedtaleCommand.java:148`）。真机 **1 启 1 停**（`Done (2.148s)`）：两行逐字 `[redtale] 伤害类型注册面：redtale_project 命名空间 3 条` + `  skill_magical, skill_physical, verification_strike`，`rtdamagereg` 读数 **3**，计分板已 remove、25567/25577 已释放。
+- **本轮最值钱：物品 + 数据组件注册面零运行期观测（C138）**。四条注册表面链（附魔 / 属性 / 实体 / 伤害类型）收口后，启动期冻结的 `BuiltInRegistries.ITEM`（14 基底由 `RedtaleItems` 注册，运行期唯一消费点 `ItemFactory.java:111`）与 `BuiltInRegistries.DATA_COMPONENT_TYPE`（唯一自定义组件 `ContentComponents.CONTENT`）仍零观测；`/redtale status` 打的「14 个基底物品」取 `RedtaleItems.count()` = `BY_BASE.size()` 源码侧计数器而非注册表实况，三条静默路径（缺基底/多出幽灵物品/content 组件没注册）全无红无 WARN。
+- **派 T-0180**（在制品 1/3）：新建 `core/command/ItemRegistryCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行；两面只读 `BuiltInRegistries.ITEM` + `BuiltInRegistries.DATA_COMPONENT_TYPE`，基底比对走 ns 过滤裸 path ↔ `ItemBase#id()`（不拼 id），组件走 `ContentComponents.CONTENT.getKey().location()`，返回值 = ITEM 注册表自建条数，卡面禁抄基底名 / 常数 `14` / 字面量 `"content"`；派前 `javap` 已核四条 API。
+- **口径 §13.188**：R186-a「`/status` 源码侧计数器 ≠ 注册表在位，冻结注册表都要独立只读命令」/ R186-b「一条命令只读多面时每面须有独立负路径，只报合集条数等于没观测」/ R186-c「正常态单行输出只证正常态，问题行分支未真机执行属欠测」。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **180 卡 · 在制品 1**、`check_contracts` **159**、`check_docs` **201 份/743 引用**、rounds/ownership/checkall/commands 各 0）。环境：构建 1 次（锁取删）、测试服 1 启 1 停（`Done (2.148s)`）、**正式服未触碰**（25565/25575 = PID 46640，仅 netstat）、live jar `.r185.bak`（752464 B）、计分板已清、夹具 `E:/tmp/r186` 已清、无锁。
+- 收尾：`docs/ROUND-R186-ITEMREG.md`、PLAN §13 R186 + §13.188、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0179 VERIFIED + T-0180 OPEN + 池 C137 收口 / C138）、CONTRACTS §4.160、协作板 §3 三行。
+- 下轮：验 T-0180（构建 + 1 启 1 停：`物品注册面：注册表 14 条 · 基底名单 14 条 · 数据组件 1 条` 单行、`rtitemreg` 读数 **14**）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C120 / C124 / C130 / C135 待拍板或 S7 自评。
+
+### §13.188 R186 的三条口径（源码侧计数器 / 多面独立负路径 / 正常态单行）
+
+| 编号 | 口径 |
+|---|---|
+| R186-a | **`/status` 里的源码侧计数器不等于注册表在位**：`RedtaleItems.count()` 这类 `MAP.size()` 报数只证明「声明了几条」，不能替代对运行期注册表的只读观测。凡启动期冻结注册表（ITEM / DATA_COMPONENT_TYPE 及其余），有一个算一个都要有独立读注册表的只读命令。 |
+| R186-b | **一条命令只读多面时每面必须有独立负路径**：`ITEM` 缺基底 / 多出物品、组件缺失三条分支要各自可点名；只报一个合集条数等于没有观测。 |
+| R186-c | **正常态单行输出只证正常态**：本轮 `itemreg` 问题行未真机执行（属欠测），不改退出码、不宣称已验证问题行。 |

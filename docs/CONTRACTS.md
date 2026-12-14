@@ -2478,3 +2478,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | API 约束 | `Registries.DAMAGE_TYPE` 是 `ResourceKey<Registry<DamageType>>`；`RegistryAccess#registryOrThrow(ResourceKey)` 是 default；`Registry#keySet()` → `Set<ResourceLocation>`（21.1.257 srg `javap` 已核） |
 
 - **不归本命令**：`damage.json5` 白名单与配置引用（`check_damage_whitelist.py` / `check_damage_types.py` 离线尺）、伤害乘区本体（`MultiplierRules` / `DamageLayer`）、类型不存在时施法回落（`DamageEffect.holder()` `warnOnce`）。
+
+### 4.160 T-0179 真机收口（VERIFIED）+ `/redtale itemreg` 物品与数据组件注册面接口冻结（T-0180，R186 派）
+
+- **T-0179 的实测收口**（真机 1 启 1 停，`Done (2.148s)`）：两行逐字 `[redtale] 伤害类型注册面：redtale_project 命名空间 3 条` + `  skill_magical, skill_physical, verification_strike`，`rtdamagereg` 读数 **3**。⇒ 4.159 输出/返回值/只读性三栏成立。
+- **T-0180 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令树 | 根级 `Commands.literal("itemreg")`，**无子命令、无参数** |
+  | 类 | `com.redtale.project.core.command.ItemRegistryCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | **两面只读**：`BuiltInRegistries.ITEM.keySet()` 中 `namespace == "redtale_project"` 的裸 path 收 `TreeSet<String>`（条数 `r`），逐个 `ItemBase.values()` 比对 `ItemBase#id()`（缺→`缺基底 <id>`；多出→`多出物品 <path>`）；`BuiltInRegistries.DATA_COMPONENT_TYPE.keySet()` 同 ns 条数 `c`，`containsKey(ContentComponents.CONTENT.getKey().location())` 为 false → `缺数据组件` |
+  | 输出 | 首行逐字 `[redtale] 物品注册面：注册表 <r> 条 · 基底名单 <b> 条 · 数据组件 <c> 条`；有问题时第二行 `  问题：` + 前 `Math.min(issues.size(), b)` 个（上限取基底名单 `b`），`, ` 分隔，超出补 `…等 <k> 条`；无问题只打首行 |
+  | 返回值 | **`r`（ITEM 注册表自建条数）**；供 `execute store result score` 断言 |
+  | 禁抄常数 | 代码里**不得出现基底名**、条数常数 `14`、组件名字面量 `"content"`、`ResourceLocation.fromNamespaceAndPath` —— 唯一权威是 `ItemBase.values()` / 注册表本身 |
+  | 只读性 | 不读配置、不读磁盘文件、不写盘、不打日志 |
+  | API 约束 | `BuiltInRegistries.ITEM` 是 `DefaultedRegistry<Item>`、`BuiltInRegistries.DATA_COMPONENT_TYPE` 是 `Registry<DataComponentType<?>>`；`Registry#keySet()` / `containsKey(ResourceLocation)`；`DeferredHolder#getKey()` → `ResourceKey`（21.1.257 srg + neoforge-universal `javap` 已核） |
+
+- **不归本命令**：`/redtale status` 的源码侧基底计数（`RedtaleItems.count()`）、内容物品的组件值正确性（`check_items.py` 等离线尺）、`ItemFactory` 建栈行为、实体身上 66 条属性挂载（池 C135）。
