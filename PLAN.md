@@ -4124,3 +4124,21 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R184-a | **新观测面首跑读数与卡面预期不符时，先判「表错」还是「尺错」，裁决必须用独立第三方**。本轮两条候选病因（`AttributeSpecs` 抄错 / 命令比错），裁决证据来自**原版 jar 常量池**，不是拿我们自己的两份抄本互比 —— 互比只能得出「两份不一致」，指不出哪份对。 |
 | R184-b | **「外部 id 存在性」的断言不许落在我方源码上**。R183 写「14 条全为 1.21.1 现有 `generic.*`」，实际是在 `AttributeSpecs` 里复读自己；凡断言 X 存在于**外部制品**（原版 / NeoForge / 前置模组），取证必须在那个制品上（jar 字节码、registry dump、真机读数）。 |
 | R184-c | **数据修正后必须同机同命令复跑取证**，跨轮次比会混进其它改动。本轮 `13/14 → 14/14` 是同一台测试服、同一条命令、只差一个 id 字符。 |
+
+## R185 · 2026-12-15 01:5x~02:0x · 验 T-0178（`/redtale entityreg` VERIFIED，1 启 1 停）+ 裁折行上限（R185-a）+ 数出第四面 `damage_type` 注册表零观测面 + 派 T-0179（`/redtale damagereg`）
+
+- **T-0178 → VERIFIED（S8 零偏差）**：构建 `gradle build --offline` EXIT=0（UP-TO-DATE 26s，jar **752464 B / md5 `fcc06893…`**、`EntityRegCommand.class` 精确 1）；形态 8 项逐字（`wc` **90** / 4 个 grep 各 1 / 禁常数 `\b8\b` **0** / 写盘与 `fromNamespaceAndPath` 禁词 **0** / `check_commands` `共 1 份命令树 · 0 条问题` / `check_all` **93/93 红 0**）；`git status -- src docs` 3 条 / 整体 4 条（jar 已跟踪）；接线 `git diff` 只多 1 行。真机 **1 启 1 停**（`Done (2.399s)`）：`redtale entityreg` 逐字单行 `[redtale] 实体注册面：注册表 8 条 · 原型名单 8 条 · 有默认属性 8 条`（第二行不出现）、`rtentityreg` 读数 **8**，计分板已 remove、25567/25577 已释放。
+- **S8 复核项裁定（R185-a）**：卡面「前 8 个」与「禁写 `8` 常数」冲突 → 以「禁第二份真相」优先，折行上限取 `ALL.size()`（当前同为 8）**认可**，卡面文案事故归 S7（S8 零责任）。
+- **本轮最值钱：注册面第四面 `damage_type` 零运行期观测（C137）**。R183-a 点名的四面里前三个（附魔 / 属性 / 实体）已收口，`damage_type` 仍是启动期 datapack registry（jar 实发 **3** 份：`skill_magical` / `skill_physical` / `verification_strike`），现有覆盖全在磁盘侧（`check_damage_types.py` 读文件集合、`check_damage_whitelist.py` 读白名单），全仓唯一运行期读取点 `DamageEffect.holder():147` 只在施法时查、失败 `warnOnce` 回落 ⇒ 数据包没加载 / json 坏 / 多出残留类型全靠真机踩。另：`docs/CONTRACTS.md:316` 写「只有这两个」而 jar 实发 3 份（`:42` 已注 `verification_strike` 仅验收用）⇒ 文档「冻结集合」是第二份真相。**派 T-0179**（在制品 1/3）：新建 `core/command/DamageTypeRegistryCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行，单面只读 `registryOrThrow(Registries.DAMAGE_TYPE).keySet()` 过滤本 ns，返回值=自建条数，卡面禁抄条目名与常数 `3`；派前 `javap` 四条 API 断言。
+- **口径 §13.187**：R185-a「卡面数字冲突以『禁第二份真相』优先，上限取权威集合 size」/ R185-b「文档里的『冻结集合/只有这几个』是第二份真相，以运行期注册表为准」/ R185-c「干净首跑只证正常态，否定式分支是空真，问题行未真机执行属欠测」。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **179 卡 · 在制品 1**、`check_contracts` **158**、`check_docs` **200 份/…引用**、rounds/ownership/checkall/commands 各 0）。环境：构建 1 次（锁取删）、测试服 1 启 1 停（`Done (2.399s)`）、**正式服未触碰**（25565/25575 = PID 46640，仅 netstat）、live jar `.r184.bak`（749263 B）、计分板已清、夹具 `E:/tmp/r185` 已清、无锁。
+- 收尾：`docs/ROUND-R185-ENTITYREG.md`、PLAN §13 R185 + §13.187、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0178 VERIFIED + T-0179 OPEN + 池 C136 收口 / C137）、CONTRACTS §4.159、协作板 §3 三行。
+- 下轮：验 T-0179（构建 + 1 启 1 停：`伤害类型注册面：redtale_project 命名空间 3 条` + `  skill_magical, skill_physical, verification_strike`、`rtdamagereg` 读数 **3**）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C120 / C124 / C130 / C135 待拍板或 S7 自评。
+
+### §13.187 R185 的三条口径（卡面数字冲突 / 文档冻结集合 / 干净首跑只证正常态）
+
+| 编号 | 口径 |
+|---|---|
+| R185-a | **卡面内数字冲突时以「禁第二份真相」优先**：展示文案「前 N 个」若与「禁止写死 N」冲突，实现取权威集合 `.size()` 作上限，N 只出现在验收读数；派单时两处必须引用同一权威，不许留给执行队列裁。 |
+| R185-b | **文档里的「冻结集合 / 只有这几个」是第二份真相**：实测与制品不一致时（`CONTRACTS.md` 写「只有两个」而 jar 实发 3 份），以运行期注册表为准，文档应指向只读命令读数而不是继续列举；离线尺只读磁盘文件集合，证不了「注册成功」。 |
+| R185-c | **干净首跑只证正常态，否定式分支（「第二行不出现」）是空真**：T-0178 问题行分支本轮真机未执行，不宣称已验证；要验问题行必须造出真问题夹具（本轮未造，属范围外欠测，如实记账）。 |

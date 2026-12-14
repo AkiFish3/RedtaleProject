@@ -313,7 +313,7 @@ public record MultiplierRules(List<String> damageTypes, boolean passthroughExter
 
 | 项 | 值 | 理由 |
 |---|---|---|
-| 冻结的伤害类型 | `redtale_project:skill_physical` / `redtale_project:skill_magical`（`data/redtale_project/damage_type/*.json`） | 启动期 datapack registry。**只有这两个**，加技能不新增类型（D17 / R26-a） |
+| 冻结的伤害类型 | `redtale_project:skill_physical` / `redtale_project:skill_magical`（`data/redtale_project/damage_type/*.json`） | 启动期 datapack registry。**技能分轴只用这两个**，加技能不新增类型（D17 / R26-a）。jar 另发 `verification_strike`（仅验收用，见 §冻结表上方「伤害类型」行）；运行期真实条数以 `/redtale damagereg` 读数为准（R185-b：文档列举不算权威） |
 | 类别表顺序 | 声明顺序 **first-match** | 允许「先给 `redtale_project:*` 一刀，再给具体类型例外」，不用写排除语法 |
 | 未命中 | 回落 `percent_attributes` | 非技能伤害（`verification_strike` 等）原有行为不变（R26-c） |
 | 条件乘区 | **不跟着分轴**，两类共用 `conditional_attributes` | 一个池相加、一次 `Settle.settle`；复制两份必漏改（R26-b） |
@@ -2460,3 +2460,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | 只读性 | 不读配置、不读 JSON、不写盘、不打日志 ⇒ 复本假红结构性不可能（R181-b） |
 
 - **不归本命令**：实体身上是否真存在这 66 条自建属性的 `AttributeInstance`（需活实体实例，池 C135 / `MobSpawner` 埋点）、`MobSpec` 解析合法性（`check_mobs.py`）、8 原型三份名单对账（`check_mob_bases.py`）。
+
+### 4.159 T-0178 真机收口（VERIFIED）+ `/redtale damagereg` 伤害类型注册面接口冻结（T-0179，R185 派）
+
+- **T-0178 的实测收口**（真机 1 启 1 停，`Done (2.399s)`）：`[redtale] 实体注册面：注册表 8 条 · 原型名单 8 条 · 有默认属性 8 条` 逐字**单行**（第二行不出现），`rtentityreg` 读数 **8**。⇒ 4.158 输出/返回值/只读性三栏成立；S8 复核项（「前 8 个」vs 禁写 `8`）裁定：折行上限取 `ALL.size()` 认可（R185-a）。问题行分支本轮真机未执行（R185-c 如实记账）。
+- **T-0179 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令树 | 根级 `Commands.literal("damagereg")`，**无子命令、无参数** |
+  | 类 | `com.redtale.project.core.command.DamageTypeRegistryCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | **只有运行期 `Registries.DAMAGE_TYPE` 一面**：`srv.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).keySet()` 里 `namespace == "redtale_project"` 的 path 收 `TreeSet<String>`，条数 `n` |
+  | 输出 | 首行逐字 `[redtale] 伤害类型注册面：redtale_project 命名空间 <n> 条`；`n > 0` 第二行 `  ` + 字典序前 8 个裸 path（照 `EnchantRegistryCommand` 的 `Math.min(8, n)`，超出补 `…等 <k> 条`）；`n == 0` 只打首行 |
+  | 返回值 | **`n`（自建条数）**；供 `execute store result score` 断言 |
+  | 禁抄常数 | 代码里**不得出现条目名**（`skill_physical` / `skill_magical` / `verification_strike`）与条数常数 `3` —— 唯一事实来自注册表本身 |
+  | 只读性 | 不读配置、不读磁盘文件、不写盘、不打日志 ⇒ 复本假红结构性不可能（R181-b） |
+  | API 约束 | `Registries.DAMAGE_TYPE` 是 `ResourceKey<Registry<DamageType>>`；`RegistryAccess#registryOrThrow(ResourceKey)` 是 default；`Registry#keySet()` → `Set<ResourceLocation>`（21.1.257 srg `javap` 已核） |
+
+- **不归本命令**：`damage.json5` 白名单与配置引用（`check_damage_whitelist.py` / `check_damage_types.py` 离线尺）、伤害乘区本体（`MultiplierRules` / `DamageLayer`）、类型不存在时施法回落（`DamageEffect.holder()` `warnOnce`）。
