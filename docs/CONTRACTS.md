@@ -2514,3 +2514,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | API 约束 | `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` 是 `Registry<MapCodec<? extends EnchantmentEntityEffect>>`；`Registry#keySet()` / `containsKey(ResourceLocation)`；`ScriptedEnchantmentEffect.ID` 是 `public static final ResourceLocation`（21.1.257 srg `javap` + 本仓 `ScriptedEnchantmentEffect.java:53` 已核） |
 
 - **不归本命令**：`GameHooks:66-71` 启动日志（保留作交叉证据）、附魔 JSON5 生成与产物内容（`check_enchant_*` 离线尺）、`ScriptedEnchantmentEffect` 脚本执行体。
+
+### 4.162 T-0181 真机收口（VERIFIED）+ `/redtale attrattach` 属性挂载面接口冻结（T-0182，R188 派）
+
+- **T-0181 的实测收口**（真机 1 启 1 停，`Done (2.342s)`）：单行逐字 `[redtale] 附魔效果注册面：redtale_project 命名空间 1 条 · 脚本类型在位`（第二行不出现），`rtfxreg` 读数 **1**，与启动日志 `附魔实体效果注册：redtale_project:scripted 存在=true` 交叉一致。
+- **T-0182 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令根 | 根级 `Commands.literal("attrattach")`（**无子命令、无参数**） |
+  | 类 | `com.redtale.project.core.command.AttributeAttachCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | **两面只读**：逐 `holder in RedtaleEntities.ALL.values()` × 逐 `path in RedtaleAttributes.customIds()`（`RedtaleAttributes.custom(path)` 取 holder），`DefaultAttributes.hasSupplier(type)` → `DefaultAttributes.getSupplier(type).hasAttribute(holder)` 计 `attached`；缺失按原型记 `issues`，`total = types * per` |
+  | 输出 | 首行逐字 `[redtale] 属性挂载面：原型 <types> 条 · 自建属性 <per> 条 · 已挂 <attached>/<total> 处`；`issues` 非空追加第二行 `  问题：` + 前 `Math.min(issues.size(), types)` 个（`, ` 分隔，超出补 `…等 <k> 条`） |
+  | 返回值 | **`attached`（已挂属性处数，正常态 `types × per` = 528）**；供 `execute store result score` 断言 |
+  | 禁抄常数 | 代码里**不得出现条数常数 `66`/`8`/`528`**、原型名字面量、`ResourceLocation.fromNamespaceAndPath`；唯一权威是 `RedtaleAttributes.customIds()` 与 `RedtaleEntities.ALL` |
+  | 只读性 | 不读配置、不读磁盘文件、不写盘、不打日志 |
+  | API 约束 | `DefaultAttributes.getSupplier(EntityType<? extends LivingEntity>)` 走 `CommonHooks.getAttributesView()`；`AttributeSupplier#hasAttribute(Holder<Attribute>)`、`DefaultAttributes.hasSupplier(EntityType<?>)`、`RedtaleAttributes.customIds()/custom(String)`、`RedtaleEntities.ALL` 均在 21.1.257 srg + 本仓已核 |
+
+- **不归本命令**：`RedtaleAttributes.onEntityAttributes` 的启动日志（保留作交叉证据）、`/redtale attrreg` 的 ATTRIBUTE 注册表条数、`/redtale entityreg` 的 `hasSupplier` 8/8。

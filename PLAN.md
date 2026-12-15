@@ -4179,3 +4179,21 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R187-a | **卡面禁词用词边界不写裸子串**：裸 `ring` 会命中 `String` / `toString` 等 Java 常用词，逼执行队列绕开正常类型名换零收益；标识符黑名单一律 `\b(...)\b`，提交卡面之前在 `src/` 上先实跑一遍 grep。 |
 | R187-b | **已有日志行不等于有观测面**：启动日志只能人眼看，不能 `execute store result` 读数、不进命令树、离线尺不读；R183-a / R186-a 的判据是「只读注册表的命令」，日志只是交叉证据。 |
 | R187-c | **单条权威 ID 也能做对称负路径**：`ScriptedEnchantmentEffect.ID` 是唯一期望路径 ⇒ 前向 `containsKey` 报缺失、反向本 ns 裸 path ≠ `ID.getPath()` 报多出；`issues` 上界 `r + 1` 直接全打不折行，不引入折行上限常数。 |
+
+## R188 · 2026-12-15 18:0x · 验 T-0181（`/redtale fxreg` VERIFIED，1 启 1 停单行逐字 / 读数 1）+ 数出自建属性「挂到实体没有」零命令观测 + 派 T-0182（`/redtale attrattach`）
+
+- **T-0181 → VERIFIED（S8 零偏差）**：构建取锁 `gradle build --offline` EXIT=0（UP-TO-DATE 0.8s，jar **760769 B / md5 `2f53cbb3…`**、`EnchantEffectRegCommand.class` 精确 1）；形态 10 项逐字（`wc` **67** / `literal("fxreg")` 1 / `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` 1 / `ScriptedEnchantmentEffect.ID` 1 / `"scripted"` **0** / `\b1\b` **0** / 写盘与拼 id 禁词 **0** / `check_commands` `共 1 份命令树 · 0 条问题` / `check_all` **93/93 红 0**）；`git status -- src docs` 3 条、整体 4 条、接线只多 1 行（`RedtaleCommand.java:150`）。真机 **1 启 1 停**（`Done (2.342s)`）：`fxreg` 单行逐字 `[redtale] 附魔效果注册面：redtale_project 命名空间 1 条 · 脚本类型在位`（第二行不出现）、`rtfxreg` 读数 **1**；启动日志 `附魔实体效果注册：redtale_project:scripted 存在=true（表内共 14 条）` 交叉一致；计分板已 remove、25567/25577 已释放。
+- **本轮最值钱：注册表六面看全了，但「自建属性挂到实体没有」仍只有一行启动日志（C135 转正 C140）**。`RedtaleAttributes` 类注释第 2 条「注册了不等于实体有」：`attrreg` 只读 `BuiltInRegistries.ATTRIBUTE`（66 条在表）、`entityreg` 只读 `DefaultAttributes.hasSupplier`（8/8 有 supplier），**没有一条命令看 supplier 里有没有那 66 条**。三条静默路径：`EntityAttributeModificationEvent` 没挂上/ bake 顺序错 ⇒ 原型 + 玩家缺整批自建属性而 `attrreg`/`entityreg` 照绿；`EntityAttributeCreationEvent#put` 整份覆盖 ⇒ 该原型整批缺；逐条缺口看不出来。`javap` 取证：`DefaultAttributes.getSupplier(EntityType)` 先调 `CommonHooks.getAttributesView().get(type)`，`AttributeSupplier#hasAttribute(Holder)` 为 public ⇒ 命令读到的即实体创建时拿到的同一份 supplier。
+- **派 T-0182**（在制品 1/3）：新建 `core/command/AttributeAttachCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行。逐原型 `RedtaleEntities.ALL` × 逐条 `RedtaleAttributes.customIds()/custom(path)` 数 `DefaultAttributes.getSupplier(type).hasAttribute(holder)`；首行 `[redtale] 属性挂载面：原型 <types> 条 · 自建属性 <per> 条 · 已挂 <attached>/<total> 处`，`issues` 非空追加 `  问题：` 行（上限 `types`、不折行）；返回 `attached`。卡面禁抄 `66`/`8`/`528`、原型名、`fromNamespaceAndPath`。
+- **口径 §13.190**：R188-a「注册表有 ≠ 实体身上有，`DefaultAttributes.getSupplier` 读的是 `CommonHooks.getAttributesView()`」/ R188-b「覆盖型事件按元素验、不能只验容器」/ R188-c「启动日志的一次性快照不是机器判据」。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **182 卡 · 在制品 1**、`check_contracts` **161**、`check_docs` **203 份**、rounds/ownership/checkall/commands 各 0）。环境：构建 1 次（锁取删）、测试服 1 启 1 停（`Done (2.342s)`）、**正式服未触碰**（25565/25575 = PID 46640，仅 netstat）、live jar `.r187.bak`（758197 B）、计分板已清、无锁。
+- 收尾：`docs/ROUND-R188-ATTRATTACH.md`、PLAN §13 R188 + §13.190、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0181 VERIFIED + T-0182 OPEN + 池 C139 收口 / C140）、CONTRACTS §4.162、协作板 §3 三行。
+- 下轮：验 T-0182（构建 + 1 启 1 停：`属性挂载面：原型 8 条 · 自建属性 66 条 · 已挂 528/528 处` 单行、`rtattattach` 读数 **528**，与启动日志 `属性挂载完成：` 交叉）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C108 / C120 / C124 / C130 待拍板或 S7 自评。
+
+### §13.190 R188 的三条口径（注册表 vs 实体 / 覆盖按元素验 / 日志快照非判据）
+
+| 编号 | 口径 |
+|---|---|
+| R188-a | **「注册表有」与「实体身上有」是两张表**：`BuiltInRegistries.*` 读注册表本身，`DefaultAttributes.getSupplier(type)` 读 `CommonHooks.getAttributesView()`；类注释写了「注册了不等于实体有」就必须有对应命令面，不能拿「有 supplier」冒充「有属性」。 |
+| R188-b | **覆盖型事件要按元素验、不能只验容器**：`EntityAttributeCreationEvent#put` 按类型整份替换 supplier ⇒ 只查 `hasSupplier(type)` 会被覆盖掩盖；判据逐类型 × 逐条属性核 `hasAttribute`。 |
+| R188-c | **启动日志里的「实际新增 M 处」不是机器判据**：它是事件当时的一次快照，事后任何覆盖/顺序变化都看不出来；只读命令必须从最终 `getSupplier` 视图重算。 |
