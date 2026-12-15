@@ -2496,3 +2496,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | API 约束 | `BuiltInRegistries.ITEM` 是 `DefaultedRegistry<Item>`、`BuiltInRegistries.DATA_COMPONENT_TYPE` 是 `Registry<DataComponentType<?>>`；`Registry#keySet()` / `containsKey(ResourceLocation)`；`DeferredHolder#getKey()` → `ResourceKey`（21.1.257 srg + neoforge-universal `javap` 已核） |
 
 - **不归本命令**：`/redtale status` 的源码侧基底计数（`RedtaleItems.count()`）、内容物品的组件值正确性（`check_items.py` 等离线尺）、`ItemFactory` 建栈行为、实体身上 66 条属性挂载（池 C135）。
+
+### 4.161 T-0180 真机收口（VERIFIED）+ `/redtale fxreg` 附魔实体效果类型注册面接口冻结（T-0181，R187 派）
+
+- **T-0180 的实测收口**（真机 1 启 1 停，`Done (2.034s)`）：单行逐字 `[redtale] 物品注册面：注册表 14 条 · 基底名单 14 条 · 数据组件 1 条`（第二行不出现），`rtitemreg` 读数 **14**。⇒ 4.160 输出/返回值/只读性三栏成立。卡面禁词裸 `ring` 的裁定见 R187-a（`\b(...)\b` 口径）。
+- **T-0181 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令树 | 根级 `Commands.literal("fxreg")`，**无子命令、无参数** |
+  | 类 | `com.redtale.project.core.command.EnchantEffectRegCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | **单面只读**：`BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE.keySet()` 中 `namespace == "redtale_project"` 的裸 path 收 `TreeSet<String>`（条数 `r`）；`present = reg.containsKey(ScriptedEnchantmentEffect.ID)`，false → `缺脚本类型 <ID.getPath()>`；本 ns 裸 path ≠ `ID.getPath()` → `多出效果类型 <path>` |
+  | 输出 | 首行逐字 `[redtale] 附魔效果注册面：redtale_project 命名空间 <r> 条 · 脚本类型` +（`在位` / `缺失`）；`issues` 非空追加第二行 `  问题：` + 全部 issues（≤ `r + 1`，`, ` 分隔、不折行不省略）；无问题只打首行 |
+  | 返回值 | **`r`（本 ns 注册表条数，正常态 1）**；供 `execute store result score` 断言 |
+  | 禁抄常数 | 代码里**不得出现效果类型名字面量 `"scripted"`**、条数常数 `1`、`ResourceLocation.fromNamespaceAndPath` —— 唯一权威是 `ScriptedEnchantmentEffect.ID` 与注册表本身 |
+  | 只读性 | 不读配置、不读磁盘文件、不写盘、不打日志 |
+  | API 约束 | `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` 是 `Registry<MapCodec<? extends EnchantmentEntityEffect>>`；`Registry#keySet()` / `containsKey(ResourceLocation)`；`ScriptedEnchantmentEffect.ID` 是 `public static final ResourceLocation`（21.1.257 srg `javap` + 本仓 `ScriptedEnchantmentEffect.java:53` 已核） |
+
+- **不归本命令**：`GameHooks:66-71` 启动日志（保留作交叉证据）、附魔 JSON5 生成与产物内容（`check_enchant_*` 离线尺）、`ScriptedEnchantmentEffect` 脚本执行体。

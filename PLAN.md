@@ -4160,3 +4160,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R186-a | **`/status` 里的源码侧计数器不等于注册表在位**：`RedtaleItems.count()` 这类 `MAP.size()` 报数只证明「声明了几条」，不能替代对运行期注册表的只读观测。凡启动期冻结注册表（ITEM / DATA_COMPONENT_TYPE 及其余），有一个算一个都要有独立读注册表的只读命令。 |
 | R186-b | **一条命令只读多面时每面必须有独立负路径**：`ITEM` 缺基底 / 多出物品、组件缺失三条分支要各自可点名；只报一个合集条数等于没有观测。 |
 | R186-c | **正常态单行输出只证正常态**：本轮 `itemreg` 问题行未真机执行（属欠测），不改退出码、不宣称已验证问题行。 |
+
+## R187 · 2026-12-15 16:4x~17:0x · 验 T-0180（`/redtale itemreg` VERIFIED，1 启 1 停单行逐字 / 读数 14）+ 数出最后一张自负注册表 `ENCHANTMENT_ENTITY_EFFECT_TYPE` 无命令面 + 派 T-0181（`/redtale fxreg`）
+
+- **T-0180 → VERIFIED（S8 零偏差）**：构建 `gradle build --offline` EXIT=0（UP-TO-DATE 20s，jar **758197 B / md5 `03b8adf8…`**、`ItemRegistryCommand.class` 精确 1）；形态 10 项逐字（`wc` **88** / 5 个 grep 各 1 / 禁常数 `\b14\b` **0** / 基底名 **0** / `"content"` **0** / 写盘与拼 id 禁词 **0** / `check_commands` `共 1 份命令树 · 0 条问题` / `check_all` **93/93 红 0**）；`git status -- src docs` 3 条、接线只多 1 行（`RedtaleCommand.java:149`）。真机 **1 启 1 停**（`Done (2.034s)`）：`itemreg` 单行逐字 `[redtale] 物品注册面：注册表 14 条 · 基底名单 14 条 · 数据组件 1 条`（第二行不出现）、`rtitemreg` 读数 **14**；计分板已 remove、25567/25577 已释放。
+- **S8 复核项裁定（R187-a）**：卡面禁基底名正则裸 `ring` 会命中 Java 的 `String` / `StringBuilder` / `toString`；S8 用 `var` + `Object` + 字面量 `+` 规避，行为等价。认可、零责任；后续卡面禁词一律 `\b(...)\b`。
+- **本轮最值钱：注册表面链只剩最后一张表 `ENCHANTMENT_ENTITY_EFFECT_TYPE` 无命令面（C139）**。`ScriptedEnchantmentEffect.java:134` 往 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` 注册唯一自定义条目 `redtale_project:scripted`（D32 四层附魔接口唯一真实 `EnchantmentEntityEffect` 类型），现观测只有 `GameHooks:66-71` 一行启动日志（存在 + 表内条数），不进命令树、不可 `execute store result` 断言。三条静默路径：`RegisterEvent` 晚于冻结即缺席、附魔 JSON5 全部 scripted 效果加载失败而离线尺全绿；本 ns 多出幽灵类型无人看见；`keySet()` 与日志无法交叉核对。
+- **派 T-0181**（在制品 1/3）：新建 `core/command/EnchantEffectRegCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行。单面只读 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`：本 ns 裸 path 收 `TreeSet`（`r`）、`containsKey(ScriptedEnchantmentEffect.ID)` 判 `present`、反向路径 ≠ `ID.getPath()` 报多出；首行 `[redtale] 附魔效果注册面：redtale_project 命名空间 <r> 条 · 脚本类型` +（`在位`/`缺失`），`issues` 非空追加全量 `  问题：` 行（≤ `r + 1`，不折行）；返回值 = `r`。卡面禁抄 `"scripted"` 字面量、常数 `1`、`fromNamespaceAndPath`；派前 `javap` 已核 `Registry<MapCodec<? extends EnchantmentEntityEffect>>` / `keySet` / `containsKey` / `ID` 类型。
+- **口径 §13.189**：R187-a「禁词用词边界不写裸子串」/ R187-b「已有日志行不等于有观测面」/ R187-c「单条权威 ID 也做对称负路径，全打不折行」。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **181 卡 · 在制品 1**、`check_contracts` **160**、`check_docs` **202 份/747 引用**、rounds/ownership/checkall/commands 各 0）。环境：构建 1 次（锁取删）、测试服 1 启 1 停（`Done (2.034s)`）、**正式服未触碰**（25565/25575 = PID 46640，仅 netstat）、live jar `.r186.bak`（755068 B）、计分板已清、夹具 `E:/tmp/r187` 已清、无锁。
+- 收尾：`docs/ROUND-R187-FXREG.md`、PLAN §13 R187 + §13.189、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0180 VERIFIED + T-0181 OPEN + 池 C138 收口 / C139）、CONTRACTS §4.161、协作板 §3 三行。
+- 下轮：验 T-0181（构建 + 1 启 1 停：`[redtale] 附魔效果注册面：redtale_project 命名空间 1 条 · 脚本类型在位` 单行、`rtfxreg` 读数 **1**、与启动日志 `存在=true` 交叉）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C108 / C120 / C124 / C130 / C135 待拍板或 S7 自评。
+
+### §13.189 R187 的三条口径（禁词用词边界 / 日志行≠观测面 / 单条权威对称负路径）
+
+| 编号 | 口径 |
+|---|---|
+| R187-a | **卡面禁词用词边界不写裸子串**：裸 `ring` 会命中 `String` / `toString` 等 Java 常用词，逼执行队列绕开正常类型名换零收益；标识符黑名单一律 `\b(...)\b`，提交卡面之前在 `src/` 上先实跑一遍 grep。 |
+| R187-b | **已有日志行不等于有观测面**：启动日志只能人眼看，不能 `execute store result` 读数、不进命令树、离线尺不读；R183-a / R186-a 的判据是「只读注册表的命令」，日志只是交叉证据。 |
+| R187-c | **单条权威 ID 也能做对称负路径**：`ScriptedEnchantmentEffect.ID` 是唯一期望路径 ⇒ 前向 `containsKey` 报缺失、反向本 ns 裸 path ≠ `ID.getPath()` 报多出；`issues` 上界 `r + 1` 直接全打不折行，不引入折行上限常数。 |

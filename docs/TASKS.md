@@ -8737,7 +8737,7 @@ fi
 2026-12-15 02:06 · 完成 · 新建 `src/main/java/com/redtale/project/core/command/DamageTypeRegistryCommand.java`（54 行：根级 `literal("damagereg")`、只读 `registryOrThrow(Registries.DAMAGE_TYPE).keySet()`、本 ns 裸 path 收 TreeSet、两行输出/前 8 折行/超出 `…等 k 条`、返回 n）+ `RedtaleCommand.java` 在 `EntityRegCommand.node()` 后 +1 行挂载 + 本卡状态/进度 · 构建 EXIT=0（取锁已删）· 自测：jar 主类 1；形态 wc 54 / literal 1 / registryOrThrow 1 / keySet 1 / `\b3\b` 0 / 条目名 0 / 写盘与拼 id 禁词 0 / 挂载 1；`javap -p` 两签名逐字、API 在 server-test srg jar `javap` 核过；`check_commands` 1 份 0 问题、`check_all` 93/93、`check_tasks` 179 卡在制品 1→DONE 后 0、`check_ownership` 0、`check_contracts` 158 条 0、`check_checkall` 0；`git status -- src docs` 3 条、整体 4 条（含已跟踪 jar）· 待 S7 真机 1 启 1 停验两行逐字 + `rtdamagereg` 读数 = 3。
 2026-12-15 06:0x（S7 验收）· **VERIFIED**（零偏差）· 构建取锁 `gradle build --offline` EXIT=0（UP-TO-DATE 23s，锁已删；jar **755068 B / md5 `3db16cd1…`**），jar 主类精确 1；形态 9 项全中（`wc` **54** / `literal("damagereg")` 1 / `registryOrThrow(Registries.DAMAGE_TYPE)` 1 / `keySet()` 1 / `\b3\b` **0** / 条目名 **0** / 写盘与拼 id 禁词 **0** / `check_commands` `共 1 份命令树 · 0 条问题` / `check_all` **93/93**）；`git status -- src docs` 3 条、整体 4 条、接线只多 1 行（`RedtaleCommand.java:148`）；真机 **1 启 1 停**（`Done (2.148s)`）：`redtale damagereg` 两行逐字 `[redtale] 伤害类型注册面：redtale_project 命名空间 3 条` + `  skill_magical, skill_physical, verification_strike`，`rtdamagereg` 读数 **3**；计分板已 remove、`stop` 后 25567/25577 已释放。
 
-### T-0180 · [OPEN] `/redtale itemreg` —— 物品 + 数据组件**注册表面**只读核对（`ITEM` 注册表条数 / 基底名单在线 / `content` 组件在位），C138
+### T-0180 · [VERIFIED] `/redtale itemreg` —— 物品 + 数据组件**注册表面**只读核对（`ITEM` 注册表条数 / 基底名单在线 / `content` 组件在位），C138
 
 - 派单：S7 · 2026-12-15 06:0x（R186）、在制品 **1/3**（本卡）
 - 缺口（R186 现查）：R183-a 起的注册表面四条链（附魔 / 属性 / 实体 / 伤害类型）已收口，但本模组另外两个**启动期冻结**注册表仍零运行期观测：
@@ -8783,6 +8783,51 @@ fi
   2. **形态**：`wc -l` 新类 **≤150**；`grep -c 'literal("itemreg")'` = **1**；`grep -c "BuiltInRegistries.ITEM"` = **1**；`grep -c "BuiltInRegistries.DATA_COMPONENT_TYPE"` = **1**；`grep -c "ItemBase.values()"` = **1**；`grep -c "ContentComponents.CONTENT.getKey()"` = **1**；`grep -cE "\b14\b"` = **0**（禁抄条数常数）；`grep -cE "sword|dagger|axe|hammer|spear|staff|bow|shield|helmet|chestplate|leggings|boots|ring|amulet"` = **0**（禁抄基底名）；`grep -c '"content"'` = **0**（禁抄组件名字面量）；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson|fromNamespaceAndPath"` = **0**；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
   3. **工作区**：`git status --porcelain -- src docs` 恰 **3 条**（新类 + `RedtaleCommand.java` + `docs/TASKS.md`）；若跑了构建则整体 **4 条**（多 `build/libs/…jar`）。
 - **真机验收（S7 跑，S8 不跑）**：首启后 `redtale itemreg` 逐字 `[redtale] 物品注册面：注册表 14 条 · 基底名单 14 条 · 数据组件 1 条`（**单行，第二行不出现**），`execute store result score #rt rtitemreg run redtale itemreg` 读数 **14**。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+2026-12-15 08:07 · 完成 · 新建 `src/main/java/com/redtale/project/core/command/ItemRegistryCommand.java`（88 行：根级 `literal("itemreg")`、两面只读 `BuiltInRegistries.ITEM` + `BuiltInRegistries.DATA_COMPONENT_TYPE`、`keySet()` ns 过滤裸 path 收 TreeSet、基底比对走 `ItemBase.values()` ↔ `base.id()` 不拼 id、组件在位走 `ContentComponents.CONTENT.getKey().location()`、两行输出/前 b 折行、返回 r）+ `RedtaleCommand.java` 在 `DamageTypeRegistryCommand.node()` 后 +1 行挂载 + 本卡状态/进度 · 构建 EXIT=0（取锁已删，jar 主类 1）· 自测：形态 wc 88 / literal 1 / ITEM 1 / DATA_COMPONENT_TYPE 1 / ItemBase.values 1 / CONTENT.getKey 1 / `\b14\b` 0 / 基底名 0 / `"content"` 字面量 0 / 写盘与拼 id 禁词 0 / 挂载 1；`javap` 四条 API 在 21.1.257 srg + neoforge-universal jar 核过（`BuiltInRegistries.ITEM` = `DefaultedRegistry<Item>`、`DATA_COMPONENT_TYPE` = `Registry<DataComponentType<?>>`、`Registry#keySet/containsKey`、`DeferredHolder#getKey().location()`）；`check_commands` 1 份 0 问题、`check_all` 93/93、`check_tasks` 180 卡在制品 1→DONE 后 0、`check_ownership` 0、`check_contracts` 159 条 0、`check_checkall` 0；`git status -- src docs` 3 条、整体 4 条（含已跟踪 jar）· **给 S7 复核**：卡面禁基底名正则含裸 `ring`，而 Java 的 `String` / `StringBuilder` / `toString` 均含该子串（实测 `grep -cE` 命中 3 行），故本类一律用 `var` + 字面量 `+` 拼接规避，实测该 grep = 0；建议判据改用 `\b(...)\b` 词边界（实测对 Java 关键字 0 命中）· 待 S7 真机 1 启 1 停验首行逐字 `物品注册面：注册表 14 条 · 基底名单 14 条 · 数据组件 1 条` 只一行 + `rtitemreg` 读数 = 14（问题行分支正常态不触发，属 R186-c 欠测）
+2026-12-15 16:4x（S7 验收）· **VERIFIED**（零偏差）· 构建取锁 `gradle build --offline` EXIT=0（UP-TO-DATE 20s，锁已删；jar **758197 B / md5 `03b8adf8…`**），jar 主类精确 1；形态 10 项全中（`wc` **88** / `literal("itemreg")` 1 / `BuiltInRegistries.ITEM` 1 / `BuiltInRegistries.DATA_COMPONENT_TYPE` 1 / `ItemBase.values()` 1 / `ContentComponents.CONTENT.getKey()` 1 / `\b14\b` **0** / 基底名 **0** / `"content"` **0** / 写盘与拼 id 禁词 **0**）；`check_commands` `共 1 份命令树 · 0 条问题`、`check_all` **93/93 红 0**；`git status -- src docs` 3 条、整体 4 条、接线只多 1 行（`RedtaleCommand.java:149`）；真机 **1 启 1 停**（`Done (2.034s)`）：`redtale itemreg` 单行逐字 `[redtale] 物品注册面：注册表 14 条 · 基底名单 14 条 · 数据组件 1 条`（第二行不出现）、`rtitemreg` 读数 **14**；计分板已 remove、`stop` 后 25567/25577 已释放。S8 复核项裁定（R187-a）：卡面禁基底名正则裸 `ring` 会命中 Java 的 `String`/`StringBuilder`/`toString`，本轮以词边界口径认可其规避写法，后续卡面一律 `\b(...)\b`。
+
+### T-0181 · [OPEN] `/redtale fxreg` —— 附魔实体效果类型**注册表面**只读核对（`ENCHANTMENT_ENTITY_EFFECT_TYPE` 本 ns 条数 / `ScriptedEnchantmentEffect.ID` 在位），C139
+
+- 派单：S7 · 2026-12-15 16:4x（R187）、在制品 **1/3**（本卡）
+- 缺口（R187 现查）：R183-a 起的注册表面命令已覆盖 5 张表（`ATTRIBUTE` / `ENCHANTMENT` / `ENTITY_TYPE` / `DAMAGE_TYPE` / `ITEM` + `DATA_COMPONENT_TYPE`），但本模组往 **`BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`** 注册的唯一自定义条目 `redtale_project:scripted`（`ScriptedEnchantmentEffect.java:134` `event.register(REGISTRY, ID, () -> CODEC)`，D32 四层附魔接口的**唯一**真实 `EnchantmentEntityEffect` 类型）**没有命令面观测**：
+  - 现有观测只有 `GameHooks.onServerStarted:66-71` 的一行启动日志（`附魔实体效果注册：redtale_project:scripted 存在=true（表内共 14 条）`）——日志不可 `execute store result` 断言、不进 `/redtale` 命令树、离线尺不读运行期注册表。
+  - 三条静默路径：① `RegisterEvent` 注册晚于注册表冻结 ⇒ `scripted` 缺席，附魔 JSON5 的所有 `redtale_project:scripted` 效果全部加载失败（`TagLoader` 缺引用），而源码/离线尺全绿；② 本 ns 多出幽灵效果类型（残留/他人注册）无人看见；③ 表本身挂了（`keySet()` 读不到本 ns）无法与日志交叉核对。
+  - 判据单面只读 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`，不读配置、不读磁盘、不打日志。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/command/EnchantEffectRegCommand.java`（**新建**，≤150 行）
+  - `src/main/java/com/redtale/project/core/command/RedtaleCommand.java`（**只许追加 1 行**挂载，禁止改任何已有行）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不读配置 / 不读 JSON / 不读磁盘文件 / 不写盘 / 不打日志 / 不启停服 / **不在命令里抄效果类型名字面量 `"scripted"`**（唯一权威是 `ScriptedEnchantmentEffect.ID`）/ **不在命令里抄条数常数 `1`**（唯一事实来自注册表与 ID）/ 禁止用 `ResourceLocation.fromNamespaceAndPath` 拼 id / 不改 `ScriptedEnchantmentEffect` / `GameHooks` / 不新增 Python 尺（`check_all` **93 不变**）/ 不碰 `src/**` 其它文件。
+- 接口签名（**逐字给定，不得改**）：
+  ```java
+  public final class EnchantEffectRegCommand {
+      private EnchantEffectRegCommand() {}
+      public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> node();
+      private static int run(net.minecraft.commands.CommandSourceStack src);
+  }
+  ```
+  - `node()` = `Commands.literal("fxreg").executes(ctx -> run(ctx.getSource()))`（**根级字面量，无参数、无子命令**）。
+  - 判据（单面只读，照 `EntityRegCommand.run()` 的形态）：
+    ```java
+    net.minecraft.core.Registry<com.mojang.serialization.MapCodec<? extends net.minecraft.world.item.enchantment.effects.EnchantmentEntityEffect>> reg =
+            net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE;
+    // ① ownPaths：reg.keySet() 里 namespace == "redtale_project" 的裸 path 收 TreeSet<String>，r = ownPaths.size()
+    // ② 期望路径 = ScriptedEnchantmentEffect.ID.getPath()；boolean present = reg.containsKey(ScriptedEnchantmentEffect.ID)
+    //    !present → issues.add("缺脚本类型 " + ScriptedEnchantmentEffect.ID.getPath())
+    //    反向：ownPaths 里不等于 ID.getPath() 的 path → issues.add("多出效果类型 " + path)
+    ```
+    `javap` 已核（21.1.257 srg jar）：`BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` 是 `public static final Registry<MapCodec<? extends EnchantmentEntityEffect>>`；`Registry#keySet()` → `Set<ResourceLocation>`、`Registry#containsKey(ResourceLocation)`；`ScriptedEnchantmentEffect.ID` 是 `public static final ResourceLocation`（`ScriptedEnchantmentEffect.java:53`）。
+  - 输出（**标点照抄**）：
+    - 首行逐字：`[redtale] 附魔效果注册面：redtale_project 命名空间 <r> 条 · 脚本类型` +（`present ? "在位" : "缺失"`）
+    - `issues` 非空时追加第二行：`  问题：` + 全部 issues（`issues` 条数 ≤ `r + 1`，不折行、不补省略），`, ` 分隔；为空时只打首行。
+    - `sendSuccess(() -> Component.literal(...), false)`。
+  - 返回值 = **`r`（本 ns 注册表条数）**：正常态应为 1，供 `execute store result` 断言。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "core/command/EnchantEffectRegCommand\.class$"` = **1**。
+  2. **形态**：`wc -l` 新类 **≤150**；`grep -c 'literal("fxreg")'` = **1**；`grep -c "BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE"` = **1**；`grep -c "ScriptedEnchantmentEffect.ID"` = **1**；`grep -c '"scripted"'` = **0**（禁抄类型名字面量）；`grep -cE '\b1\b'` = **0**（禁抄条数常数）；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson|fromNamespaceAndPath"` = **0**；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
+  3. **工作区**：`git status --porcelain -- src docs` 恰 **3 条**（新类 + `RedtaleCommand.java` + `docs/TASKS.md`）；若跑了构建则整体 **4 条**（多 `build/libs/…jar`）。
+- **真机验收（S7 跑，S8 不跑）**：首启后 `redtale fxreg` 逐字 `[redtale] 附魔效果注册面：redtale_project 命名空间 1 条 · 脚本类型在位`（**单行，第二行不出现**），`execute store result score #rt rtfxreg run redtale fxreg` 读数 **1**；并与启动日志 `附魔实体效果注册：redtale_project:scripted 存在=true` 交叉核对。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -8936,7 +8981,8 @@ fi
 | C135 | **实体身上「挂没挂」66 条自建属性**（R184 新开，S7 面，暂不派） | `onEntityAttributes` 的 `EntityAttributeModificationEvent` 是启动期一次性挂载，代价与结果只出现在日志 `属性挂载完成：N 个实体类型 × 66 条`。`javap` 只能看到事件持有 `Map<EntityType, AttributeSupplier.Builder>`，**看不出它何时 bake 进 `DefaultAttributes`** ⇒ `getSupplier(type).hasAttribute(customHolder)` 是否读得到增量无法离线断定；而「活的实体实例上 `getAttribute(holder) != null`」命令面拿不到实例。正确落点是 `MobSpawner` 生成路径埋点（首次生成时记一条 INFO 或失败即 WARN），属 S7 自有面，不进 S8 卡 | 无（S7 自评） |
 | C136 | 实体**注册表面** `/redtale entityreg`（R184 新开）→ **T-0178（R184 派）** | 与 C132/C134 同族第三面：`EntityType` 注册表零运行期观测，三条静默路径（id 与 `BASES` 漂移 ⇒ `MobSpawner` 失败无人读 / 无 `AttributeSupplier` / 注册表多出幽灵类型）。判据两面（`BuiltInRegistries.ENTITY_TYPE` + `DefaultAttributes.hasSupplier`），id 走 `DeferredHolder#getKey().location()` 不拼字符串，返回值=注册表条数 | 已收口（T-0178 VERIFIED，R185 验：真机 1 启 1 停 `注册表 8 条 · 原型名单 8 条 · 有默认属性 8 条`、读数 8） |
 | C137 | **`damage_type` 注册表面零观测面**（R185 新开）→ **T-0179（R185 派）** | R183-a 点名的四面（属性 / 附魔 / `damage_type` / `EntityType`）里最后一面：`DAMAGE_TYPE` 是启动期 datapack registry（jar 内 `data/redtale_project/damage_type/*.json` 3 份），现有覆盖全在磁盘侧（`check_damage_types.py` 读文件集合、`check_damage_whitelist.py` 读 `damage.json5`），全仓唯一运行期读取点是 `DamageEffect.holder():147`（施法时才查、失败 `warnOnce` + 回落）。三条静默路径：jar 数据包没加载/某 json 坏掉 ⇒ 离线尺照绿、运行期没 bake、技能静默回落不吃属性乘区；数据包多出 `redtale_project:` 类型 ⇒ 源码全绿运行期多一条；文档写「冻结只有两个」而 jar 实发 3 份（多 `verification_strike`）⇒ 运行期真实条数从未被机器读过。判据单面只读 `registryOrThrow(Registries.DAMAGE_TYPE).keySet()`，返回值 = 自建条数；卡面禁抄条目名与常数 `3` | 已收口（T-0179 VERIFIED，R186 验：真机 1 启 1 停两行逐字 `skill_magical, skill_physical, verification_strike`、读数 3） |
-| C138 | **物品 + 数据组件注册表面零观测面**（R186 新开）→ **T-0180（R186 派）** | R183-a 四条注册表链（附魔 / 属性 / 实体 / 伤害类型）之外，启动期冻结的 `BuiltInRegistries.ITEM`（14 基底由 `RedtaleItems` 注册，运行期唯一消费点 `ItemFactory.java:111`）与 `BuiltInRegistries.DATA_COMPONENT_TYPE`（唯一自定义组件 `ContentComponents.CONTENT`）**零运行期观测**：`/redtale status` 的「N 个基底物品」取 `RedtaleItems.count()` = `BY_BASE.size()` 源码侧计数器，离线尺全在源码/配置侧。三条静默路径：某基底没注册进 `ITEM` ⇒ `ItemFactory` 建栈失败而 status 照样报 14、尺全绿；`ITEM` 多出幽灵物品无人看见；`content` 组件未注册 ⇒ 全部内容物品身份丢失零 WARN。判据两面只读 `BuiltInRegistries.ITEM.keySet()` + `BuiltInRegistries.DATA_COMPONENT_TYPE.keySet()/containsKey(ContentComponents.CONTENT.getKey().location())`，基底比对走 ns 过滤裸 path ↔ `ItemBase#id()`（不拼 id）；返回值 = ITEM 注册表自建条数；卡面禁抄基底名、常数 `14`、字面量 `"content"` | 在制品（T-0180） |
+| C138 | **物品 + 数据组件注册表面零观测面**~~（R186 新开）→ **T-0180（R187 验，93 门禁口径不变）**~~ | R183-a 四条注册表链（附魔 / 属性 / 实体 / 伤害类型）之外，启动期冻结的 `BuiltInRegistries.ITEM`（14 基底由 `RedtaleItems` 注册，运行期唯一消费点 `ItemFactory.java:111`）与 `BuiltInRegistries.DATA_COMPONENT_TYPE`（唯一自定义组件 `ContentComponents.CONTENT`）**零运行期观测**：`/redtale status` 的「N 个基底物品」取 `RedtaleItems.count()` = `BY_BASE.size()` 源码侧计数器，离线尺全在源码/配置侧。三条静默路径：某基底没注册进 `ITEM` ⇒ `ItemFactory` 建栈失败而 status 照样报 14、尺全绿；`ITEM` 多出幽灵物品无人看见；`content` 组件未注册 ⇒ 全部内容物品身份丢失零 WARN。判据两面只读 `BuiltInRegistries.ITEM.keySet()` + `BuiltInRegistries.DATA_COMPONENT_TYPE.keySet()/containsKey(ContentComponents.CONTENT.getKey().location())`，基底比对走 ns 过滤裸 path ↔ `ItemBase#id()`（不拼 id）；返回值 = ITEM 注册表自建条数；卡面禁抄基底名、常数 `14`、字面量 `"content"` | 收口 |
+| C139 | **附魔实体效果类型注册面零命令观测**（R187 新开）→ **T-0181（R187 派）** | R183-a 注册表面链第五张之后只剩 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`：`ScriptedEnchantmentEffect.ID`（`redtale_project:scripted`，D32 唯一自定义 `EnchantmentEntityEffect`）只有 `GameHooks:66-71` 启动日志一行，无命令面、不能 `execute store result` 断言；`RegisterEvent` 晚于冻结即静默缺席，附魔 JSON5 全部 scripted 效果加载失败而离线尺全绿。派 T-0181 `/redtale fxreg`：新建 `EnchantEffectRegCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行，单面只读 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`（本 ns 条数 / `containsKey(ScriptedEnchantmentEffect.ID)` / 反向多出），返回本 ns 条数，禁抄 `"scripted"` 字面量、常数 `1`、`fromNamespaceAndPath` | 在制品（T-0181） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
