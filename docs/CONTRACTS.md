@@ -2532,3 +2532,21 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | API 约束 | `DefaultAttributes.getSupplier(EntityType<? extends LivingEntity>)` 走 `CommonHooks.getAttributesView()`；`AttributeSupplier#hasAttribute(Holder<Attribute>)`、`DefaultAttributes.hasSupplier(EntityType<?>)`、`RedtaleAttributes.customIds()/custom(String)`、`RedtaleEntities.ALL` 均在 21.1.257 srg + 本仓已核 |
 
 - **不归本命令**：`RedtaleAttributes.onEntityAttributes` 的启动日志（保留作交叉证据）、`/redtale attrreg` 的 ATTRIBUTE 注册表条数、`/redtale entityreg` 的 `hasSupplier` 8/8。
+
+### 4.163 T-0182 真机收口（VERIFIED）+ `/redtale playerattach` 玩家属性挂载面接口冻结（T-0183，R189 派）
+
+- **T-0182 的实测收口**（真机 1 启 1 停，`Done (2.097s)`）：单行逐字 `[redtale] 属性挂载面：原型 8 条 · 自建属性 66 条 · 已挂 528/528 处`（第二行不出现），`rtattattach` 读数 **528**；启动日志交叉 `属性挂载完成：107 个实体类型 × 66 条自建属性（实际新增 7062 处）`。⇒ 4.162 输出/返回值/只读性三栏成立。S8 静默 4 天，本卡由 S7 按 B-01·执行回收自做自验；`grep -c "RedtaleEntities.ALL"` = 1 走 `var prototypes = RedtaleEntities.ALL.values()` 单次引用（同 T-0178）。
+- **T-0183 增量（冻结）**：
+
+  | 项 | 冻结值 |
+  |---|---|
+  | 命令根 | 根级 `Commands.literal("playerattach")`（**无子命令、无参数**） |
+  | 类 | `com.redtale.project.core.command.PlayerAttachCommand`（`final`、私有构造、`static node()` / `static run(CommandSourceStack)`） |
+  | 判据 | **单类型只读**：`EntityType<Player> type = EntityType.PLAYER`；`DefaultAttributes.hasSupplier(type)` → `DefaultAttributes.getSupplier(type)` 逐个 `path in RedtaleAttributes.customIds()` 走 `RedtaleAttributes.custom(path)` 取 holder 判 `AttributeSupplier#hasAttribute(Holder)`，计 `attached`；无 supplier → `无默认属性 玩家`；缺失 → `缺属性 <missing> 条` |
+  | 输出 | 首行逐字 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`；`issues` 非空追加第二行 `  问题：` + 全部 issues（≤2 条，`, ` 分隔、不折行）；无问题只打首行 |
+  | 返回值 | **`attached`（玩家已挂属性条数，正常态 `per` = 66）**；供 `execute store result score` 断言 |
+  | 禁抄常数 | 代码里**不得出现条数常数 `66`/`8`/`528`**、原型名字面量、`ResourceLocation.fromNamespaceAndPath`；不得改 `AttributeAttachCommand.java`；唯一权威是 `RedtaleAttributes.customIds()` 与 `EntityType.PLAYER` |
+  | 只读性 | 不读配置、不读磁盘文件、不写盘、不打日志 |
+  | API 约束 | `EntityType.PLAYER` 是 `EntityType<Player>`（`Player extends LivingEntity`）；`DefaultAttributes` 静态块登记 `Player.createAttributes()`（bytecode 行 273，21.1.257 srg `javap` 已核）；`hasSupplier(EntityType<?>)` / `getSupplier(EntityType<? extends LivingEntity>)` / `hasAttribute(Holder<Attribute>)` 同上轮已核 |
+
+- **不归本命令**：`RedtaleAttributes.onEntityAttributes` 的启动日志（保留作交叉证据）、`/redtale attrattach` 的 8 原型挂载面（528/528）、`/redtale attrreg` 的 ATTRIBUTE 注册表条数、玩家属性面板渲染。

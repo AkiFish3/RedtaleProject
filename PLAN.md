@@ -4197,3 +4197,23 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R188-a | **「注册表有」与「实体身上有」是两张表**：`BuiltInRegistries.*` 读注册表本身，`DefaultAttributes.getSupplier(type)` 读 `CommonHooks.getAttributesView()`；类注释写了「注册了不等于实体有」就必须有对应命令面，不能拿「有 supplier」冒充「有属性」。 |
 | R188-b | **覆盖型事件要按元素验、不能只验容器**：`EntityAttributeCreationEvent#put` 按类型整份替换 supplier ⇒ 只查 `hasSupplier(type)` 会被覆盖掩盖；判据逐类型 × 逐条属性核 `hasAttribute`。 |
 | R188-c | **启动日志里的「实际新增 M 处」不是机器判据**：它是事件当时的一次快照，事后任何覆盖/顺序变化都看不出来；只读命令必须从最终 `getSupplier` 视图重算。 |
+
+## R189 · 2026-12-19 00:5x~01:1x · 回收 T-0182 自做自验（`/redtale attrattach` VERIFIED，1 启 1 停单行逐字 / 读数 528）+ 数出 T-0182 残口（玩家类型不在原型名单）+ 派 T-0183（`/redtale playerattach`）
+
+- **S8 静默裁定**：S8 最后一次交付 12-15 16:4x（T-0181 DONE，自动化记忆末条），之后 R188 18:0x 派出的 T-0182 停 `[OPEN]`、进度行空约 4 天（`git log` 末条仍 R188 `fbfec0d`）⇒ 按 B-01·执行 先例（R124/R125）由 S7 **回收自做并自验**，未重派同内容卡。
+- **T-0182 → VERIFIED（S7 自做，逐项对照卡面）**：新建 `core/command/AttributeAttachCommand.java`（**87 行**）+ `RedtaleCommand.java` 追加 1 行（`EnchantEffectRegCommand.node()` 后）。构建取锁 `gradle build --offline` EXIT=0（`BUILD SUCCESSFUL in 1m 24s`，jar **763851 B / md5 `df72e3b3…`**、`AttributeAttachCommand.class` 精确 1）；形态 10 项逐字（wc 87 / `literal("attrattach")` 1 / `DefaultAttributes.getSupplier` 1 / `RedtaleAttributes.customIds` 1 / `RedtaleAttributes.custom(` 1 / `RedtaleEntities.ALL` 1 / `hasAttribute` 1 / 三常数 0 / 原型名 0 / 写盘与拼 id 0 / `check_commands` 0 问题 / `check_all` 93/93）；接线 +1 行（`RedtaleCommand.java:151`）、`git status -- src docs` 3 条 / 整体 4 条（jar 已跟踪）。真机 **1 启 1 停**（`Done (2.097s)`）：`redtale attrattach` 单行逐字 `[redtale] 属性挂载面：原型 8 条 · 自建属性 66 条 · 已挂 528/528 处`（第二行不出现）、`rtattattach` 读数 **528**；启动日志交叉 `属性挂载完成：107 个实体类型 × 66 条自建属性（实际新增 7062 处）`（107×66=7062）；本模组 WARN/ERROR 0；计分板已清、25567/25577 已释放。
+- **实现偏差（S7 自做，口径对齐 T-0178）**：卡面判据 `grep -c "RedtaleEntities.ALL"` = 1 与伪代码 `ALL.size()` + `ALL.values()` 两处引用冲突 → 走 `var prototypes = RedtaleEntities.ALL.values()` 一次引用（`Collection#size()`），计数 1。
+- **本轮最值钱（T-0182 残口）**：`attrattach` 只遍历 `RedtaleEntities.ALL`（8 个模组原型）—— **`EntityType.PLAYER` 不在名单里**。`RedtaleAttributes.onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 是否把玩家算进去；若不含/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板、装备 `stats`、技能贡献全落空）而 `attrreg` 66 / `entityreg` 8/8 / `attrattach` 528/528 **三面全绿**。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`（bytecode 行 273）。
+- **派 T-0183**（在制品 1/3，C141）：`/redtale playerattach`，新建 `core/command/PlayerAttachCommand.java`（≤150 行）+ `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`、`issues` 非空追加 `  问题：` 行（最多 2 条不折行）、返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`fromNamespaceAndPath`、禁止改 `AttributeAttachCommand.java`。
+- **口径 §13.191**：R189-a「命令观测面与判断范围的残口」：给 8 个模组原型验挂载不等于玩家也挂了（`EntityType.PLAYER` 是另一个类型、不在 `ALL` 里）；R189-b「S8 静默的卡走 B-01·执行回收自做，不另派重复卡」；R189-c「自做卡同样按 S8 卡面逐项验收，偏差写进进度行与轮次文档」。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **183 卡 · 在制品 1**、`check_contracts` **162**、`check_docs` **204 份**、rounds/ownership/checkall/commands 各 0）。环境：构建 1 次（锁取删）、测试服 1 启 1 停（`Done (2.097s)`）、**正式服未触碰**（25565/25575 = PID 46640，仅 netstat）、live jar `.r188.bak`（760769 B）、计分板已清、无锁。
+- 收尾：`docs/ROUND-R189-ATTACHVERIFY.md`、PLAN §13 R189 + §13.191、`docs/ROUNDS.md`、`docs/TASKS.md`（T-0182 VERIFIED + T-0183 OPEN + 池 C140 收口 / C141）、CONTRACTS §4.163、协作板 §3 三行。
+- 下轮：验 T-0183（共享构建 + 1 启 1 停：`玩家属性挂载面：自建属性 66 条 · 已挂 66/66 处` 单行、`rtplayerattach` 读数 **66**）；M7 真机（D-03 玩家侧解锁链）与 Q-021~Q-026 等 Aki；C108 / C120 / C124 / C130 待拍板或 S7 自评。
+
+### §13.191 R189 的三条口径（观测面残口 / 静默卡回收 / 自做同标验收）
+
+| 编号 | 口径 |
+|---|---|
+| R189-a | **命令观测面与判断范围的残口**：给 8 个模组原型验挂载不等于玩家也挂了；`EntityType.PLAYER` 是另一个 `EntityType`，不在 `RedtaleEntities.ALL` 名单里，必须单列判据。 |
+| R189-b | **S8 静默的卡走 B-01·执行回收自做，不另派重复卡**：卡停 `[OPEN]`、进度行空、S8 记忆与 `git` 均无新产出时，S7 回收自做自验并记账。 |
+| R189-c | **自做卡同样按 S8 卡面逐项验收**：形态 / 门禁 / 工作区 / 真机逐条对齐，偏差写进进度行与轮次文档（不因为自己写就放宽）。 |

@@ -8832,7 +8832,7 @@ fi
 2026-12-15 16:4x · 完成 · 新建 `src/main/java/com/redtale/project/core/command/EnchantEffectRegCommand.java`（67 行：根级 `literal("fxreg")`、`Registry<MapCodec<? extends EnchantmentEntityEffect>> reg = BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`、`ResourceLocation effectId = ScriptedEnchantmentEffect.ID` 只引一次、本 ns 裸 path 收 TreeSet<String>、present = reg.containsKey(effectId)、首行 + issues 第二行 String.join、不折行、返回 r）+ `RedtaleCommand.java` 在 `ItemRegistryCommand.node()` 后 +1 行挂载 + 本卡状态/进度 · 构建取锁 EXIT=0（4s，锁已删，jar 主类 1）· 自测：验收① jar 主类 = 1；验收② 形态 wc 67≤150 / `literal("fxreg")` 1 / `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` 1 / `ScriptedEnchantmentEffect.ID` 1 / `"scripted"` 0 / `\b1\b` 0 / 写盘与拼 id 禁词 0 / `check_commands` 1 份 0 问题 / `check_all` 93/93；验收③ `git status -- src docs` 3 条、整体 4 条（含已跟踪 jar）；`javap -p` 两签名逐字吻合，API 在 21.1.257 srg jar 核过（`BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` = `Registry<MapCodec<? extends EnchantmentEntityEffect>>`、`Registry#keySet/containsKey`、`ResourceLocation#getNamespace/getPath`）· 禁条数常数与 `"scripted"` 靠局部变量 `effectId` 一次引用规避，issues 第二行按卡面不折行全列 · 待 S7 真机 1 启 1 停验首行逐字 `附魔效果注册面：redtale_project 命名空间 1 条 · 脚本类型在位` 单行 + `rtfxreg` 读数 = 1，并与启动日志交叉核对（问题行分支正常态不触发，属欠测）
 2026-12-15 18:0x（S7 验收）· **VERIFIED**（零偏差）· 构建取锁 `gradle build --offline` EXIT=0（UP-TO-DATE 0.8s，锁已删；jar **760769 B / md5 `2f53cbb3…`**），jar 主类精确 1；形态 10 项全中（`wc` **67** / `literal("fxreg")` 1 / `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE` 1 / `ScriptedEnchantmentEffect.ID` 1 / `"scripted"` **0** / `\b1\b` **0** / 写盘与拼 id 禁词 **0**）；`check_commands` `共 1 份命令树 · 0 条问题`、`check_all` **93/93 红 0**；`git status -- src docs` 3 条、整体 4 条、接线只多 1 行（`RedtaleCommand.java:150`）；真机 **1 启 1 停**（`Done (2.342s)`）：`redtale fxreg` 单行逐字 `[redtale] 附魔效果注册面：redtale_project 命名空间 1 条 · 脚本类型在位`（第二行不出现）、`rtfxreg` 读数 **1**，与启动日志 `附魔实体效果注册：redtale_project:scripted 存在=true（表内共 14 条）` 交叉一致；计分板已 remove、`stop` 后 25567/25577 已释放。
 
-### T-0182 · [OPEN] `/redtale attrattach` —— 实体默认属性表上**自建属性挂载**只读核对（`DefaultAttributes.getSupplier(type).hasAttribute(holder)` 逐原型 × 逐条），C140
+### T-0182 · [VERIFIED] `/redtale attrattach` —— 实体默认属性表上**自建属性挂载**只读核对（`DefaultAttributes.getSupplier(type).hasAttribute(holder)` 逐原型 × 逐条），C140
 
 - 派单：S7 · 2026-12-15 18:0x（R188）、在制品 **1/3**（本卡）
 - 缺口（R188 现查，C135 转正）：R183-a 起的注册表面链（`ATTRIBUTE` / `ENCHANTMENT` / `ENTITY_TYPE` / `DAMAGE_TYPE` / `ITEM`+`DATA_COMPONENT_TYPE` / `ENCHANTMENT_ENTITY_EFFECT_TYPE`）已把「注册表里有几条」看全，但 `RedtaleAttributes` 类注释第 2 条明写「**注册了不等于实体有**」——真正让玩家/怪物身上出现 66 个 `AttributeInstance` 的是 `RedtaleProject.onEntityAttributes`（`EntityAttributeModificationEvent`，`RedtaleAttributes.java:86-97`），而这件事**只有一行启动日志**（`属性挂载完成：N 个实体类型 × 66 条自建属性（实际新增 M 处）`），无命令面、不可 `execute store result` 断言、离线尺不读运行期 supplier：
@@ -8878,6 +8878,50 @@ fi
   2. **形态**：`wc -l` 新类 **≤150**；`grep -c 'literal("attrattach")'` = **1**；`grep -c "DefaultAttributes.getSupplier"` = **1**；`grep -c "RedtaleAttributes.customIds"` = **1**；`grep -c "RedtaleAttributes.custom("` = **1**；`grep -c "RedtaleEntities.ALL"` = **1**；`grep -c "hasAttribute"` = **1**；`grep -cE '\b(66|8|528)\b'` = **0**（禁抄条数常数）；`grep -cE '\b(melee|ranged|caster|summoner|charger|flyer|elite|ambient)\b'` = **0**（禁抄原型名）；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson|fromNamespaceAndPath"` = **0**；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
   3. **工作区**：`git status --porcelain -- src docs` 恰 **3 条**（新类 + `RedtaleCommand.java` + `docs/TASKS.md`）；若跑了构建则整体 **4 条**（多 `build/libs/…jar`）。
 - **真机验收（S7 跑，S8 不跑）**：首启后 `redtale attrattach` 逐字 `[redtale] 属性挂载面：原型 8 条 · 自建属性 66 条 · 已挂 528/528 处`（**单行，第二行不出现**），`execute store result score #rt rtattattach run redtale attrattach` 读数 **528**；并与启动日志 `属性挂载完成：` 交叉核对。
+- 2026-12-19 01:0x · **S7 回收自做并验收 → `[VERIFIED]`**（S8 自 12-15 16:5x 交付 T-0181 后静默约 4 天、本卡 `[OPEN]` 进度行空，按 B-01·执行 先例由 S7 自做自验，未重派同内容卡）：新建 `core/command/AttributeAttachCommand.java`（**87 行**；`RedtaleEntities.ALL` 只引 1 次走 `var prototypes = RedtaleEntities.ALL.values()`，与 T-0178 同法）+ `RedtaleCommand.java` `EnchantEffectRegCommand.node()` 后追加 1 行；构建取锁 EXIT=0（jar **763851 B / md5 `df72e3b3…`**、`AttributeAttachCommand.class` 精确 1）；形态 10 项全中（wc 87 / `literal("attrattach")` 1 / `DefaultAttributes.getSupplier` 1 / `RedtaleAttributes.customIds` 1 / `RedtaleAttributes.custom(` 1 / `RedtaleEntities.ALL` 1 / `hasAttribute` 1 / `(66|8|528)` 0 / 原型名 0 / 写盘与拼 id 0 / `check_commands` 0 问题 / `check_all` 93/93）；真机 **1 启 1 停** `Done (2.097s)`：单行逐字 `[redtale] 属性挂载面：原型 8 条 · 自建属性 66 条 · 已挂 528/528 处`（第二行不出现）、`rtattattach` 读数 **528**、与启动日志 `属性挂载完成：107 个实体类型 × 66 条自建属性（实际新增 7062 处）` 交叉；无本模组 WARN/ERROR；计分板已清、25567/25577 已释放。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+
+### T-0183 · [OPEN] `/redtale playerattach` —— 玩家实体默认属性表上**自建属性挂载**只读核对（`DefaultAttributes.getSupplier(EntityType.PLAYER).hasAttribute(holder)` 逐条），C141
+
+- 派单：S7 · 2026-12-19 01:0x（R189）、在制品 **1/3**（本卡）
+- 缺口（R189 现查，T-0182 残口）：T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL`（8 个模组原型），**玩家类型 `EntityType.PLAYER` 不在名单里**。`RedtaleAttributes.onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 是否把玩家算进去；若不含/被覆盖，玩家身上没有 66 条自建属性（M1 玩家属性面板、装备 `stats`、技能贡献全落空），而 `attrreg`（66 条在注册表）、`entityreg`（8/8 有 supplier）、`attrattach`（528/528）**全绿**。`javap` 已核：`DefaultAttributes` 静态块登记了 `Player.createAttributes()`（bytecode 行 273）；`DefaultAttributes.hasSupplier(EntityType<?>)` / `getSupplier(EntityType<? extends LivingEntity>)` 与 `AttributeSupplier#hasAttribute(Holder<Attribute>)` public（21.1.257 srg）。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/command/PlayerAttachCommand.java`（**新建**，≤150 行）
+  - `src/main/java/com/redtale/project/core/command/RedtaleCommand.java`（**只许追加 1 行**挂载，禁止改任何已有行）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不读配置 / 不读 JSON / 不读磁盘文件 / 不写盘 / 不打日志 / 不启停服 / **不在命令里抄条数常数 `66` / `8` / `528`** / 不抄原型名字面量（`melee`…`ambient`）/ 禁止用 `ResourceLocation.fromNamespaceAndPath` 拼 id / 不改 `RedtaleAttributes` / `RedtaleEntities` / `RedtaleProject` / 不新增 Python 尺（`check_all` **93 不变**）/ 不碰 `src/**` 其它文件 / **禁止改 `AttributeAttachCommand.java`**。
+- 接口签名（**逐字给定，不得改**）：
+  ```java
+  public final class PlayerAttachCommand {
+      private PlayerAttachCommand() {}
+      public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> node();
+      private static int run(net.minecraft.commands.CommandSourceStack src);
+  }
+  ```
+  - `node()` = `Commands.literal("playerattach").executes(ctx -> run(ctx.getSource()))`（**根级字面量，无参数、无子命令**）。
+  - 判据（照 T-0182 形态，只查玩家一种类型）：
+    ```java
+    java.util.List<String> customIds = RedtaleAttributes.customIds();
+    int per = customIds.size();
+    EntityType<Player> type = EntityType.PLAYER;
+    int attached = 0;
+    java.util.List<String> issues = new java.util.ArrayList<>();
+    // !DefaultAttributes.hasSupplier(type) → issues.add("无默认属性 玩家")
+    // 否则 AttributeSupplier sup = DefaultAttributes.getSupplier(type);
+    //   逐 path in customIds: Holder<Attribute> h = RedtaleAttributes.custom(path);
+    //     h == null 或 !sup.hasAttribute(h) → missing++ ; 否则 attached++
+    //   missing > 0 → issues.add("缺属性 " + missing + " 条")
+    ```
+  - 输出（**标点照抄**）：
+    - 首行逐字：`[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`
+    - `issues` 非空时追加第二行：`  问题：` + 全部 issues `, ` 分隔（不折行，最多 2 条）；为空时只打首行。
+    - `sendSuccess(() -> Component.literal(...), false)`。
+  - 返回值 = **`attached`（玩家已挂属性条数）**：正常态 = `per`（66），供 `execute store result` 断言。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "core/command/PlayerAttachCommand\.class$"` = **1**。
+  2. **形态**：`wc -l` 新类 **≤150**；`grep -c 'literal("playerattach")'` = **1**；`grep -c "EntityType.PLAYER"` = **1**；`grep -c "DefaultAttributes.getSupplier"` = **1**；`grep -c "RedtaleAttributes.customIds"` = **1**；`grep -c "RedtaleAttributes.custom("` = **1**；`grep -c "hasAttribute"` = **1**；`grep -cE '\b(66|8|528)\b'` = **0**；`grep -cE '\b(melee|ranged|caster|summoner|charger|flyer|elite|ambient)\b'` = **0**；`grep -cE "Files\.(write|newOutputStream)|writeString|TagJson|fromNamespaceAndPath"` = **0**；`python tools/check_commands.py 2>&1 | tail -1` = **`共 1 份命令树 · 0 条问题`**；`python tools/check_all.py 2>&1 | tail -1` = **`共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`**。
+  3. **工作区**：`git status --porcelain -- src docs` 恰 **3 条**（新类 + `RedtaleCommand.java` + `docs/TASKS.md`）；若跑了构建则整体 **4 条**（多 `build/libs/…jar`）。
+- **真机验收（S7 跑，S8 不跑）**：首启后 `redtale playerattach` 逐字 `[redtale] 玩家属性挂载面：自建属性 66 条 · 已挂 66/66 处`（**单行，第二行不出现**），`execute store result score #rt rtplayerattach run redtale playerattach` 读数 **66**；若真机报缺口即真 bug（不得改口径粉饰）。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -9033,7 +9077,8 @@ fi
 | C137 | **`damage_type` 注册表面零观测面**（R185 新开）→ **T-0179（R185 派）** | R183-a 点名的四面（属性 / 附魔 / `damage_type` / `EntityType`）里最后一面：`DAMAGE_TYPE` 是启动期 datapack registry（jar 内 `data/redtale_project/damage_type/*.json` 3 份），现有覆盖全在磁盘侧（`check_damage_types.py` 读文件集合、`check_damage_whitelist.py` 读 `damage.json5`），全仓唯一运行期读取点是 `DamageEffect.holder():147`（施法时才查、失败 `warnOnce` + 回落）。三条静默路径：jar 数据包没加载/某 json 坏掉 ⇒ 离线尺照绿、运行期没 bake、技能静默回落不吃属性乘区；数据包多出 `redtale_project:` 类型 ⇒ 源码全绿运行期多一条；文档写「冻结只有两个」而 jar 实发 3 份（多 `verification_strike`）⇒ 运行期真实条数从未被机器读过。判据单面只读 `registryOrThrow(Registries.DAMAGE_TYPE).keySet()`，返回值 = 自建条数；卡面禁抄条目名与常数 `3` | 已收口（T-0179 VERIFIED，R186 验：真机 1 启 1 停两行逐字 `skill_magical, skill_physical, verification_strike`、读数 3） |
 | C138 | **物品 + 数据组件注册表面零观测面**~~（R186 新开）→ **T-0180（R187 验，93 门禁口径不变）**~~ | R183-a 四条注册表链（附魔 / 属性 / 实体 / 伤害类型）之外，启动期冻结的 `BuiltInRegistries.ITEM`（14 基底由 `RedtaleItems` 注册，运行期唯一消费点 `ItemFactory.java:111`）与 `BuiltInRegistries.DATA_COMPONENT_TYPE`（唯一自定义组件 `ContentComponents.CONTENT`）**零运行期观测**：`/redtale status` 的「N 个基底物品」取 `RedtaleItems.count()` = `BY_BASE.size()` 源码侧计数器，离线尺全在源码/配置侧。三条静默路径：某基底没注册进 `ITEM` ⇒ `ItemFactory` 建栈失败而 status 照样报 14、尺全绿；`ITEM` 多出幽灵物品无人看见；`content` 组件未注册 ⇒ 全部内容物品身份丢失零 WARN。判据两面只读 `BuiltInRegistries.ITEM.keySet()` + `BuiltInRegistries.DATA_COMPONENT_TYPE.keySet()/containsKey(ContentComponents.CONTENT.getKey().location())`，基底比对走 ns 过滤裸 path ↔ `ItemBase#id()`（不拼 id）；返回值 = ITEM 注册表自建条数；卡面禁抄基底名、常数 `14`、字面量 `"content"` | 收口 |
 | C139 | **附魔实体效果类型注册面零命令观测**（R187 新开）→ **T-0181（R187 派）** | R183-a 注册表面链第五张之后只剩 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`：`ScriptedEnchantmentEffect.ID`（`redtale_project:scripted`，D32 唯一自定义 `EnchantmentEntityEffect`）只有 `GameHooks:66-71` 启动日志一行，无命令面、不能 `execute store result` 断言；`RegisterEvent` 晚于冻结即静默缺席，附魔 JSON5 全部 scripted 效果加载失败而离线尺全绿。派 T-0181 `/redtale fxreg`：新建 `EnchantEffectRegCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行，单面只读 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`（本 ns 条数 / `containsKey(ScriptedEnchantmentEffect.ID)` / 反向多出），返回本 ns 条数，禁抄 `"scripted"` 字面量、常数 `1`、`fromNamespaceAndPath` | 收口（T-0181 VERIFIED，R188 验真机单行 + 读数 1） |
-| C140 | **实体默认属性表上「自建属性挂没挂」零命令观测**（R188 新开，C135 转正）→ **T-0182（R188 派）** | `RedtaleAttributes` 类注释第 2 条「注册了不等于实体有」；`EntityAttributeModificationEvent`（`RedtaleAttributes.java:86-97`）只有启动日志一行（`属性挂载完成：N 个实体类型 × 66 条…`），无命令面。三条静默路径：① 事件没挂上/bake 顺序错 ⇒ 8 原型 + 玩家缺整批自建属性、`MobSpec.attributes` 的 `ADD_VALUE` 落空而 `attrreg`/`entityreg` 照绿；② `EntityAttributeCreationEvent` 的 `event.put`（`RedtaleEntities.onAttributes`）覆盖修补表 ⇒ 该原型整批缺；③ 逐条缺口看不出来。`javap` 已核 `DefaultAttributes.getSupplier` 走 `CommonHooks.getAttributesView()`、`AttributeSupplier#hasAttribute(Holder)` 为 public。派 T-0182 `/redtale attrattach`（`AttributeAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；逐原型 `RedtaleEntities.ALL` × 逐条 `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`，首行 `[redtale] 属性挂载面：原型 <types> 条 · 自建属性 <per> 条 · 已挂 <attached>/<total> 处`，返回 `attached`；禁抄 `66`/`8`/`528` 与原型名） | 在制品（T-0182） |
+| C140 | **实体默认属性表上「自建属性挂没挂」零命令观测**（R188 新开，C135 转正）→ **T-0182（R188 派）** | `RedtaleAttributes` 类注释第 2 条「注册了不等于实体有」；`EntityAttributeModificationEvent`（`RedtaleAttributes.java:86-97`）只有启动日志一行（`属性挂载完成：N 个实体类型 × 66 条…`），无命令面。三条静默路径：① 事件没挂上/bake 顺序错 ⇒ 8 原型 + 玩家缺整批自建属性、`MobSpec.attributes` 的 `ADD_VALUE` 落空而 `attrreg`/`entityreg` 照绿；② `EntityAttributeCreationEvent` 的 `event.put`（`RedtaleEntities.onAttributes`）覆盖修补表 ⇒ 该原型整批缺；③ 逐条缺口看不出来。`javap` 已核 `DefaultAttributes.getSupplier` 走 `CommonHooks.getAttributesView()`、`AttributeSupplier#hasAttribute(Holder)` 为 public。派 T-0182 `/redtale attrattach`（`AttributeAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；逐原型 `RedtaleEntities.ALL` × 逐条 `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`，首行 `[redtale] 属性挂载面：原型 <types> 条 · 自建属性 <per> 条 · 已挂 <attached>/<total> 处`，返回 `attached`；禁抄 `66`/`8`/`528` 与原型名） | 已收口（T-0182 VERIFIED，R189 S7 自做自验：真机单行逐字 + 读数 528） |
+| C141 | **玩家实体身上「挂没挂」66 条自建属性**（R189 新开，T-0182 残口）→ **T-0183（R189 派）** | T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL` 8 个模组原型；`EntityType.PLAYER` 不在 `RedtaleEntities.ALL` 里，`onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 含玩家。若玩家被漏/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板/装备 stats/技能贡献全落空）而 `attrreg`/`entityreg`/`attrattach` 三面全绿。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`。派 T-0183 `/redtale playerattach`（`PlayerAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`，返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`AttributeAttachCommand.java` 不动） | 在制品（T-0183） |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 
