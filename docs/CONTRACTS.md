@@ -2550,3 +2550,9 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
   | API 约束 | `EntityType.PLAYER` 是 `EntityType<Player>`（`Player extends LivingEntity`）；`DefaultAttributes` 静态块登记 `Player.createAttributes()`（bytecode 行 273，21.1.257 srg `javap` 已核）；`hasSupplier(EntityType<?>)` / `getSupplier(EntityType<? extends LivingEntity>)` / `hasAttribute(Holder<Attribute>)` 同上轮已核 |
 
 - **不归本命令**：`RedtaleAttributes.onEntityAttributes` 的启动日志（保留作交叉证据）、`/redtale attrattach` 的 8 原型挂载面（528/528）、`/redtale attrreg` 的 ATTRIBUTE 注册表条数、玩家属性面板渲染。
+
+### 4.164 T-0183 真机收口（VERIFIED）+ 挂载观测三层闭环说明（R190）
+
+- **T-0183 的实测收口**（真机 1 启 1 停，`Done (2.522s)`）：单行逐字 `[redtale] 玩家属性挂载面：自建属性 66 条 · 已挂 66/66 处`（第二行不出现），`rtplayerattach` 读数 **66**；`logs/latest.log` 交叉 `属性挂载完成：107 个实体类型 × 66 条自建属性（实际新增 7062 处）`。⇒ 4.163 输出/返回值/只读性三栏成立（S8 交付零偏差）。
+- **本轮增量（活体实例层 / C135 收口，非命令冻结）**：S7 自测用 `/redtale mob spawn stone_footman 0 100 0` 生成活体，逐条原版 `/attribute @s redtale_project:<id> get`（id 取自 `AttributeSpecs.java` 66 条）→ **66/66 命中 / 0 失败**；`base set 5` 后 `/data get entity @s attributes` 才出现该条（默认基值 0 不进 NBT 列表，见 PLAN §13.192 R190-a）。⇒ 属性挂载的观测三层：`attrreg`（注册表 66）→ `attrattach`/`playerattach`（supplier 默认表 528/528、66/66）→ 活体 `/attribute get`（66/66）；三层均有真机证据。
+- **不归本卡**：M7 玩家侧解锁链真机（D-03，需真人玩家/Aki）、`/redtale attr <属性>` 面板（需在线玩家上下文）。
