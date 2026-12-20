@@ -2556,3 +2556,9 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **T-0183 的实测收口**（真机 1 启 1 停，`Done (2.522s)`）：单行逐字 `[redtale] 玩家属性挂载面：自建属性 66 条 · 已挂 66/66 处`（第二行不出现），`rtplayerattach` 读数 **66**；`logs/latest.log` 交叉 `属性挂载完成：107 个实体类型 × 66 条自建属性（实际新增 7062 处）`。⇒ 4.163 输出/返回值/只读性三栏成立（S8 交付零偏差）。
 - **本轮增量（活体实例层 / C135 收口，非命令冻结）**：S7 自测用 `/redtale mob spawn stone_footman 0 100 0` 生成活体，逐条原版 `/attribute @s redtale_project:<id> get`（id 取自 `AttributeSpecs.java` 66 条）→ **66/66 命中 / 0 失败**；`base set 5` 后 `/data get entity @s attributes` 才出现该条（默认基值 0 不进 NBT 列表，见 PLAN §13.192 R190-a）。⇒ 属性挂载的观测三层：`attrreg`（注册表 66）→ `attrattach`/`playerattach`（supplier 默认表 528/528、66/66）→ 活体 `/attribute get`（66/66）；三层均有真机证据。
 - **不归本卡**：M7 玩家侧解锁链真机（D-03，需真人玩家/Aki）、`/redtale attr <属性>` 面板（需在线玩家上下文）。
+### 4.165 命令根名保留约定（R194）
+
+- **根名 `redtale` 只归 `redtale_project`**：`RedtaleCommand.register` 是 `Commands.literal("redtale")` 唯一注册者。同系列其它模组不得注册 `redtale` 根，改用独立根名（建议 `redtale_<系列>`）。
+- **依据**：`brigadier-1.3.10.jar` 中 `CommandDispatcher.register` 调 `RootCommandNode.addChild`；同名节点已存在时不抛错，而是把新节点子节点递归合并进旧节点。新节点带 `command` 就覆盖旧 `command`，旧节点的 `requirement` 保留先注册者的。
+- **撞名后果**：① 同名子命令互相覆盖，后注册者生效；② 权限门取先注册者：对方先注册则我们的 OP-only 丢失（管理命令对非 OP 暴露），我方先注册则把对方命令一并锁成 OP-only。
+- **Q-027 关闭口径**：`/redtale` 根保持 `.requires(hasPermission(2))`；不新开玩家低权限命令根；玩家侧入口走 D30 箱子 GUI（`docs/GUI-CONTAINER.md`）。
