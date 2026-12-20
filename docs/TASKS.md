@@ -8930,6 +8930,44 @@ fi
 
 ---
 
+### T-0184 · [OPEN] 箱子菜单底座 `ui/ChestMenuBase.java` —— 原版箱子界面的服务端只读底座（D30 修订），C142
+
+- 派单：S7 · 2026-12-21 03:4x（R193）、在制品 **1/3**（本卡）
+- 背景（R193）：2026-12-21 03:40 Aki 拍板「就按原版插件的原版箱子界面做 GUI 即可，以后不够用再考虑 owo」（Q-028 关闭；D30 修订，见 `docs/GUI-CONTAINER.md`）。已用 21.1.257 `server-srg.jar` `javap` 核：`ChestMenu(MenuType<?>, int, Inventory, Container, int)` public；`MenuType.GENERIC_9x1` 到 `GENERIC_9x6` public static；`AbstractContainerMenu#clicked(int, int, ClickType, Player)` / `quickMoveStack(Player, int)` / `stillValid(Player)` 可 override；`ServerPlayer#openMenu(MenuProvider)` public；`net.minecraft.world.SimpleMenuProvider(MenuConstructor, Component)` public。原版箱子 = 零客户端代码、零新前置（不装 owo）。**本卡只做底座类，不接命令、不接线**（演示命令 / `/redtale uitest` 留给 T-0185）。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/ui/ChestMenuBase.java`（**新建**，≤120 行）
+  - `docs/TASKS.md`（只改本卡状态行 + 本卡进度行）
+- 禁止：不改任何其它文件（**不碰 `RedtaleCommand.java`**）/ 不注册 MenuType / 不写客户端代码（不 import `net.minecraft.client.*`，不写 Screen）/ 不读配置 / 不打日志 / 不写盘 / 不新增 Python 尺 / 不做可编辑模式 / 不做翻页 / 不引用 `ContentData`、`RedtaleAttributes`、技能树等业务类。
+- 接口签名（**逐字给定，不得改**；`import` 可自行整理，签名里的类型名以此为准）：
+  ```java
+  package com.redtale.project.ui;
+
+  public final class ChestMenuBase extends ChestMenu {
+      private ChestMenuBase(int syncId, Inventory playerInv, SimpleContainer container, int rows,
+                            BiConsumer<ServerPlayer, Integer> onClick);
+      public static void open(ServerPlayer player, Component title, int rows,
+                              List<ItemStack> buttons, BiConsumer<ServerPlayer, Integer> onClick);
+      @Override public void clicked(int slotId, int button, ClickType clickType, Player player);
+      @Override public ItemStack quickMoveStack(Player player, int index);
+      @Override public boolean stillValid(Player player);
+  }
+  ```
+- 行为（逐条）：
+  1. `rows` 夹到 `[1, 6]`；`MenuType<?>[] TYPES = { MenuType.GENERIC_9x1, MenuType.GENERIC_9x2, MenuType.GENERIC_9x3, MenuType.GENERIC_9x4, MenuType.GENERIC_9x5, MenuType.GENERIC_9x6 }`，`super(TYPES[rows - 1], syncId, playerInv, container, rows)`。
+  2. `open(...)`：`rows` 先夹；建 `new SimpleContainer(rows * 9)`；`for (int i = 0; i < buttons.size() && i < rows * 9; i++) container.setItem(i, buttons.get(i));`；`player.openMenu(new SimpleMenuProvider((syncId, inv, p) -> new ChestMenuBase(syncId, inv, container, rows, onClick), title));`
+  3. `clicked`：**不调用 `super.clicked`**（只读：点击、拖拽、Shift 点击、数字键、丢出都不移动物品）；当 `player instanceof ServerPlayer sp` 且 `slotId >= 0 && slotId < menuSlots` 且 `clickType == ClickType.PICKUP` 且 `button == 0` 且 `onClick != null` 时 `onClick.accept(sp, slotId);`。
+  4. `quickMoveStack`：`return ItemStack.EMPTY;`
+  5. `stillValid`：`return true;`
+  6. 字段：`private final int menuSlots;`、`private final BiConsumer<ServerPlayer, Integer> onClick;`（`menuSlots = rows * 9`）。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "ui/ChestMenuBase\.class$"` = **1**。
+  2. **形态**：`wc -l` 新类 **≤120**；`grep -c "extends ChestMenu"` = **1**；`grep -c "GENERIC_9x6"` = **1**；`grep -c "SimpleMenuProvider"` = **1**；`grep -c "onClick.accept"` = **1**；`grep -cE "net\.minecraft\.client|super\.clicked|ResourceLocation"` = **0**；`python tools/check_commands.py | tail -1` 为 `共 1 份命令树 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  3. **工作区**：`git status --porcelain -- src docs` 恰 **2 条**（新类 + `docs/TASKS.md`）；若跑了构建则整体 **3 条**（多 `build/libs/…jar`）。
+- **真机验收（S7 跑，S8 不跑）**：T-0185 接线后真机 `/redtale uitest` 开 3 行箱子 → F2 截图；点击按钮聊天栏收到回调消息；点击槽位不移动物品。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+
+---
+
 ## 6. 派单池（S7 用，S8 不看）
 
 **R63 盘点**：原 C2~C8 七条**全部已落地**（C2→T-0004、C3→T-0011、C4/T-0008、C5→T-0003、C6→T-0015、C7→T-0007、C8→T-0012），池子已清空重填。
@@ -9083,6 +9121,7 @@ fi
 | C139 | **附魔实体效果类型注册面零命令观测**（R187 新开）→ **T-0181（R187 派）** | R183-a 注册表面链第五张之后只剩 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`：`ScriptedEnchantmentEffect.ID`（`redtale_project:scripted`，D32 唯一自定义 `EnchantmentEntityEffect`）只有 `GameHooks:66-71` 启动日志一行，无命令面、不能 `execute store result` 断言；`RegisterEvent` 晚于冻结即静默缺席，附魔 JSON5 全部 scripted 效果加载失败而离线尺全绿。派 T-0181 `/redtale fxreg`：新建 `EnchantEffectRegCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行，单面只读 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`（本 ns 条数 / `containsKey(ScriptedEnchantmentEffect.ID)` / 反向多出），返回本 ns 条数，禁抄 `"scripted"` 字面量、常数 `1`、`fromNamespaceAndPath` | 收口（T-0181 VERIFIED，R188 验真机单行 + 读数 1） |
 | C140 | **实体默认属性表上「自建属性挂没挂」零命令观测**（R188 新开，C135 转正）→ **T-0182（R188 派）** | `RedtaleAttributes` 类注释第 2 条「注册了不等于实体有」；`EntityAttributeModificationEvent`（`RedtaleAttributes.java:86-97`）只有启动日志一行（`属性挂载完成：N 个实体类型 × 66 条…`），无命令面。三条静默路径：① 事件没挂上/bake 顺序错 ⇒ 8 原型 + 玩家缺整批自建属性、`MobSpec.attributes` 的 `ADD_VALUE` 落空而 `attrreg`/`entityreg` 照绿；② `EntityAttributeCreationEvent` 的 `event.put`（`RedtaleEntities.onAttributes`）覆盖修补表 ⇒ 该原型整批缺；③ 逐条缺口看不出来。`javap` 已核 `DefaultAttributes.getSupplier` 走 `CommonHooks.getAttributesView()`、`AttributeSupplier#hasAttribute(Holder)` 为 public。派 T-0182 `/redtale attrattach`（`AttributeAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；逐原型 `RedtaleEntities.ALL` × 逐条 `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`，首行 `[redtale] 属性挂载面：原型 <types> 条 · 自建属性 <per> 条 · 已挂 <attached>/<total> 处`，返回 `attached`；禁抄 `66`/`8`/`528` 与原型名） | 已收口（T-0182 VERIFIED，R189 S7 自做自验：真机单行逐字 + 读数 528） |
 | C141 | **玩家实体身上「挂没挂」66 条自建属性**（R189 新开，T-0182 残口）→ **T-0183（R189 派）** | T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL` 8 个模组原型；`EntityType.PLAYER` 不在 `RedtaleEntities.ALL` 里，`onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 含玩家。若玩家被漏/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板/装备 stats/技能贡献全落空）而 `attrreg`/`entityreg`/`attrattach` 三面全绿。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`。派 T-0183 `/redtale playerattach`（`PlayerAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`，返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`AttributeAttachCommand.java` 不动） | 已收口（T-0183 VERIFIED，R190 验：真机 1 启 1 停单行逐字 `自建属性 66 条 · 已挂 66/66 处`、读数 66）。**注（R190 附）**：同一轮 S7 以 `/redtale mob spawn stone_footman` 生成活体后逐条 `attribute @s redtale_project:<id> get` 66/66 命中（C135 同轮收口） |
+| C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。信号源已核（javap 21.1.257）：构造器、`MenuType.GENERIC_9x1..6`、`clicked/quickMoveStack/stillValid` 可 override、`ServerPlayer#openMenu`/`SimpleMenuProvider`。后续：T-0185 `/redtale uitest` 演示接线（S7 真机截图后）→ 属性面板 → 技能树 → 孔位面板 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

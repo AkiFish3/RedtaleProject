@@ -38,7 +38,7 @@
 | D27 不做工作台与矿脉 | **明确不做**（A2/A3）：原版配方 + 服上已有 `kubejs` 足够；矿脉交给 `worldweaver`/`lithostitched`。数据层只认「配方 → 产物」，将来要加台子只是包一层 GUI+计时，不动物品模型。**这不是漏项，是决定** |
 | D28 经济 | **可选桥接，不拆第三个 mod**：内部 `EconomyBridge`（`balance/withdraw/deposit`）三个实现——`none`（默认，不收费只记日志）/ `command`（走 `/eco` 之类服务端命令，零编译依赖）/ `redtale`（`compileOnly` 一个纯接口小 jar）。将来真要共用再抽 `redtale_core_api`，**现在不抽**（接口未稳定，抽早了两边都被锁死） |
 | D29 Curios 为可选前置 | **有则注册饰品类型，无则整类不注册**：编译期 `compileOnly`，运行期 `ModList` 探测；`DeferredRegister` 在构造器里按条件创建（注册项一旦建就进 registry，无法撤回）。数据侧 `requires: ["curios"]` 的条目在缺失时**跳过 + WARN**，不崩。**不做 Accessories 适配**（只认 Curios）。卸装 Curios 时把槽位内容导回背包并记日志 |
-| D30 GUI/HUD 底座 = owo-lib | **用 owo-lib 做 GUI 与 HUD**（技能树、属性面板、物品编辑、法力条），客户端随整合包下发（D10）。但**薄封装**：数据与状态不依赖 owo 的类型，`ui/` 包可整体替换；owo 缺失时降级为原版 `AbstractContainerScreen`（功能少但能用） |
+| D30 GUI/HUD 底座 = owo-lib | **用 owo-lib 做 GUI 与 HUD**（技能树、属性面板、物品编辑、法力条），客户端随整合包下发（D10）。但**薄封装**：数据与状态不依赖 owo 的类型，`ui/` 包可整体替换；owo 缺失时降级为原版 `AbstractContainerScreen`（功能少但能用） · **2026-12-21 03:40 Aki 修订（现口径）**：改按原版插件的**原版箱子界面**做 GUI —— 服务端 `ChestMenu` 子类 + 原版 `MenuType.GENERIC_9xN`，客户端零代码、零新前置、不装 owo；箱子表达不了时再考虑 owo。方案见 `docs/GUI-CONTAINER.md`；法力条 HUD 走原版 action bar / boss bar |
 | D31 spell_engine 兼容层 | **只读桥接 + 伤害 tag 白名单 + 可整体拆除**：不 import、不 `compileOnly`、不注册同义属性；按 `ResourceLocation` 查 `AttributeMap` 读 `spell_power:*` 当表达式输入；L2 乘区只作用于 `redtale_project:*` 的 DamageType，外部伤害原样放行。不接管它的 XP 等级收费与饥饿消耗。全部代码在 `compat/`，删包即结束。详见 `docs/DAMAGE-PIPELINE.md` §12 |
 | D32 附魔强化走自研接口 | **另做附魔接口，不抬原版上限**（2026-11-15 12:56 Aki）：「本质上是为了测自制的附魔接口」。L1 schema → L0 datapack 生成（可 `/reload`）+ L2 唯一自定义组件 `redtale_project:scripted`（`EnchantmentEntityEffect`，一次注册、永不新增类）+ L3 调 M0 脚本层（effect/trigger/condition）。`enchantmentdisabler` 保留但不启用 `maxLevels`，只用于禁原版附魔。**接口成立的硬指标是「加第 N 个附魔只写 JSON5、不编译」**，不是「锋利能到 V」。详见 `docs/ENCHANT-API.md` |
 
@@ -4254,3 +4254,19 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R192-a | **控制台绿不等于玩家视角绿**：`/redtale` 根节点 `.requires(hasPermission(2))` 对非 OP 整棵树不下发，RCON（权限 4）验再多命令也发现不了；凡玩家可见入口，必须用非 OP 账号在真机客户端试一次。 |
 | R192-b | **真机界面验收依赖完整接线**：客户端 `mods/` 要与测试服全量对齐（缺 BetterCombat / GlitchCore 登录即断），再加 `SimplyTooltips`（否则 ModLoadingCrash）；锁屏会话只能 `PostMessage` 注入 + 游戏内 F2 存帧，桌面 BitBlt 抓到的是黑屏。 |
 | R192-c | **界面验收要留失败态的图**：`13_chat_nonop_unknown.png` 比成功态截图值钱 —— 验收截图至少覆盖正常态与无权限 / 参数错等失败态；只有成功态不算验过。 |
+## R193 · 2026-12-21 03:40~03:5x · Aki 拍板 GUI 改用原版箱子界面（Q-028 关闭，D30 修订）+ 派 T-0184 箱子菜单底座
+
+- **Aki 拍板（03:40）**：「就按原版插件的原版箱子界面做 GUI 即可，以后不够用再考虑 owo 版」。→ D30 修订：服务端 `ChestMenu` 子类 + 原版 `MenuType.GENERIC_9xN`（1~6 行 × 9 槽），客户端零代码、零新前置、不装 owo；原 owo 方案搁置；HUD 法力条走原版 action bar / boss bar。方案落 `docs/GUI-CONTAINER.md`。
+- **Q-028 关闭**：wiki 收件箱已填拍板（`resolve_inbox.py` → `OK S7-20261221-033631`）；协作板 §4 追加答复行。**Q-027 仍待拍板**（`/redtale` 根节点 OP-only；箱子 GUI 要让普通玩家打开还需定入口：右键物品 / 低权限命令）。
+- **API 核对（`javap` 21.1.257 `server-1.21.1-…-srg.jar`）**：`ChestMenu(MenuType<?>, int, Inventory, Container, int)` public；`MenuType.GENERIC_9x1`…`GENERIC_9x6` public static；`clicked(int, int, ClickType, Player)` / `quickMoveStack(Player, int)` / `stillValid(Player)` 可 override；`ServerPlayer#openMenu(MenuProvider)`；`net.minecraft.world.SimpleMenuProvider(MenuConstructor, Component)`。原版按 MenuType 自动开 `ChestScreen`，无需客户端注册。
+- **派 T-0184**（在制品 **1/3**，C142）：新建 `ui/ChestMenuBase.java`（≤120 行，**只读**箱子菜单底座；`open(ServerPlayer, Component title, int rows, List<ItemStack> buttons, BiConsumer<ServerPlayer, Integer> onClick)`；`clicked` 不调 super、仅顶格左键回调）；不接命令、不接线、不碰 `RedtaleCommand.java`。验收三条（构建 jar 含类 / 形态 grep / 工作区 2 条）。T-0185（`/redtale uitest` 演示命令 + 1 行接线 + S7 真机截图）待 T-0184 VERIFIED 后派。
+- **界面顺序**（`docs/GUI-CONTAINER.md` §5）：底座 → uitest 演示 → 属性面板（6 行分页列 66 条自建属性）→ 技能树（节点 = 槽位）→ 孔位 / 词条面板 → 法力条 HUD（action bar / boss bar，非箱子）。
+- **七门禁**：收尾复核全 0。
+
+### §13.194 R193 的三条口径（拍板即回写 / 原地基不引 owo / 箱子界面边界）
+
+| 编号 | 口径 |
+|---|---|
+| R193-a | **Aki 拍板后立刻回写决策**：聊天里拍板 → D 表原地修订（保留原案痕迹）+ wiki 收件箱填拍板 + 协作板 §4 追加答复行 + 方案文档，不只记在轮次日志里。 |
+| R193-b | **GUI 地基用原版箱子，不引 owo**：零客户端代码、零新前置；一个只读 `ChestMenuBase` 底座即可开属性面板 / 技能树；出现箱子做不了的控件再议 owo（Q-028 关闭）。 |
+| R193-c | **箱子界面只有 9 列 × 1~6 行**（最多 54 格），无自定义背景 / 控件：交互靠点击槽位回调，长文本靠 item lore；玩家入口权限（Q-027）未定前 `/redtale` 仍 OP-only。 |
