@@ -8930,7 +8930,7 @@ fi
 
 ---
 
-### T-0184 · [OPEN] 箱子菜单底座 `ui/ChestMenuBase.java` —— 原版箱子界面的服务端只读底座（D30 修订），C142
+### T-0184 · [VERIFIED] 箱子菜单底座 `ui/ChestMenuBase.java` —— 原版箱子界面的服务端只读底座（D30 修订），C142
 
 - 派单：S7 · 2026-12-21 03:4x（R193）、在制品 **1/3**（本卡）
 - 背景（R193）：2026-12-21 03:40 Aki 拍板「就按原版插件的原版箱子界面做 GUI 即可，以后不够用再考虑 owo」（Q-028 关闭；D30 修订，见 `docs/GUI-CONTAINER.md`）。已用 21.1.257 `server-srg.jar` `javap` 核：`ChestMenu(MenuType<?>, int, Inventory, Container, int)` public；`MenuType.GENERIC_9x1` 到 `GENERIC_9x6` public static；`AbstractContainerMenu#clicked(int, int, ClickType, Player)` / `quickMoveStack(Player, int)` / `stillValid(Player)` 可 override；`ServerPlayer#openMenu(MenuProvider)` public；`net.minecraft.world.SimpleMenuProvider(MenuConstructor, Component)` public。原版箱子 = 零客户端代码、零新前置（不装 owo）。**本卡只做底座类，不接命令、不接线**（演示命令 / `/redtale uitest` 留给 T-0185）。
@@ -8964,6 +8964,52 @@ fi
   2. **形态**：`wc -l` 新类 **≤120**；`grep -c "extends ChestMenu"` = **1**；`grep -c "GENERIC_9x6"` = **1**；`grep -c "SimpleMenuProvider"` = **1**；`grep -c "onClick.accept"` = **1**；`grep -cE "net\.minecraft\.client|super\.clicked|ResourceLocation"` = **0**；`python tools/check_commands.py | tail -1` 为 `共 1 份命令树 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
   3. **工作区**：`git status --porcelain -- src docs` 恰 **2 条**（新类 + `docs/TASKS.md`）；若跑了构建则整体 **3 条**（多 `build/libs/…jar`）。
 - **真机验收（S7 跑，S8 不跑）**：T-0185 接线后真机 `/redtale uitest` 开 3 行箱子 → F2 截图；点击按钮聊天栏收到回调消息；点击槽位不移动物品。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-21 04:02 · 完成 · 新建 `src/main/java/com/redtale/project/ui/ChestMenuBase.java`（67 行，逐字签名 + clamp[1,6] + 只读点击回调）· 改本卡状态/进度 · 构建 EXIT=0 · jar 新类 1；形态 wc 67 / extends ChestMenu 1 / GENERIC_9x6 1 / SimpleMenuProvider 1 / onClick.accept 1 / 禁词 0；check_commands 0 条、check_all 93/93 红 0；git src docs 2 条、整体 3 条（含已跟踪 jar）。真机 UI 留 S7（T-0185 接线后）。
+- 2026-12-21 04:1x · **S7 验收 → VERIFIED（S8 零偏差）**：构建取锁 `gradle build --offline` EXIT=0（UP-TO-DATE 852ms；jar 768721 B / md5 `48ab094b…`，`unzip -l` 含 `ui/ChestMenuBase.class` 1 个、5374 B、04:02）；形态：`wc -l` 67、`extends ChestMenu` 1、`GENERIC_9x6` 1、`SimpleMenuProvider` 1、`onClick.accept` 1、禁词 0、`check_commands` `共 1 份命令树 · 0 条问题`、`check_all` `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`git status --porcelain -- src docs` 2 条、整体 3 条。逐行读码确认：clamp[1,6]、TYPES 6 项、SimpleContainer(rows*9)、只读 clicked 仅 PICKUP 左键回调、quickMoveStack 返回 EMPTY、stillValid true。真机留 T-0185 接线后。
+
+---
+
+### T-0185 · [OPEN] tooltip 模板解析器 `core/config/TooltipSpec.java`（Q-025），C143
+
+- 派单：S7 · 2026-12-21 04:2x（R195）；在制品 **1/3**（本卡）。
+- 背景：Aki 拍板 tooltip 文案改 JSON5 可编辑且护甲补属性行（Q-025 关闭）。设计见 `docs/TOOLTIP-CONFIG.md`。本卡只写 L1 纯解析类，不接线（接线归 S7）。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/config/TooltipSpec.java`（新建，≤180 行）
+  - `docs/TASKS.md`（只改本卡状态行与进度行）
+- 禁止：改其它文件 / 读盘写盘 / 打日志 / import MC 或 NeoForge 类 / 加 Python 尺 / 并入 DisplaySpec。
+- 接口（逐字，不得改）：
+  ```java
+  package com.redtale.project.core.config;
+
+  public final class TooltipSpec {
+      public static final String PATH = "tooltip.json5";
+
+      public record Form(boolean showArmorStats, String damage, String speed, String dps, String breakdown,
+                         String affixes, String abilities, String sockets, String gem, String set,
+                         String action, String stat, String source) {}
+
+      public static final Form DEFAULT = ...;
+
+      public static Form parse(java.util.List<ConfigFile> configs, java.util.List<String> warnings);
+
+      public static String render(String template, java.util.Map<String, String> values,
+                                  java.util.List<String> warnings);
+  }
+  ```
+- 行为：
+  1. DEFAULT：showArmorStats=true，12 个模板取 `docs/TOOLTIP-CONFIG.md` §3 默认值，source 为空串。
+  2. parse：configs 为 null 或无 PATH 匹配时返回 DEFAULT 且零告警；找到文件时 source=PATH。
+  3. 根不是对象：告警一条并回默认值（source=PATH）。
+  4. 顶层只认 show_armor_stats 与 formats；其它键告警并忽略。
+  5. show_armor_stats：缺省为 true；非布尔告警并回落 true。
+  6. formats：非对象告警且全用默认；键不在 11 个模板名内告警忽略；值非字符串告警并保留默认；空串合法表示隐藏该行；缺键用默认。
+  7. render：template 为 null 返回空串；把 {name} 换成 values 的值；缺键原样保留并告警一次；values 为 null 当空表；warnings 可为 null。
+- 验收（三条）：
+  1. 构建取锁：`gradle build --offline` EXIT=0；`unzip -l build/libs/redtale_project-0.1.0.jar | grep -c "TooltipSpec"` >= 1。
+  2. 形态：`wc -l` <= 180；`grep -cE "^import (net\.minecraft|net\.neoforged)"` = 0；`grep -c "record Form"` = 1；`grep -c "public static Form parse"` = 1；`grep -c "public static String render"` = 1；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  3. 工作区：`git status --porcelain -- src docs` 恰 2 条（新类 + `docs/TASKS.md`）；跑了构建则整体 3 条。
+- 真机验收（S7 跑，S8 不跑）：接线后真机 `/redtale reload` 改模板生效并 F2 截图。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -9065,7 +9111,7 @@ fi
 
 | C94 | 剩 5 条技能**无玩家获取路径**，且**已无合法宿主**（R148 新开；第一批 T-0143、第二批 T-0144 均 VERIFIED，R150 判为受阻） | R150 现查：15 份 items 里带 `abilities` 的只有 6 件（longsword/dagger/battlestaff/greataxe/spear/warhammer），**其余可挂技能的武器已用尽**，`demo_robe` 按白板化边界不许动、`t_test_sword`/`t_upg_sword` 是夹具不许动。剩 5 条：`arc_bolt`（带 `mana_cost 40`）/ `blood_mend` / `ember_burst`（`health_below 0.9` 条件门）/ `ember_ward` / `void_grasp`。**继续派第三批只有两条路**：① C96 拍板「护甲可当法器」→ 4 件防具可挂；② 新增武器内容（超出当前 14 基底 + 15 件的示范规模）。两条都要 Aki 拍板，**本轮不派** | C96 / Aki |
 | C95 | ~~（S7 独占）右键技能分支无真验面~~ → **判为重复，R150 收口不派**：`/redtale skill use "<内容id>"`（R30 落地的 K7 探针）本来就是「FakePlayer 持真物品走 `ItemStack#use` 全链」，含 `ContentItem#use` 的 `ServerPlayer` 门（`FakePlayer` 就是 `ServerPlayer` 子类）、冷却拦截、`cooldown_reduction`。R150 实测六把武器 6/6 全过 ⇒ **M5 出口第 4 层已验，不再欠 D-02**。教训：R148-b/R149-b 在没查命令树的情况下写下「只能等玩家」，与 R149-a 同源 | 无 |
-| C96 | （等 Aki 拍板）**护甲能否当法器**：四件防具与 `demo_robe` 现在都不是施法入口；`ContentItem` 顺序 `use`→`repair`→`abilities` 使防具挂技能在技术上可行 | 需求属玩法决策（D 级），不自行放开 | Q 待开 |
+| C96 | **护甲能否当法器** → **Aki 2026-12-21 拍板：护甲可以挂技能**（已收口） | `ContentItem#use` 无基底门（use→repair→abilities）、`ItemFactory` 全基底透传 abilities、`check_items` 不按基底限、tooltip 已列 `技能 N` 行 ⇒ 技术上已通，只差内容给护甲写 `abilities` 并真机验右键施放 | 无 |
 | C97 | ~~8 只模板怪里 **5 只仍无自然刷怪入口**（R150 新开）~~ → **T-0145（R150 派 / R151 验，3 只）/ T-0146（R151 派，→5 只）** | R151 验后 3 只有自然入口（`ember_guard` / `frost_archer` / `ash_caster`，`reload` 81→83、`spawn list` 3 条、`probe` 逐条判据齐）；本卡拆出第二批 T-0146（`skeleton`→`bone_summoner`、`goat`→`iron_horn_charger`）→ 5 只。剩 3 只转 **C98** | C98（剩 3 只） |
 | C98 | 8 只模板怪里 **3 只仍无自然刷怪入口**（R151 新开）：`stone_footman` / `gale_harrier` / `gloom_moth` | 三条各有硬约束：① `stone_footman`（melee）最自然的 `match` 是 `zombie`/`husk`，但已被 `overworld_night_elite`（priority 100）占满 —— 要写就得先定「重叠优先级语义」（谁先判、被拒后是否让给下一条），属规则语义决策；② `gale_harrier`（flyer）只能接 `phantom`，而幻翼只在玩家长期不睡时生成 ⇒ 规则永远难命中，属「配了等于没配」；③ `gloom_moth`（ambient）接 `bat`，但 C71 明确 `drops` 留空、纯装饰，替换原版蝙蝠会破坏洞穴氛围且无可验产出。**不派的理由**：三条都不是「写份 JSON5」能收口的，需要先定语义（重叠优先级 / 是否接受极低命中率 / 氛围怪要不要进世界）| Aki 或 C97 后续 |
 
@@ -9121,7 +9167,8 @@ fi
 | C139 | **附魔实体效果类型注册面零命令观测**（R187 新开）→ **T-0181（R187 派）** | R183-a 注册表面链第五张之后只剩 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`：`ScriptedEnchantmentEffect.ID`（`redtale_project:scripted`，D32 唯一自定义 `EnchantmentEntityEffect`）只有 `GameHooks:66-71` 启动日志一行，无命令面、不能 `execute store result` 断言；`RegisterEvent` 晚于冻结即静默缺席，附魔 JSON5 全部 scripted 效果加载失败而离线尺全绿。派 T-0181 `/redtale fxreg`：新建 `EnchantEffectRegCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行，单面只读 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`（本 ns 条数 / `containsKey(ScriptedEnchantmentEffect.ID)` / 反向多出），返回本 ns 条数，禁抄 `"scripted"` 字面量、常数 `1`、`fromNamespaceAndPath` | 收口（T-0181 VERIFIED，R188 验真机单行 + 读数 1） |
 | C140 | **实体默认属性表上「自建属性挂没挂」零命令观测**（R188 新开，C135 转正）→ **T-0182（R188 派）** | `RedtaleAttributes` 类注释第 2 条「注册了不等于实体有」；`EntityAttributeModificationEvent`（`RedtaleAttributes.java:86-97`）只有启动日志一行（`属性挂载完成：N 个实体类型 × 66 条…`），无命令面。三条静默路径：① 事件没挂上/bake 顺序错 ⇒ 8 原型 + 玩家缺整批自建属性、`MobSpec.attributes` 的 `ADD_VALUE` 落空而 `attrreg`/`entityreg` 照绿；② `EntityAttributeCreationEvent` 的 `event.put`（`RedtaleEntities.onAttributes`）覆盖修补表 ⇒ 该原型整批缺；③ 逐条缺口看不出来。`javap` 已核 `DefaultAttributes.getSupplier` 走 `CommonHooks.getAttributesView()`、`AttributeSupplier#hasAttribute(Holder)` 为 public。派 T-0182 `/redtale attrattach`（`AttributeAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；逐原型 `RedtaleEntities.ALL` × 逐条 `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`，首行 `[redtale] 属性挂载面：原型 <types> 条 · 自建属性 <per> 条 · 已挂 <attached>/<total> 处`，返回 `attached`；禁抄 `66`/`8`/`528` 与原型名） | 已收口（T-0182 VERIFIED，R189 S7 自做自验：真机单行逐字 + 读数 528） |
 | C141 | **玩家实体身上「挂没挂」66 条自建属性**（R189 新开，T-0182 残口）→ **T-0183（R189 派）** | T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL` 8 个模组原型；`EntityType.PLAYER` 不在 `RedtaleEntities.ALL` 里，`onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 含玩家。若玩家被漏/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板/装备 stats/技能贡献全落空）而 `attrreg`/`entityreg`/`attrattach` 三面全绿。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`。派 T-0183 `/redtale playerattach`（`PlayerAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`，返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`AttributeAttachCommand.java` 不动） | 已收口（T-0183 VERIFIED，R190 验：真机 1 启 1 停单行逐字 `自建属性 66 条 · 已挂 66/66 处`、读数 66）。**注（R190 附）**：同一轮 S7 以 `/redtale mob spawn stone_footman` 生成活体后逐条 `attribute @s redtale_project:<id> get` 66/66 命中（C135 同轮收口） |
-| C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。信号源已核（javap 21.1.257）：构造器、`MenuType.GENERIC_9x1..6`、`clicked/quickMoveStack/stillValid` 可 override、`ServerPlayer#openMenu`/`SimpleMenuProvider`。后续：T-0185 `/redtale uitest` 演示接线（S7 真机截图后）→ 属性面板 → 技能树 → 孔位面板 | 无 |
+| C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派 / R195 验 VERIFIED）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。`ui/ChestMenuBase.java` 已收口。后续：`/redtale uitest` 演示接线（编号顺延）→ 属性面板 → 技能树 → 孔位面板 | 无 |
+| C143 | **tooltip 配置线**（R195 新开）→ **T-0185（R195 派）** | Aki 2026-12-21 拍板（Q-025 关闭）：护甲/饰品补属性行；tooltip 文案改 `tooltip.json5` 可编辑、热重载。设计 `docs/TOOLTIP-CONFIG.md`。先派 L1 纯解析 `core/config/TooltipSpec.java`；接线（`RedtaleCore` + `ContentTooltip`）归 S7 下一张 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

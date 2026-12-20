@@ -4283,3 +4283,19 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 |---|---|
 | R194-a | `/redtale` 根名独占：只归 `redtale_project`；同系列模组用 `redtale_<系列>`。Brigadier 同名根会静默合并，权限门取先注册者。 |
 | R194-b | `/redtale` 保持 OP-only（Q-027 关闭）：根节点权限不改，玩家侧信息入口走 D30 箱子 GUI。 |
+## R195 · 2026-12-21 04:04~04:3x · 验 T-0184 VERIFIED + Aki 三项（C96 护甲可挂技能 / Q-025 tooltip 改 JSON5 可编辑 / 新附魔不更客户端答复）+ 派 T-0185
+
+- **T-0184 → VERIFIED**（S8 04:02 交付，零偏差）：构建取锁 EXIT=0（UP-TO-DATE 852ms；jar 768721 B / md5 48ab094b…，`ui/ChestMenuBase.class` 1 个、5374 B）；形态：wc 67、extends ChestMenu / GENERIC_9x6 / SimpleMenuProvider / onClick.accept 各 1、禁词 0、`check_commands` 0 条问题、`check_all` 93/93；工作区 src docs 2 条、整体 3 条。逐行读码与卡面一致。真机 UI 留 T-0185 接线后。
+- **C96 关闭（Aki 拍板：护甲可以挂技能）**：无需改码：`ContentItem#use` 无基底门（use→repair→abilities），`ItemFactory` 全基底透传 abilities，`check_items` / `check_ability_refs` 不按基底限，`ContentTooltip` 已列技能行。剩下只是内容卡（给一件护甲写 abilities + 真机右键施放验证），后续排。
+- **Q-025 关闭（Aki 拍板：护甲/饰品 tooltip 补属性行 + 文案改 JSON5 可编辑）**：设计落 `docs/TOOLTIP-CONFIG.md`（schema、11 个模板行、占位符表、show_armor_stats 默认 true）。开关仍归 `display.json5`，`tooltip.json5` 只放模板与 show_armor_stats（不双写）。派 **T-0185**（C143，S8）：`core/config/TooltipSpec.java` L1 纯解析与 render；接线（RedtaleCore + ContentTooltip）归 S7 下一张。
+- **新附魔能否不更新玩家客户端（Aki 问）**：能（机制层面）。1.21.1 附魔是 datapack 注册表项，服务器在配置阶段把注册表（含 enchantment）同步给客户端；新加一种附魔 = 写 JSON5 → 生成 datapack → 服务端重启（实测新增附魔需重启）→ 玩家用现有客户端重连即收到，不换 jar。两条约束：① 不能新增自定义组件/实体效果类型（类型注册表冻结；现 jar 已含 redtale_project:scripted 与其实体效果类型）；② 中文名/描述要 lang，走服务器资源包下发（不换 jar）。真机「旧客户端 + 新附魔」尚未实测，列待验。
+- **派单/在制品**：T-0184 VERIFIED 后 WIP 0；派 T-0185（WIP 1/3）。本轮仅构建 1 次（取锁/删锁），未启测试服，正式服未动。
+- 七门禁全 0。
+
+### §13.195 R195 三条口径
+
+| 编号 | 口径 |
+|---|---|
+| R195-a | **新增附魔不换客户端**：附魔条目走 datapack 注册表同步；仅限组合既有组件/实体效果类型（类型注册表冻结），中文名走服务器资源包 lang。 |
+| R195-b | **tooltip 文案与开关分家**：模板与 show_armor_stats 归 `tooltip.json5`；show_dps 等开关仍归 `display.json5`。 |
+| R195-c | **护甲挂技能是内容层**：`ContentItem#use` 无基底门，护甲写 abilities 即可右键施放（待真机内容卡验证）。 |
