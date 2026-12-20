@@ -39,6 +39,8 @@ S7 派单 → OPEN → (S8 领) DOING → (S8 自测) DONE → (S7 验) VERIFIED
    提交信息以轮次号开头，dev 侧靠 `git log --oneline` 对齐 `PLAN.md` §13 台账。
    `build/` `.gradle/` `.queue/` `logs/` `.workbuddy/` 已在 `.gitignore`，**不要 `git add -f` 手工塞进去**。
 
+10. **界面类改动必须真机实测留图**（2026-12-21 R192 加）：玩家看得见的界面（tooltip、聊天栏命令、GUI/HUD），S7 验收必须真机客户端跑一遍并用游戏内 F2 截帧，图存 `docs/art/ui/`、结论写 `docs/UI-CLIENT-TEST.md`；不得用 RCON/控制台输出替代玩家视角，且须覆盖失败态（无权限 / 参数错），只截成功态不算验过。
+
 ## 3. 构建锁（S7 / S8 共用）
 
 两边都会跑 `gradle build --offline`，同一 build 目录会互锁/覆盖产物。规则：

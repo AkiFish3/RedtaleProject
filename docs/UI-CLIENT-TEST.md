@@ -1,0 +1,58 @@
+# 真机客户端 UI 实测规程（S7 维护）
+
+> 目的：**每个玩家能看见的界面都必须真机跑一遍、F2 截图、记可用性结论**。
+> 不能拿 RCON 控制台输出代替玩家视角——R192 已经抓到一条只有真机才暴露的事实（见 §3）。
+
+## 1. 启动与接线（一次完整巡检）
+
+| 步 | 命令 / 动作 | 备注 |
+|---|---|---|
+| 1 | 测试服 `E:/server-test`：`java -Xms2G -Xmx4G ... @libraries/net/neoforged/neoforge/21.1.257/win_args.txt nogui > console-r<NNN>-ui.log 2>&1`（后台） | 看重定向日志的 `Done (`；4 条 RecipeManager ERROR 是他模噪声 |
+| 2 | 客户端模组对齐：`E:/client/rt-test/mods/` 必须有 `E:/server-test/mods/` 的**全部** jar（除本模组自己用最新构建），外加 `[前置]SimplyTooltips-neoforge-0.1.5.jar`（取自 `E:/client/赤物语N客户端-0.0.1/.minecraft/mods/`） | 缺 BetterCombat/GlitchCore → 登录即断（通道不匹配）；缺 simplytooltips → 客户端 ModLoadingCrash |
+| 3 | 客户端 jar 同步：`cp E:/RedtaleProject/build/libs/redtale_project-0.1.0.jar E:/client/rt-test/mods/`，核对 md5 | 旧 jar 会读到旧内容 |
+| 4 | 启动客户端：`cd E:/client/rt-test && python launch.py 127.0.0.1:25567 > client_r<NNN>.log 2>&1`（后台） | `launch.py` 带 `--quickPlayMultiplayer`，自动进服；`--username AkiTest` |
+| 5 | 等 `console-r<NNN>-ui.log` 出现 `AkiTest joined the game` | 约 60~90s（title → 资源重载 → 登录） |
+| 6 | RCON 发物品：`python tools/rcon.py --server E:/server-test "execute as AkiTest run redtale give demo_longsword"` | `give` 需要玩家上下文；控制台直跑会 `give 需要玩家上下文`。RCON 源权限 4，`execute as` 不改权限 |
+| 7 | 注入输入 / 截图（§2） | |
+| 8 | 收尾：客户端 **按 PID** `taskkill //PID <pid> //F`（`-Xms1G` 那个 java）；`rcon deop AkiTest`（如果 op 过）；`rcon stop`；确认 `25567/25577` 已释放、正式服 `25565/25575`（PID 46640）未动 | **绝不按映像名杀 java** |
+
+## 2. 输入注入（RDP 会话锁定时的可用办法）
+
+本机 1920x1080 桌面存在（`GetSystemMetrics` 正常），但会话处于锁屏态：`SetForegroundWindow` 返回 **0**，`keybd_event`/`mouse_event` 送不到 GLFW。**改向客户端窗口 PostMessage** 成功（GLFW 3.3.3 的 windowProc 直接更新 `window->keys[]` / `virtualCursorPos`，Minecraft 每 tick 轮询 `glfwGetKey`）：
+
+```python
+# 找窗口：EnumWindows 里标题含 "Minecraft NeoForge" 且含 "多人游戏" 的那个（进服后标题会带服务器类型）
+h = hwnd
+def key(vk, scan, hold=0.07):          # 例：T=0x54/0x14  E=0x45/0x12  Enter=0x0D/0x1C  F2=0x71/0x3C
+    lp = (scan << 16) | 1
+    u.PostMessageW(h, 0x100, vk, lp); time.sleep(hold); u.PostMessageW(h, 0x101, vk, lp | 0xC0000000)
+def typ(text):                          # 文字（聊天栏）走 WM_CHAR
+    for ch in text:
+        u.PostMessageW(h, 0x102, ord(ch), 1); time.sleep(0.02)
+def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUSEMOVE
+    u.PostMessageW(h, 0x200, 0, ((y & 0xFFFF) << 16) | (x & 0xFFFF))
+```
+
+- 发聊天命令：`T` → 等 0.45s → `typ("/redtale ...")` → `Enter`。
+- 背包悬停：`E`（VK 0x45）打开背包 → `move()` 到槽位中心（1280x720 窗口、GUI scale 3：创造背包快捷栏第 1 格约 `(410, 515)`，相邻 +43px）。
+- 截图：**发 `F2`（0x71）**，游戏自己把帧缓冲存进 `E:/client/rt-test/screenshots/YYYY-MM-DD_HH.mm.ss.png`（1280x720）。**不要用桌面 BitBlt**（锁屏态抓到全黑）。
+- 已知副作用：创造背包截图里 tooltip 靠近屏幕下沿时，底部几行会被屏幕裁掉（`01`/`03`/`04` 的孔位/套装行）。
+
+## 3. 实测记录
+
+### R191（03:10~03:20）物品 tooltip
+- 5 件内容 tooltip 真机渲染：`docs/art/ui/01~05`；HUD `00`。
+- 结论：tooltip 文本与服务端 `/redtale tooltip` 同一段 `ContentTooltip` 逻辑，数值同源；图标仍是原版占位贴图（D10 真美术未开工）。
+- 未验：客户端目录无 `config/redtale_project/display.json5`，tooltip 走默认口径（DPS 关）；「客户端自己 `client.json5` 切 DPS/属性明细」没有真机证据。
+
+### R192（03:32~03:36）聊天栏命令面
+- **真机发现**：普通（非 OP）玩家在聊天栏输入 `/redtale items` → 客户端报「未知或不完整的命令。位于第 1 个字符：/」（`docs/art/ui/13_chat_nonop_unknown.png`）。根因：`RedtaleCommand.register` 根节点 `.requires(src -> src.hasPermission(2))`，命令树对非 OP 不下发；RCON 源权限 4 所以控制台一直正常。→ **语义要定**：`/redtale` 继续 OP-only（管理面），还是要给玩家一个低权限子入口（如 `/redtale tree` / 属性查看）？现状 = 玩家完全打不开 `/redtale`。
+- `op AkiTest` 后实测可用并截图：`/redtale items`（06）、`display`（07）、`attr`（08）、`attr "redtale_project:physical_damage"`（09）、`socket list`（10）、`tree list`（11）、`tree state "mage_arcane"`（12）、`give`（见 12 同屏）。全部有输出、无红字。
+- 参数形态：`attr <id>` / `tree state <id>` / `tree info <id>` 的 id 走 `StringArgumentType.string()`，带引号或直接写 `redtale_project:physical_damage` 均可；`tree state` 必须带树 id，缺参报红（R192 已见，实测 `/redtale tree state mage_arcane` 大白字无输出/红字 → 需引号 `"mage_arcane"`）。
+- `give` 发放后快捷栏出现新剑（占位贴图为铁剑）。
+
+## 4. 现有界面清单 & 待测清单
+
+**已存在**：物品 tooltip（已测）；聊天栏 `/redtale *` 文本输出（OP，已测 8 条）；原版容器界面（未测，非本模组内容）。
+
+**尚无代码**（`grep -rlE "extends Screen|openScreen|GuiGraphics|RenderGuiEvent|RegisterGuiLayers" src/main/java` 命中 **0 个文件**；`neoforge.mods.toml` 无 owo 依赖）：D30 的技能树界面、属性面板、物品编辑界面、法力条 HUD。落地后必须按本规程实测并补截图（空态 / 正常态 / 加点成功 / 加点失败 / 重载后状态）。

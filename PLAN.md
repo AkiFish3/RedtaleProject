@@ -4234,3 +4234,23 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R190-a | **NBT `attributes` 列表不列默认基值实例**：`base = 0` 且无修饰符的自建属性不出现在 `data get entity @s attributes`，但 `/attribute @s <id> get` 读得到 `0.0`。判「实体身上有没有这条属性」逐条 `/attribute get`，不能数 NBT 列表（否则把正常态误判为缺挂）。 |
 | R190-b | **supplier 层与活体实例层是两个观测面**：`DefaultAttributes.getSupplier(type)`（`attrattach`/`playerattach` 所验）是默认属性表；spawn 出来的活体实例是第二层。两层都有证据才叫「属性挂载闭环」，不能拿一层绿替代另一层。 |
 | R190-c | **启动期日志行可能不进 console stdout 捕获**：`modloading-sync-worker` 线程的 `属性挂载完成：…` 行只在 `logs/latest.log`（与 debug.log）可见，console 重定向文件里没有 —— 交叉证据应去 `logs/latest.log` 查，不能因 console 缺行就判「没打」。 |
+
+
+## R192 · 2026-12-21 03:1x~03:4x · 真机客户端界面实测（tooltip 6 张 + 聊天命令面 8 张）+ 落规程 `docs/UI-CLIENT-TEST.md` + 真机发现 `/redtale` 根节点 OP-only + 界面代码现状 = 0
+
+- **用户要求（03:2x）**：看「游戏内由程序渲染的界面」（不是生图模型）、问「编辑界面等」，并要求把「各界面实际可用性真机实测 + 多截图」写进工作安排。
+- **现状（真机 + 源码双证据）**：`grep -rlE "extends Screen|openScreen|GuiGraphics|RenderGuiEvent|RegisterGuiLayers" src/main/java` 命中 **0 个文件**，`neoforge.mods.toml` 无 owo 依赖 ⇒ D30 的 owo GUI（技能树 / 属性面板 / 物品编辑 / 法力条）**零代码**，「编辑界面」当前没有画面可截，如实告知。现有可截界面只有：物品 tooltip（`ItemTooltipHook` + `ContentTooltip`）、聊天栏 `/redtale *` 文本输出、原版创造背包。
+- **真机截图（`docs/art/ui/`，F2 截帧 1280×720）**：R191 物品面 6 张（`00_ingame_hotbar` / `01_sword_tooltip` ~ `05_dagger_tooltip`）；R192 命令面 8 张（`06_chat_items` / `07_chat_display` / `08_chat_attr_all` / `09_chat_attr_one` / `10_chat_socket_list` / `11_chat_tree_list` / `12_chat_tree_state` / `13_chat_nonop_unknown`）。
+- **真机发现**：非 OP 玩家聊天栏 `/redtale items` → 客户端红字「未知或不完整的命令。位于第 1 个字符：/」（`13_chat_nonop_unknown.png`）。根因：`RedtaleCommand.register` 根节点 `.requires(src -> src.hasPermission(2))`，命令树对非 OP 不下发；RCON 源权限 4，此前控制台验收全绿却看不见这条。`op AkiTest` 后 8 条命令全部有输出、无红字。
+- **落规程**：`docs/UI-CLIENT-TEST.md`（8 步启动接线 / 锁屏态 PostMessage 注入 + F2 存帧 / 实测记录 / 界面清单与待测清单）+ `docs/TASKS.md` §2 第 10 条（界面类改动必须真机实测留图，不得用控制台输出替代玩家视角）。
+- **待拍板（已进 wiki 收件箱）**：Q-027 `/redtale` 根权限（默认 A：保持 OP-only，玩家入口以后走 GUI）；Q-028 D30 的 owo-lib 投放到测试服与 rt-test 客户端 + D11 白名单是否补 owo（默认 A）。
+- **环境**：R191 测试服 1 启 1 停、R192 测试服 1 启 1 停；客户端均按 PID 收、`deop AkiTest`；`25567/25577` 已释放，正式服 `25565/25575`（PID 46640）未动；客户端 `mods/` 从仅 1 个 jar 补齐到与测试服全量对齐 + `SimplyTooltips`（否则登录断 / 崩）。
+- **七门禁**：本轮无源码改动，收尾复核全 0。
+
+### §13.193 R192 的三条口径（控制台绿不等于玩家绿 / 真机接线前提 / 失败态截图）
+
+| 编号 | 口径 |
+|---|---|
+| R192-a | **控制台绿不等于玩家视角绿**：`/redtale` 根节点 `.requires(hasPermission(2))` 对非 OP 整棵树不下发，RCON（权限 4）验再多命令也发现不了；凡玩家可见入口，必须用非 OP 账号在真机客户端试一次。 |
+| R192-b | **真机界面验收依赖完整接线**：客户端 `mods/` 要与测试服全量对齐（缺 BetterCombat / GlitchCore 登录即断），再加 `SimplyTooltips`（否则 ModLoadingCrash）；锁屏会话只能 `PostMessage` 注入 + 游戏内 F2 存帧，桌面 BitBlt 抓到的是黑屏。 |
+| R192-c | **界面验收要留失败态的图**：`13_chat_nonop_unknown.png` 比成功态截图值钱 —— 验收截图至少覆盖正常态与无权限 / 参数错等失败态；只有成功态不算验过。 |
