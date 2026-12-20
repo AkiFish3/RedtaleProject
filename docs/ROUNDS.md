@@ -204,3 +204,4 @@
 | R193 | Aki 03:40 拍板 GUI 用原版箱子界面（D30 修订，Q-028 关闭）；javap 核 `ChestMenu` / `GENERIC_9x1..6` / `clicked` / `SimpleMenuProvider`；落 `docs/GUI-CONTAINER.md`；派 T-0184 `ui/ChestMenuBase.java`（在制品 1/3） | `docs/GUI-CONTAINER.md` |
 | R194 | Q-027 关闭：/redtale 保持 OP-only（Aki 拍板）；brigadier 1.3.10 同名根静默合并且保留先注册者 requires → 根名 redtale 独占（同系列用 redtale_<系列>）；落 CONTRACTS 4.165 + PLAN 13.194；T-0184 仍 OPEN，在制品 1/3 | `docs/CONTRACTS.md` |
 | R195 | 验 T-0184 VERIFIED（箱子菜单底座：jar 768721 B、ChestMenuBase.class 1、wc 67、check_commands 0、check_all 93/93）；Aki 三项：C96 关闭（护甲可挂技能，技术已通）、Q-025 关闭（护甲补属性行 + tooltip 文案改 tooltip.json5 可编辑，落 docs/TOOLTIP-CONFIG.md）、新附魔不更客户端=可（datapack 注册表同步，仅限既有组件类型）；派 T-0185 TooltipSpec 解析器（WIP 1/3） | `docs/TOOLTIP-CONFIG.md` |
+| R196 | Aki 04:15 拍板「多预制效果包进 jar 给附魔/技能用」→ 盘清：SKILLS 25 条原语 11 已注册 + slow 不做 + 剩 13 条 `—`；新开 C144 效果原语预制线（13 条）/ C145 条件触发器观察；派 T-0186 `ignite` 原语（S8，新建 IgniteEffect + Builtins +2 + check_scripts EFFECTS +1），在制品 2/3 | `docs/TASKS.md` |

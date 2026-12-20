@@ -9014,6 +9014,52 @@ fi
 
 ---
 
+### T-0186 · [OPEN] `ignite` 原语 —— 减益类第 2 条（M5 / D17，效果包预制第 1 条），C144
+
+- 派单：S7 · 2026-12-21 04:4x（R196）；在制品 **2/3**（T-0185 + 本卡）。
+- 目标：`docs/SKILLS.md` §4 第 20 条 `ignite`（当前状态 `—`，效果包预制线 13 条的第 1 条）。全仓没有任何「点燃」手段：内容写 `{type:"ignite"}` 只在运行期报未注册原语。本卡只做 `ignite` 一条原语，不改 `docs/`、不加内容卡。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/IgniteEffect.java`（**新建**，≤140 行）
+  - `src/main/java/com/redtale/project/core/script/builtin/Builtins.java`（**只加 2 行**：一行注释 + `registries.register(new IgniteEffect());`；不改 `registerAll` 任何已有行）
+  - `tools/check_scripts.py`（**只在 `EFFECTS` 集合加 1 个字符串 `"ignite",`**，不改任何检查逻辑；T-0171 的「Java 原语 ↔ 尺白名单」对账要求，不补则 `check_primitive_tables` 报「Java 实现了、尺里没有」）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（按 §2 通用授权，不列入独占清单，避免与同时在制品的 T-0185 撞 `check_ownership`）。
+- 禁止：不改其它任何文件（含 `docs/SKILLS.md`、`DebuffEffect.java`、`ScriptContext.java`、`ScriptRegistries.java`、`EffectType.java`、`check_all.py`）/ 不读配置 / 不读盘写盘 / 不启停服 / 不新增 Python 尺 / 不加依赖 / 不调用 `hurt`（不结算任何伤害，火伤由原版着火 tick 处理）/ 不写 `MobEffect` / 不碰 `RedtaleCore`。
+- 接口（**逐字给定，不得改**）：
+  ```java
+  package com.redtale.project.core.script.builtin;
+
+  public final class IgniteEffect implements com.redtale.project.core.script.EffectType {
+      @Override public String id();          // 固定返回 "ignite"
+      @Override public String description(); // 一行中文参数说明，照 DebuffEffect 的写法
+      @Override public void run(com.redtale.project.core.script.ScriptContext ctx,
+                                com.google.gson.JsonObject args);
+  }
+  ```
+- 参数（`docs/SKILLS.md` §4 第 20 行）：
+
+  | 键 | 缺省 | 语义 |
+  |---|---|---|
+  | `target` | `target` | `caster` = 施法者；其余（含缺省）= 本次触发的受害者（`ctx.target()`）；与 `DebuffEffect` 同口径 |
+  | `seconds` | `4` | 着火秒数，整数/小数都收；`<=0` 或非有限跳过；上限 `3600` 秒（= 72000 ticks，与 `duration_ticks` 上限同顶） |
+
+- 行为（逐条照做，**不要自由发挥**）：
+  1. 目标 `pick` 与 `DebuffEffect#pick` **完全一致**：`args.target` 非字符串时 warnOnce `ignite 的 args.target 不是字符串，按缺省 target 处理` 后按 `target`；非 `caster` → `ctx.target()`（为 null 则继续回落）；否则 `ctx.hasPlayer() ? ctx.player()`；再否则 `ctx.vars().get("attacker") instanceof Entity e ? e : null`。
+  2. 取到的不是 `Entity` 或 `!who.isAlive()` → warnOnce `ignite 没有可用目标` 后 return（**不要求 `LivingEntity`**：着火字段在 `Entity` 上）。
+  3. `seconds` 读法：缺键 → `4.0`；有键但读不出数字（`args.get("seconds").getAsDouble()` 抛 `RuntimeException`，含 null/数组/对象/布尔）→ warnOnce `ignite 的 seconds 不是数字，按缺省 4 处理` 并用 `4.0`；`<= 0` 或 `!Double.isFinite` → warnOnce `ignite 的 seconds <= 0 或非有限，已跳过` 后 return；`> 3600` → 夹到 `3600` 并 warnOnce `ignite 的 seconds 超过上限 3600，已按 3600 处理`。
+  4. `ticks = Math.max(1, (int) Math.floor(seconds * 20.0D))`（与 `Entity#igniteForSeconds` 的 `floor(seconds × 20)` 同口径；极小正数也至少 1 tick）。
+  5. 执行只调 `who.igniteForTicks(ticks)`（21.1.257 `javap` 已核：`Entity#igniteForTicks(int)` public，内部只在更大时 `setRemainingFireTicks`，**只延长不缩短**已有着火时长）；**不自己调 `setRemainingFireTicks`、不调 `hurt`**。
+  6. 成功后 `LOG.info("[script] ignite · {} +{}t（{}s）", who.getName().getString(), ticks, seconds)`；告警走 `private static final Set<String> WARNED = ConcurrentHashMap.newKeySet()` 按**文案去重只打一次**（Logger 名 `RedtaleProject/Script`，照 `DebuffEffect`）。
+  7. 只用 `com.redtale.project.core.script` 包 + Gson + Minecraft 原版类 + `org.slf4j`，**零自有包依赖**（不 import `RedtaleCore`）。
+- 不要做：不做其它 12 条预制原语；不做按等级缩放（`enchant_level` 不读）；不做火焰免疫/抗性判定（原版着火 tick 自己处理）；不改 `docs/SKILLS.md` 第 20 行状态（S7 验收后改）；不做内容文件。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "script/builtin/IgniteEffect\.class$"` = **1**。
+  2. **形态**：`wc -l` `IgniteEffect.java` **≤140**；`grep -c "new IgniteEffect()" src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = **1**；`grep -c 'return "ignite"' .../IgniteEffect.java` = **1**；`grep -c "igniteForTicks" .../IgniteEffect.java` = **1**；`grep -cE "\.hurt\(|setRemainingFireTicks|RedtaleCore" .../IgniteEffect.java` = **0**；`git diff --numstat -- src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = `2 0`；`grep -c '"ignite"' tools/check_scripts.py` = **1**；`python tools/check_primitives.py | tail -1` = `共 1 份原语注册表 · 0 条问题`；`python tools/check_primitive_tables.py | tail -1` = `共 14 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**（多 `build/libs/…jar`）。
+- **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（`ignite` 打受害者 / `caster`）→ reload → 释放后查目标 `Fire` NBT / 着火 tick，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+
+---
+
 ## 6. 派单池（S7 用，S8 不看）
 
 **R63 盘点**：原 C2~C8 七条**全部已落地**（C2→T-0004、C3→T-0011、C4/T-0008、C5→T-0003、C6→T-0015、C7→T-0007、C8→T-0012），池子已清空重填。
@@ -9169,6 +9215,8 @@ fi
 | C141 | **玩家实体身上「挂没挂」66 条自建属性**（R189 新开，T-0182 残口）→ **T-0183（R189 派）** | T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL` 8 个模组原型；`EntityType.PLAYER` 不在 `RedtaleEntities.ALL` 里，`onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 含玩家。若玩家被漏/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板/装备 stats/技能贡献全落空）而 `attrreg`/`entityreg`/`attrattach` 三面全绿。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`。派 T-0183 `/redtale playerattach`（`PlayerAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`，返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`AttributeAttachCommand.java` 不动） | 已收口（T-0183 VERIFIED，R190 验：真机 1 启 1 停单行逐字 `自建属性 66 条 · 已挂 66/66 处`、读数 66）。**注（R190 附）**：同一轮 S7 以 `/redtale mob spawn stone_footman` 生成活体后逐条 `attribute @s redtale_project:<id> get` 66/66 命中（C135 同轮收口） |
 | C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派 / R195 验 VERIFIED）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。`ui/ChestMenuBase.java` 已收口。后续：`/redtale uitest` 演示接线（编号顺延）→ 属性面板 → 技能树 → 孔位面板 | 无 |
 | C143 | **tooltip 配置线**（R195 新开）→ **T-0185（R195 派）** | Aki 2026-12-21 拍板（Q-025 关闭）：护甲/饰品补属性行；tooltip 文案改 `tooltip.json5` 可编辑、热重载。设计 `docs/TOOLTIP-CONFIG.md`。先派 L1 纯解析 `core/config/TooltipSpec.java`；接线（`RedtaleCore` + `ContentTooltip`）归 S7 下一张 | 无 |
+| C144 | **效果原语预制线（13 条）**（R196 新开，Aki 2026-12-21 04:15 拍板）→ 首条 `ignite` **T-0186（R196 派）** | 背景：`ScriptRegistries` 启动期冻结，加原语必须换 jar（D17）；Aki 定「多预制一些效果包到 jar 内，供附魔/技能模块使用」。现状（R196 现查）：`docs/SKILLS.md` §4 25 条里 **11 条已注册**（damage/damage_aoe/knockback/pull/stun/dash/projectile/buff/heal/debuff/grant_exp；另 2 条调试原语 message/console_log 不在表内）+ 1 条明确不做（slow，R34），剩 **13 条 `—`**：ignite / shield / cleanse / weaken / fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap。一次一条卡（每条独占 `Builtins.java` + `tools/check_scripts.py` 的 `EFFECTS` 白名单，不能并发）；建议顺序同前，`summon`/`trap` 依赖 `MobSpawner` 模板成熟度排最后。附魔侧 `EnchantmentEntityEffect` 仍只用 `scripted` 一条（D32），预制原语经脚本层同时供附魔与技能使用 | 首条在制品（T-0186） |
+| C145 | **条件 / 触发器原语预制线**（R196 观察，暂不派） | `ScriptRegistries` 三张表同冻：conditions 3 条（always/health_below/chance）、triggers 2 条（manual/player_join），均不在 SKILLS.md §4 的 25 条内。技能 `conditions` 目前只有「血量阈值 / 概率」两把实用条件，属效果包之外的同类预制面，等 Aki 点名再排 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
 

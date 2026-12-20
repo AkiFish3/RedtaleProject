@@ -4299,3 +4299,17 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R195-a | **新增附魔不换客户端**：附魔条目走 datapack 注册表同步；仅限组合既有组件/实体效果类型（类型注册表冻结），中文名走服务器资源包 lang。 |
 | R195-b | **tooltip 文案与开关分家**：模板与 show_armor_stats 归 `tooltip.json5`；show_dps 等开关仍归 `display.json5`。 |
 | R195-c | **护甲挂技能是内容层**：`ContentItem#use` 无基底门，护甲写 abilities 即可右键施放（待真机内容卡验证）。 |
+
+### §13.196 R196 三条口径（效果原语预制线 / 注册表冻结 / 一次一条）
+
+- **Aki 2026-12-21 04:15**：「多预制一些效果包到 jar 内，供附魔 / 技能模块使用」→ 确实需要：`ScriptRegistries` 的 effect/condition/trigger 三表启动期冻结（D17），每加一条原语必须换 jar；新附魔/新技能只要复用已注册原语就只需 JSON5 + 重启。
+- 现状（R196 现查）：`docs/SKILLS.md` §4 25 条里 **11 条已注册**（+2 条调试原语 message/console_log，注册表 effect 共 13 条）+ 1 条明确不做（slow，R34），剩 **13 条 `—`**：ignite / shield / cleanse / weaken / fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap。附魔侧自定义 `EnchantmentEntityEffect` 仍只有 `scripted` 一条（D32），预制原语经脚本层同时供附魔与技能用。
+- 派单：新开池 **C144 效果原语预制线（13 条）** + **C145 条件/触发器预制线（观察，暂不派）**；派 **T-0186**（`ignite` 原语，S8；新建 `IgniteEffect.java` ≤140 行 + `Builtins.java` +2 行 + `tools/check_scripts.py` `EFFECTS` 白名单 +1 串）。每条原语独占 `Builtins.java` 与 `check_scripts.py`，**一次只能一张在制品**。
+- 在制品：T-0185（TooltipSpec）+ T-0186（ignite）= **2/3**。未构建、未启停任何服、正式服未动。
+- 七门禁全 0（check_all 93/93、check_tasks 186 卡·在制品 2、contracts 164、docs 208 份/770 引用）。
+
+| 编号 | 口径 |
+|---|---|
+| R196-a | **预制效果包 = 加 effect 原语，不是加附魔组件类型**：新附魔/技能只需组合已注册原语；原语本身要换 jar（D17），所以剩余 13 条一次一条排进队列。 |
+| R196-b | **加原语要同步尺白名单**：新 `*Effect.java` 注册进 `Builtins` 的同时必须把 id 加进 `tools/check_scripts.py` 的 `EFFECTS`（T-0171 对账要求），否则 `check_primitive_tables` 报「Java 实现了、尺里没有」。 |
+| R196-c | **原语卡不能并发**：每条原语都改 `Builtins.java` 与 `check_scripts.py`，同时放两张 OPEN 会撞 `check_ownership` 与互相覆盖，故预制线一次只放一张。 |
