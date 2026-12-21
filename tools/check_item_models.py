@@ -11,7 +11,10 @@ MODELS_DIR = "src/main/resources/assets/redtale_project/models/item"
 PARENT = "minecraft:item/generated"
 TEX_ROOT = "assets/minecraft/textures/"
 ITEM_TEX = TEX_ROOT + "item/"
-DEFAULT_JAR = "E:/client/赤物语N客户端-0.0.1/.minecraft/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar"
+# dev 机没有 E: 盘：REDTALE_VANILLA_JAR 可指到任意 1.21.1 原版 jar（R199）
+DEFAULT_JAR = os.environ.get(
+    "REDTALE_VANILLA_JAR",
+    "E:/client/赤物语N客户端-0.0.1/.minecraft/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar")
 
 STATS = {"bases": 0, "models": 0, "layers": 0, "sprites": 0}
 

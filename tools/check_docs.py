@@ -12,11 +12,16 @@ PATH = re.compile(r"(?:docs|tools|src|build)/[A-Za-z0-9_./-]+\.(?:md|py|java|jso
 PYCALL = re.compile(r"python3?\s+(tools/[A-Za-z0-9_./-]+\.py)")
 
 
+# `build/` 是 gitignored 的临时产物目录（探针 .java、临时 .json、gen 脚本），
+# 文档里「我在 build/probe/X.java 里跑过探针」属历史记账，不是活依赖 —— 不参与存在性判定。
+EPHEMERAL = ("build/",)
+
+
 def tokens(line):
-    """返该行两类 token 的出现次数列表（含重复、含 .. 已滤）。"""
+    """返该行两类 token 的出现次数列表（含重复、含 .. 已滤、滤 build/ 临时物）。"""
     out = [seg for seg in TICK.findall(line) if PATH.fullmatch(seg)]
     out += PYCALL.findall(line)
-    return [t for t in out if ".." not in t]
+    return [t for t in out if ".." not in t and not t.startswith(EPHEMERAL)]
 
 
 def read(path):

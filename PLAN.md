@@ -4331,3 +4331,24 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R197-a | **演示/观测命令也要写死失败态与机器可读返回值**：控制台 / RCON 无玩家上下文必须 `sendFailure` + 返 0，成功返 1；聊天回执走 `sendSystemMessage` 而非 `sendSuccess`，这样真机截图与 `execute store result` 两侧都有判据。 |
 | R197-b | **底座与演示命令分卡**：底座已 VERIFIED 后只能只读复用（调 `open`），命令卡禁改底座；否则一次改动会同时污染底座的验收证据。 |
 | R197-c | **卡板记账不进独占清单**：多卡并发都追加 `docs/TASKS.md` 进度/状态行属 §2 通用授权，写进「独占文件」会触发 `check_ownership` 假冲突（T-0185 / T-0187 实例）。 |
+
+## R199 · 2026-12-21 21:3x~23:5x · 验 T-0185 / T-0186（离线真编译 + 25 条行为探针）+ 修两尺 dev 假红 + 派 T-0188（`shield`）
+
+- **起点**：`git log` 末条 `0a82539`（R198，srv 侧 dev-handoff 包）；工作区有上一会话未入库的 R199 文档改动（`docs/BUILD.md` §6 dev 构建两前提、`docs/CONTRACTS.md` 4.167、`docs/TASKS.md` 11 模板改判、`tools/check_docs.py` 排除 `build/` 临时物）与一处**会打断 srv 构建**的 `gradle.properties`（`neoforge_libraries` 被改成 dev 本地路径）⇒ 该文件已 `git checkout` 还原（srv 机在 `E:` 上构建，必须保留 `E:/server-test/libraries`；dev 侧改用 `-P` 覆盖，见 `docs/BUILD.md` §6 前提 A）。
+- **环境（硬卡点）**：dev 机无 `E:`，`D:\minecraft\Redtale\04_Server\server-test` 只有 `config/ mods/ world/ server.properties`，**无 `libraries/`、无 `logs/`**；全盘搜不到 `server-1.21.1-*-srg.jar`（客户端 `libraries` 只有 `net/minecraft/client/…-srg.jar`）⇒ `gradlew build --offline` 不可用、测试服不可启、无真机客户端。
+- **T-0185 → VERIFIED**：`wc -l` 117≤180、MC import 0、`record Form`/`parse`/`render` 各 1、IO 禁词 0；`javac`（client-srg + slf4j + brigadier + authlib + gson）**RC=0**；行为探针 `TSProbe` **25/25 PASS**（含 null configs 零告警、根非对象 1 告警且 source=PATH、`show_armor_stats` 非布尔回落 true、formats 未知键/非字符串告警保留默认、空串生效、render 缺键原样每键 1 告警、values/warnings 为 null、值内占位不二轮展开）；jar 内含 `TooltipSpec.class` + `$Form.class`。
+- **T-0186 → VERIFIED（真机半边挂 srv）**：`wc -l` 99≤140、`new IgniteEffect()` 1、`return "ignite"` 1、`igniteForTicks` 1、禁区禁词 0、`check_scripts` `"ignite"` 1、`check_primitives` 0 问题、`check_primitive_tables` `14 effect · 0 问题`；`javac … IgniteEffect.java` **RC=0**（连带编译 `ScriptContext`，证明 `Entity#igniteForTicks(int)` 在 1.21.1 srg 符号里在）；jar 内含 `IgniteEffect.class`。**世界内着火未验**（缺测试服/客户端），卡面写明转 srv。
+- **修两尺 dev 假红**：`check_all` 在本机恒 `红 2`，根因不是内容而是两条尺把原版 jar 与 BetterCombat jar 的默认路径钉死在 `E:`（`check_item_models.py` / `check_weapon_attr_ref.py`）⇒ 改为「默认值不变 + `REDTALE_VANILLA_JAR` / `REDTALE_MODS_DIR` 覆盖」，srv 行为零变化。设 env 后 `check_all` **93/93 红 0**，两尺各自 0 问题（`docs/BUILD.md` §7 记口令）。
+- **口径 §13.198**：R199-a 构建门在本机不可跑时，允许「javac 真编译 RC=0 + 已入库 jar 含该类 + 行为探针」作替代证据，但**必须在卡面写清哪一半没验**，不许只用「已验」两个字盖过 / R199-b 尺里的绝对路径默认值必须可被环境变量覆盖（dev 机假红会诱导误判源码损坏，两轮内会浪费一次诊断）/ R199-c 跨机文件（`gradle.properties` 这类带机器路径的）入库前必须回退到 srv 可用的默认值，dev 侧靠命令行参数覆盖。
+- **派 T-0188**（C144 第 2 条）：新建 `script/builtin/ShieldEffect.java`（≤140 行）+ `Builtins.java` +2 行 + `check_scripts.py` `EFFECTS` +1 串；`amount` 缺省 4 / 上限 80、`duration_ticks` 缺省 200 / 上限 72000、`amplifier = ceil(amount/4)-1` 夹 [0,19]，只调 `addEffect(MobEffects.ABSORPTION)`，禁 `setAbsorptionAmount`/`DamageLayer`/`RedtaleCore`。WIP **2/3**（T-0187 OPEN + T-0188 OPEN）。
+- 七门禁：`check_all` **93/93 红 0**（env 口径）、`check_tasks` **188 卡 · 在制品 2 · 0 问题**、`check_contracts` **166 条 · 0 提示 · 0 问题**、`check_docs` **0 提示 0 问题**、`check_ownership` 0、`check_primitives` 0、`check_primitive_tables` 0。**未构建**（无 server libraries）、**未启测试服/客户端**、**正式服未触碰**。
+- 下轮：T-0187 仍 OPEN（S8 自 15:4x 派单后未接）⇒ 若下轮仍无交付，按 R189-b 回收自做；dev 侧构建仍卡 libraries，需 Aki 把 `E:\server-test\libraries` 或 `D:\minecraft\Redtale\04_Server\server-test\libraries` 补上（≈ 一条 `--installServer`）。
+
+### §13.198 R199 的三条口径（构建门替代证据 / 尺默认值可覆盖 / 跨机路径回退）
+
+| 编号 | 口径 |
+|---|---|
+| R199-a | **构建门不可跑时的替代证据链**：`javac` 真编译 RC=0 + 已入库 jar 含该类 + 行为探针 PASS 三件套可替代 `gradle build`，但卡面必须写明「哪一半没验」（本机：世界内行为/真机截图），不许用「已验」盖过。 |
+| R199-b | **尺的绝对路径默认值必须可被环境变量覆盖**：`check_item_models` / `check_weapon_attr_ref` 钉死 `E:`，dev 机每轮假红 2 条且文案像内容缺陷；`REDTALE_VANILLA_JAR` / `REDTALE_MODS_DIR` 覆盖后 srv 零变化。 |
+| R199-c | **跨机路径入库前必须回退**：`gradle.properties` 的 `neoforge_libraries` 指向 dev 本地会打断 srv 构建；dev 侧一律用 `-Pneoforge_libraries=…` 覆盖，仓库默认值保持 srv 口径。 |
+

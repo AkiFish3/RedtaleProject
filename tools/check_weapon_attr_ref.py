@@ -15,7 +15,8 @@ OWN_NS = "redtale_project"
 OWN_SUB = "weapon_attributes"
 BC_NS = "bettercombat"
 BC_PATH = "data/bettercombat/weapon_attributes/"
-DEFAULT_JAR_DIR = "E:/server-test/mods"
+# dev 机没有 E: 盘：REDTALE_MODS_DIR 可指到含 bettercombat jar 的 mods 目录（R199）
+DEFAULT_JAR_DIR = os.environ.get("REDTALE_MODS_DIR", "E:/server-test/mods")
 JAR_GLOB = "*bettercombat*.jar"
 
 STATS = {"files": 0, "refs": 0, "bc": 0, "own": 0, "other": 0, "actions": 0, "jar": ""}

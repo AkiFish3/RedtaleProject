@@ -2569,3 +2569,11 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **行为冻结**：无玩家上下文 → `sendFailure(Component.literal("[redtale] uitest 需要玩家上下文"))` + 返 0；有玩家 → `ChestMenuBase.open(player, Component.literal("赤物语 UI 测试"), 3, buttons, onClick)` 一次，返 1。`buttons` 下标即槽位：0 `DIAMOND_SWORD`=`测试按钮 A` / 1 `GOLDEN_APPLE`=`测试按钮 B` / 2 `EMERALD`=`测试按钮 C` / 3 `BARRIER`=`关闭`，名字只走 `DataComponents.CUSTOM_NAME`。
 - **点击回调**：槽 0~2 → `sp.sendSystemMessage("[uitest] 点击按钮 " + slot)`；槽 3 → `sp.closeContainer()` 不发消息；空槽 4~26 → `sp.sendSystemMessage("[uitest] 空槽 " + slot)`。成功路径不调 `sendSuccess`，不读配置、不写盘、不打日志。
 - **边界**：底座 `ChestMenuBase`（T-0184 / 4.16x）已 VERIFIED，本卡只读复用，禁改；不注册新 MenuType、无客户端代码、零新前置（D30 修订保持不变）。真机截图与失败态按 `docs/UI-CLIENT-TEST.md` / TASKS §2 第 10 条。
+
+### 4.167 tooltip 模板解析器 `core/config/TooltipSpec`（T-0185，Q-025）
+
+- **归属**：`com.redtale.project.core.config.TooltipSpec`（final，纯静态）。文件名常量 `PATH = "tooltip.json5"`；不读盘、不打日志、零 Minecraft / NeoForge import（`ConfigFile` 由调用方传入）。接线归 C143 下一张（`RedtaleCore` 持有 + `ContentTooltip` 取模板），**本类自身不许持有配置状态**。
+- **数据结构冻结**：`record Form(boolean showArmorStats, String damage, String speed, String dps, String breakdown, String affixes, String abilities, String sockets, String gem, String set, String action, String stat, String source)` —— **13 个字段 = 11 个 formats 模板 + `showArmorStats` 布尔 + `source`**。「12 个模板」是 T-0185 卡面笔误，R199 已按 `docs/TOOLTIP-CONFIG.md` §3 的 11 键改判（`show_armor_stats` 是开关不是模板）。`DEFAULT` 逐字取 §3。
+- **parse 口径（七条）**：① `configs` 为 null / 无 `PATH` 匹配 → 返回 `DEFAULT` 且零告警；命中的文件 `source = PATH`（未命中为 `""`）。② 根非对象 → 告警 1 条 + 回默认。③ 顶层只认 `show_armor_stats` / `formats`，其它键告警后忽略。④ `show_armor_stats` 缺省 true，非布尔告警后回落 true。⑤ `formats` 非对象 → 告警且全用默认；键不在 11 个模板名内 → 告警忽略；值非字符串 → 告警并保留默认；**空串合法 = 隐藏该行**；缺键用默认。⑥ 告警文案进传入的 `warnings` 列表，本类不自己打印。⑦ 同一次 parse 里同类告警可多条（按配置项计，不做全局去重）。
+- **render 口径**：`template` 为 null → `""`；单趟替换 `{key}`（值内再出现占位符**不**二次展开）；缺键原样保留且**每个 key 只告警一次**；`values == null` 当空表；`warnings` 可为 null（当作不收集）。
+- **边界**：不并入 `DisplaySpec`（DPS/属性拆解归后者），不改 `ContentTooltip` 现有行序，不做颜色/换行，不写默认文件（`ConfigStore.DEFAULT_FILES` **不含** `tooltip.json5`，缺文件即全默认，属预期）。

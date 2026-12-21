@@ -8970,7 +8970,7 @@ fi
 
 ---
 
-### T-0185 · [DOING] tooltip 模板解析器 `core/config/TooltipSpec.java`（Q-025），C143
+### T-0185 · [VERIFIED] tooltip 模板解析器 `core/config/TooltipSpec.java`（Q-025），C143
 
 - 派单：S7 · 2026-12-21 04:2x（R195）；在制品 **1/3**（本卡）。
 - 背景：Aki 拍板 tooltip 文案改 JSON5 可编辑且护甲补属性行（Q-025 关闭）。设计见 `docs/TOOLTIP-CONFIG.md`。本卡只写 L1 纯解析类，不接线（接线归 S7）。
@@ -8998,7 +8998,7 @@ fi
   }
   ```
 - 行为：
-  1. DEFAULT：showArmorStats=true，12 个模板取 `docs/TOOLTIP-CONFIG.md` §3 默认值，source 为空串。
+  1. DEFAULT：showArmorStats=true，**11 个模板**取 `docs/TOOLTIP-CONFIG.md` §3 默认值，source 为空串。（R199 改判：原写「12 个模板」是笔误，§3 实有 11 个 formats 键；`show_armor_stats` 是布尔开关不算模板，`Form` 共 13 字段 = 11 模板 + 布尔 + source。契约见 `docs/CONTRACTS.md` 4.167。）
   2. parse：configs 为 null 或无 PATH 匹配时返回 DEFAULT 且零告警；找到文件时 source=PATH。
   3. 根不是对象：告警一条并回默认值（source=PATH）。
   4. 顶层只认 show_armor_stats 与 formats；其它键告警并忽略。
@@ -9012,11 +9012,12 @@ fi
 - 真机验收（S7 跑，S8 不跑）：接线后真机 `/redtale reload` 改模板生效并 F2 截图。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - 2026-12-21 15:32 · 做到哪：新建 `src/main/java/com/redtale/project/core/config/TooltipSpec.java` 117 行（DEFAULT 11 模板与 `docs/TOOLTIP-CONFIG.md` §3 逐字一致、parse 七行为 + render 单趟替换全实现）；卡 OPEN→DOING。构建取锁 EXIT=0（29s，锁已释放），jar `unzip -l | grep -c TooltipSpec`=2；形态 wc 117≤180 / `^import (net.minecraft|net.neoforged)` 0 / `record Form` 1 / `public static Form parse` 1 / `public static String render` 1 / IO 禁词 0；jshell 离线行为自测全过（null 与无匹配零告警、根非对象 1 告警且 source=PATH、show_armor_stats 非布尔回落 true、formats 未知键与非字符串告警保留默认、空串生效、render 缺键原样且每键 1 告警、values=null、warnings=null、值内占位不二轮展开）。 · 卡在哪：验收② `check_all` 红 1 = `check_ownership` 问题 1「独占文件 docs/TASKS.md 被 T-0185 / T-0187 同时声明」（S7 R195/R197 同批派单自带，S8 接卡前即存在；禁改别人卡与工具，本卡无法消除）；`check_contracts` 提示「未登记的实现类 TooltipSpec」（禁改 CONTRACTS.md）。`git status --porcelain -- src docs` 恰 2 条、整体 3 条（jar 已跟踪）。保持 `[DOING]` 等 S7 裁定。
+- 2026-12-21 23:44 · **S7 验收 → VERIFIED（本机无 server libraries，构建门用替代证据）**：① 形态全过硬：`wc -l` 117≤180、`^import (net.minecraft|net.neoforged)` 0、`record Form` 1、`public static Form parse` 1、`public static String render` 1、IO 禁词 0；② **真编译**：`javac -d build/r199_t/compile -cp <client-srg+slf4j+brigadier+authlib+gson> -sourcepath src/main/java TooltipSpec.java` RC=0（该类零 MC 依赖，编译即定案）；③ **行为探针 25/25 PASS**：`java -cp build/r199_t;<extracted jar classes>;gson.jar TSProbe` → `TS pass=25 fail=0`，覆盖 null configs 零告警、无 PATH 匹配、根非对象 1 告警且 source=PATH、show_armor_stats 非布尔回落 true、formats 非对象 2 告警全默认、未知键/非字符串告警保留默认、空串生效、render 缺键原样每键 1 告警、values=null、warnings=null、值内占位不二轮展开、DEFAULT 11 模板逐字静态；④ jar 内含 `TooltipSpec.class` + `TooltipSpec$Form.class`（R197 已入库 jar，15:34 构建，源文件 15:32 之后零改动）；⑤ `check_all` **93/93 红 0**（dev 机需 `REDTALE_VANILLA_JAR` / `REDTALE_MODS_DIR`，见 BUILD.md §7）。**卡点**：`gradlew build --offline` 本机跑不了（`04_Server/server-test` 无 libraries，无 `server-1.21.1-*srg.jar`），构建门以「javac 真编译 + 已入库 jar 含该类」替代；真机 `/redtale reload` 生效留 srv（接线归 C143 下一张）。契约 4.167 已登记（本轮入库）。
 - NEED-S7: ① 验收硬指标 `check_all` 红 0 被 `check_ownership` 的 `docs/TASKS.md` 双卡独占声明卡住（T-0185/T-0187 同批 WIP 均把公共记账行写成独占文件）；请 S7 改判据或调整同批卡面，我不改别人卡与 `tools/`。② `check_contracts` 提示 TooltipSpec 未登记，需 S7 在 CONTRACTS.md 补（我禁改）。③ 卡面「12 个模板」与 §3 实有 11 个 formats 键（Form 为 11 模板 + showArmorStats + source 共 13 字段）不一致；已按逐字接口与 §3 的 11 键实现，请 S7 确认口径。
 
 ---
 
-### T-0186 · [DOING] `ignite` 原语 —— 减益类第 2 条（M5 / D17，效果包预制第 1 条），C144
+### T-0186 · [VERIFIED] `ignite` 原语 —— 减益类第 2 条（M5 / D17，效果包预制第 1 条），C144
 
 - 派单：S7 · 2026-12-21 04:4x（R196）；在制品 **2/3**（T-0185 + 本卡）。
 - 目标：`docs/SKILLS.md` §4 第 20 条 `ignite`（当前状态 `—`，效果包预制线 13 条的第 1 条）。全仓没有任何「点燃」手段：内容写 `{type:"ignite"}` 只在运行期报未注册原语。本卡只做 `ignite` 一条原语，不改 `docs/`、不加内容卡。
@@ -9060,6 +9061,7 @@ fi
 - **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（`ignite` 打受害者 / `caster`）→ reload → 释放后查目标 `Fire` NBT / 着火 tick，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - 2026-12-21 16:02 · 做到哪：新建 `src/main/java/com/redtale/project/core/script/builtin/IgniteEffect.java` 99 行（pick 与 DebuffEffect#pick 同口径、seconds 缺省 4 / 非数字回落 / <=0 与无限跳过 / >3600 夹顶、ticks=max(1,floor(seconds*20))、只调 igniteForTicks、LOG.info + 按文案去重 WARNED）；`Builtins.java` +2 行（减益第 2 条处注释 + 注册）；`tools/check_scripts.py` EFFECTS 加 1 个 `"ignite"`；卡 OPEN→DOING。构建取锁 EXIT=0（2s，锁已释放），jar `IgniteEffect.class` 精确 1；javap 三签名逐字、API 在 21.1.257 srg jar 核过；形态 wc 99≤140 / new IgniteEffect 1 / return ignite 1 / igniteForTicks 1 / `.hurt(|setRemainingFireTicks|RedtaleCore` 0 / Builtins numstat `2 0` / check_scripts ignite 1 / check_primitives 0 问题 / check_primitive_tables 14 effect 0 问题。 · 卡在哪：验收② `check_all` 红 1 = `check_ownership`「docs/TASKS.md 被 T-0185 / T-0187 同时声明」（S7 R195/R197 同批派单自带，接卡前即红；本卡未把 TASKS.md 列入独占清单、禁改别人卡与 tools）；验收③ `git status --porcelain -- src docs tools` 为 5 条而非 4 条，多出 T-0185 未跟踪的 `TooltipSpec.java`（S7 未收口）。本卡实现与自身形态/API/离线对账全通过，保持 `[DOING]` 等 S7 裁定。
+- 2026-12-21 23:44 · **S7 验收 → VERIFIED（同 T-0185：本机无 server libraries，构建门用替代证据）**：① 形态全过硬：`wc -l` 99≤140、`new IgniteEffect()` Builtins 1、`return "ignite"` 1、`igniteForTicks` 1、`.hurt(|setRemainingFireTicks|RedtaleCore` 0、`check_scripts.py` `"ignite"` 1、`check_primitives` `共 1 份原语注册表 · 0 条问题`、`check_primitive_tables` `14 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；② **真编译**：`javac -d build/r199_t/compile -cp <client-1.21.1 srg + slf4j + brigadier + authlib + gson> -sourcepath src/main/java IgniteEffect.java` **RC=0**（连带编译 ScriptContext/EffectType，证明 `Entity#igniteForTicks(int)` 在 1.21.1 客户端 srg 符号里存在）；③ jar 内含 `script/builtin/IgniteEffect.class`（R197 入库 jar，16:02 构建）；④ `check_all` **93/93 红 0**（env 见 BUILD.md §7）。**未验（挂账，不是已验绿）**：世界内实际着火 tick / `Fire` NBT 需要测试服 + 真机，本机 `04_Server/server-test` 无 libraries、无 logs、无客户端 ⇒ **卡点：缺测试服/客户端**；该半边真机验收转 srv（卡面本来就写「S7 跑」，本机跑不了）。
 - NEED-S7: ① `check_all` 红 0 被 T-0185/T-0187 的 `docs/TASKS.md` 双卡独占声明卡住，请 S7 改判据或调整同批卡面（我不改别人卡与 `tools/`）；② `git status -- src docs tools` 恰 4 条被 T-0185 未跟踪 `TooltipSpec.java` 顶成 5 条，请 S7 先收口 T-0185（验 VERIFIED / 入库）后重判本卡；③ T-0185 的 `check_contracts` 仍提示 TooltipSpec 未登记，本卡禁改 CONTRACTS.md 未触碰。
 
 ### T-0187 · [OPEN] `/redtale uitest` 演示命令 —— 3 行原版箱子 + 4 按钮 + 点击回执（C142 续），C146
@@ -9106,6 +9108,54 @@ fi
   2. **形态**：`wc -l` `UiTestCommand.java` **≤150**；`grep -c 'literal("uitest")'` = **1**；`grep -c "ChestMenuBase.open"` = **1**；`grep -c "DataComponents.CUSTOM_NAME"` >= **1**；`grep -c "需要玩家上下文"` = **1**；`grep -c "赤物语 UI 测试"` = **1**；`grep -cE "net\.minecraft\.client|openMenu|FileWriter|Files\.write|readString"` = **0**；`grep -c "UiTestCommand.node()"` `RedtaleCommand.java` = **1**；`git diff --numstat -- src/main/java/com/redtale/project/core/command/RedtaleCommand.java` = `1 0`；`python tools/check_commands.py | tail -1` = `共 1 份命令树 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
   3. **工作区**：`git status --porcelain -- src docs` 恰 **2 条**（新类 + `docs/TASKS.md`）；跑了构建则整体 **3 条**（多 `build/libs/…jar`）。
 - **真机验收（S7 跑，S8 不跑）**：测试服 + 真机客户端 `E:/client/rt-test`（`launch.py 127.0.0.1:25567`）：`op AkiTest` → `/redtale uitest` 开 3 行箱子 F2 截图 → 点槽 0 看聊天回执 → 点空槽 5 看空槽回执 → 点槽 3 关窗 → RCON 跑 `redtale uitest` 看失败态（`需要玩家上下文`、返回值 0）；非 OP 未知命令沿用 `docs/art/ui/13_chat_nonop_unknown.png`。图存 `docs/art/ui/`、结论写 `docs/UI-CLIENT-TEST.md`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+
+---
+
+### T-0188 · [OPEN] `shield` 原语 —— 增益类第 3 条（M5 / D17，效果包预制第 2 条），C144
+
+- 派单：S7 · 2026-12-21 23:4x（R199）；在制品 **2/3**（T-0187 + 本卡）。
+- 目标：`docs/SKILLS.md` §4 第 17 条 `shield`（当前 `—`，效果包预制线 13 条的第 2 条）。全仓没有「吸收盾」手段，写 `{type:"shield"}` 只在运行期报未注册原语。本卡只做 `shield` 一条，不改 `docs/`、不加内容卡。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/ShieldEffect.java`（**新建**，≤140 行）
+  - `src/main/java/com/redtale/project/core/script/builtin/Builtins.java`（**只加 2 行**：一行注释 + `registries.register(new ShieldEffect());`；不改 `registerAll` 任何已有行）
+  - `tools/check_scripts.py`（**只在 `EFFECTS` 集合加 1 个字符串 `"shield",`**，不改任何检查逻辑；T-0171 的「Java 原语 ↔ 尺白名单」对账要求）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（§2 通用授权，不列入独占清单，避免 `check_ownership` 假冲突，同 T-0186 口径）。
+- 禁止：不改其它任何文件（含 `docs/SKILLS.md`、`BuffEffect.java`、`IgniteEffect.java`、`ScriptContext.java`、`ScriptRegistries.java`、`EffectType.java`、`check_all.py`）/ 不读配置 / 不读盘写盘 / 不启停服 / 不新增 Python 尺 / 不加依赖 / **不调 `setAbsorptionAmount`**（会绕过 `MobEffect` 生命周期、到点不回收）/ 不碰 `DamageLayer` / 不碰 `RedtaleCore`。
+- 接口（**逐字给定，不得改**）：
+  ```java
+  package com.redtale.project.core.script.builtin;
+
+  public final class ShieldEffect implements com.redtale.project.core.script.EffectType {
+      @Override public String id();          // 固定返回 "shield"
+      @Override public String description(); // 一行中文参数说明，照 BuffEffect 的写法
+      @Override public void run(com.redtale.project.core.script.ScriptContext ctx,
+                                com.google.gson.JsonObject args);
+  }
+  ```
+- 参数（`docs/SKILLS.md` §4 第 17 行）：
+
+  | 键 | 缺省 | 语义 |
+  |---|---|---|
+  | `target` | `caster` | 增益缺省给施法者（与 `buff` 同口径）；写 `target` = 本次触发的受害者（`ctx.target()`，为 null 则回落 `caster`） |
+  | `amount` | `4` | 吸收点数（1 心 = 2 点），整数/小数都收；`<=0` 或非有限跳过；上限 `80`（= 20 心） |
+  | `duration_ticks` | `200` | 盾持续 tick；`<=0` 跳过；上限 `72000`（与 `debuff` 同顶） |
+
+- 行为（逐条照做，**不要自由发挥**）：
+  1. `pick` 与 `BuffEffect#pick` **同口径**：`args.target` 非字符串时 warnOnce `shield 的 args.target 不是字符串，按缺省 caster 处理` 后按 `caster`；`"target".equals(which)` → `ctx.target()`（为 null 继续回落）；否则 / 回落 → `ctx.hasPlayer() ? ctx.player()`；再否则 `ctx.vars().get("attacker") instanceof Entity e ? e : null`。
+  2. 取到的不是 `LivingEntity` 或 `!who.isAlive()` → warnOnce `shield 没有可用目标` 后 return（吸收盾只能挂活体）。
+  3. `amount` 读法：缺键 → `4.0`；有键但读不出数字（`args.get("amount").getAsDouble()` 抛 `RuntimeException`，含 null/数组/对象/布尔）→ warnOnce `shield 的 amount 不是数字，按缺省 4 处理` 并用 `4.0`；`<= 0` 或 `!Double.isFinite` → warnOnce `shield 的 amount <= 0 或非有限，已跳过` 后 return；`> 80` → 夹到 `80` 并 warnOnce `shield 的 amount 超过上限 80，已按 80 处理`。
+  4. `duration_ticks` 读法（与 `DebuffEffect` 的 `intOf` 同口径）：缺键 → `200`；读不出整数 → warnOnce `shield 的 duration_ticks 不是整数，按缺省 200 处理` 并回落 `200`；`<= 0` → warnOnce `shield 的 duration_ticks <= 0，已跳过` 后 return；`> 72000` → 夹到 `72000` 并 warnOnce `shield 的 duration_ticks 超过上限 72000，已按 72000 处理`。
+  5. 等级换算：`amplifier = Math.min(19, Math.max(0, (int) Math.ceil(amount / 4.0D) - 1))`（原版 `absorption` **每级 4 点**，所以 `amount` 只落在 4 的整数倍档；`6` → 2 级 = 8 点，取上档不取下档，宁可多不多少 —— 这条写进注释）。
+  6. 执行只调 `who.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION, ticks, amplifier))`；**不自己调 `setAbsorptionAmount`、不调 `hurt`、不碰 `DamageLayer`**。已存在同级或更高级的同效果时按原版 `addEffect` 默认规则（同级更长才延长，更高级才替换），不做强制覆盖。
+  7. 成功后 `LOG.info("[script] shield · {} +{}t×{}（{}）", who.getName().getString(), ticks, amplifier, amount)`；告警走 `private static final Set<String> WARNED = ConcurrentHashMap.newKeySet()` 按**文案去重只打一次**（Logger 名 `RedtaleProject/Script`）。
+  8. 只用 `com.redtale.project.core.script` 包 + Gson + Minecraft 原版类 + `org.slf4j`，**零自有包依赖**（不 import `RedtaleCore`）。
+- 不要做：不做其它 12 条预制原语；不做按等级缩放（`enchant_level` 不读）；不做吸收量随伤害递减的自定义逻辑（原版 `absorption` 自己扣）；不改 `docs/SKILLS.md` 第 17 行状态（S7 验收后改）；不做内容文件。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "script/builtin/ShieldEffect\.class$"` = **1**。（dev 机无 server libraries 时按 `docs/BUILD.md` §6/§7 记卡点，**不许**用客户端库冒充构建通过；可交 `javac -sourcepath` 真编译 RC=0 作替代证据。）
+  2. **形态**：`wc -l` `ShieldEffect.java` **≤140**；`grep -c "new ShieldEffect()" src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = **1**；`grep -c 'return "shield"' .../ShieldEffect.java` = **1**；`grep -c "MobEffects.ABSORPTION" .../ShieldEffect.java` = **1**；`grep -c "addEffect" .../ShieldEffect.java` = **1**；`grep -cE "setAbsorptionAmount|DamageLayer|RedtaleCore|\.hurt\(" .../ShieldEffect.java` = **0**；`git diff --numstat -- src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = `2 0`；`grep -c '"shield"' tools/check_scripts.py` = **1**；`python tools/check_primitives.py | tail -1` = `共 1 份原语注册表 · 0 条问题`；`python tools/check_primitive_tables.py | tail -1` = `共 15 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**。
+- **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（`shield` 打 caster / `target`，`amount` 4 与 6 各一次）→ reload → 释放后看目标血量条上方金色心形层数（4 点 = 1 层、6 点 = 2 层）与 `duration` 到点消失，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
