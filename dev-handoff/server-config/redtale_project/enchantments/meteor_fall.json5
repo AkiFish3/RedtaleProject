@@ -1,0 +1,25 @@
+{
+  // M4 一档 · 下落攻击（T-0152 / R157）：`minecraft:smash_damage_per_fallen_block`，形态同 `minecraft:damage`
+  // 只对重锤生效（原版 `#minecraft:enchantable/mace`）；本模组暂无 mace 基底，属「先备好接口」
+  id: "redtale_project:meteor_fall",
+  description: "坠星",
+  description_en: "Meteor Fall",
+  max_level: 3,
+  weight: 2,
+  anvil_cost: 5,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/mace",
+  min_cost: { base: 8, per_level_above_first: 10 },
+  max_cost: { base: 30, per_level_above_first: 10 },
+  effects: {
+    // 每格下落高度额外 +0.5 伤害，每级再 +0.5
+    "minecraft:smash_damage_per_fallen_block": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 0.5, per_level_above_first: 0.5 },
+        },
+      },
+    ],
+  },
+}

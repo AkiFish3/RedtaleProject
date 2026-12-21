@@ -1,0 +1,23 @@
+{
+  // M4 示范附魔 ④：击退型（`minecraft:knockback` → 原版击退加成，无脚本、无条件）
+  id: "redtale_project:heavy_impact",
+  description: "重击",
+  description_en: "Heavy Impact",
+  max_level: 2,
+  weight: 4,
+  anvil_cost: 2,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/sharp_weapon",
+  min_cost: { base: 6, per_level_above_first: 14 },
+  max_cost: { base: 28, per_level_above_first: 14 },
+  effects: {
+    "minecraft:knockback": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 0.5, per_level_above_first: 0.5 },
+        },
+      },
+    ],
+  },
+}

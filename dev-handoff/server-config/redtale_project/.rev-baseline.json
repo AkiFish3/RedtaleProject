@@ -1,0 +1,72 @@
+{
+  "files": {
+    "affix_pools/sword_common.json5": {
+      "hash": "de2be95f2c7bc0a1",
+      "rev": 0
+    },
+    "affixes/heavy.json5": {
+      "hash": "88c080b21d9e29c6",
+      "rev": 0
+    },
+    "affixes/of_the_bear.json5": {
+      "hash": "d031c9bc26259163",
+      "rev": 0
+    },
+    "affixes/sharp.json5": {
+      "hash": "34fb6438464dfd09",
+      "rev": 0
+    },
+    "attack_speed.json5": {
+      "hash": "045011d8adc8fe3e",
+      "rev": 0
+    },
+    "crit.json5": {
+      "hash": "80f953d6e4a39c5f",
+      "rev": 0
+    },
+    "damage.json5": {
+      "hash": "87a76952be245e61",
+      "rev": 0
+    },
+    "items/demo_chestplate.json5": {
+      "hash": "6b32a33c6a2a1483",
+      "rev": 0
+    },
+    "items/demo_longsword.json5": {
+      "hash": "ecf496c27902bf48",
+      "rev": 0
+    },
+    "items/demo_robe.json5": {
+      "hash": "40dd0a79bcb734c5",
+      "rev": 0
+    },
+    "items/demo_stew.json5": {
+      "hash": "e3eaf4fa166bfbc1",
+      "rev": 0
+    },
+    "items/demo_whetstone.json5": {
+      "hash": "82b6f9234d5bfd1b",
+      "rev": 1
+    },
+    "items/probe_hungry.json5": {
+      "hash": "23a85dcd73d78b8d",
+      "rev": 0
+    },
+    "items/t_test_sword.json5": {
+      "hash": "1c70b5debf6a4c50",
+      "rev": 0
+    },
+    "items/t_upg_sword.json5": {
+      "hash": "bde008f0435ae3c0",
+      "rev": 3
+    },
+    "scripts/greeting.json5": {
+      "hash": "1f1f2c9b4435d70f",
+      "rev": 0
+    },
+    "weapon_attributes/test_sword.json5": {
+      "hash": "f0da092709dcc3af",
+      "rev": 0
+    }
+  }
+}

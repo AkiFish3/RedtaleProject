@@ -1,0 +1,18 @@
+{
+  attributes: {
+    range_bonus: 0.35,
+    two_handed: true,
+    pose: "bettercombat:pose_two_handed_sword",
+    category: "greatsword",
+    attacks: [
+      {
+        hitbox: "HORIZONTAL_PLANE",
+        damage_multiplier: 0.9,
+        angle: 140,
+        upswing: 0.45,
+        animation: "bettercombat:two_handed_slash_horizontal_right",
+        swing_sound: { id: "bettercombat:claymore_swing" }
+      }
+    ]
+  }
+}

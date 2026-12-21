@@ -1,0 +1,9 @@
+{
+  // 验收件（S7 手放，不进默认包）：只测 consume 的饱食门槛分支
+  id: "probe_hungry",
+  base: "ring",
+  name: "饿才喝的汤",
+  durability: 0,
+  use: { restore_food: 4, saturation: 0.2, cooldown_ticks: 100 },
+  consume: "only_when_hungry",
+}

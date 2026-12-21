@@ -1,0 +1,25 @@
+{
+  // M4 一档 · 击杀经验（T-0152 / R157）：`minecraft:mob_experience`，形态同 `minecraft:damage`
+  id: "redtale_project:hunter_insight",
+  description: "猎魂",
+  description_en: "Hunter's Insight",
+  max_level: 3,
+  weight: 3,
+  anvil_cost: 4,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/weapon",
+  min_cost: { base: 5, per_level_above_first: 10 },
+  max_cost: { base: 30, per_level_above_first: 10 },
+  exclusive_set: "#minecraft:exclusive_set/damage",
+  effects: {
+    // I 级 +50% 生物经验，每级再 +50%
+    "minecraft:mob_experience": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 0.5, per_level_above_first: 0.5 },
+        },
+      },
+    ],
+  },
+}

@@ -1,0 +1,14 @@
+// 技能示范 10（M5 · R146 / T-0141）：投射 + 单体伤害（`projectile` 的首份内容）。
+// v1 只做「射出去」（无 on_hit）；箭落地不会自己消失，S7 验收后用 kill 清场。
+{
+  id: "redtale_project:shard_volley",
+  name: "碎晶矢",
+  icon: "minecraft:amethyst_shard",
+  cooldown_ticks: 60, // 3 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] shard_volley by %player%" } },
+    { type: "projectile", args: { entity: "minecraft:arrow", speed: 2.5 } },
+    { type: "damage", args: { amount: 7.0, damage_type: "redtale_project:skill_physical" } },
+  ],
+}

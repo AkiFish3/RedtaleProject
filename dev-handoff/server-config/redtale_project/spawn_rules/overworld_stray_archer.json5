@@ -1,0 +1,18 @@
+// 刷怪替换示范 2/3（M6 · R150 / T-0145）：寒冷群系的流浪者被换成霜弓手。
+// 条件贴着原版流浪者的生成条件写（夜间 / 亮度 <=7 / 露天），写宽了规则永远不命中。
+{
+  id: "redtale_project:overworld_stray_archer",
+  name: "寒夜弓手替换",
+  match: ["minecraft:stray"],
+  action: "replace",
+  mob: "frost_archer",
+  chance: 0.35,
+  priority: 90,
+  per_chunk_cap: 1,
+  conditions: {
+    world: ["minecraft:overworld"],
+    light: { max: 7 },
+    time: "night",
+    outside: true,
+  },
+}

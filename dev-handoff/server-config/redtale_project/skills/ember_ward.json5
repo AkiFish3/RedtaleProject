@@ -1,0 +1,14 @@
+// 技能示范 9（M5 · R146 / T-0141）：自身增益 + 单体伤害（`buff` 的施法者分支）。
+// `buff` 缺省打施法者；absorption 是原版正面效果，amplifier 1 = II 级（4 点吸收）。
+{
+  id: "redtale_project:ember_ward",
+  name: "炎护",
+  icon: "minecraft:blaze_powder",
+  cooldown_ticks: 160, // 8 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] ember_ward by %player%" } },
+    { type: "buff", args: { effect: "minecraft:absorption", duration_ticks: 200, amplifier: 1 } },
+    { type: "damage", args: { amount: 6.0, damage_type: "redtale_project:skill_physical" } },
+  ],
+}

@@ -1,0 +1,16 @@
+// 刷怪替换示范 5/5（M6 · R151 / T-0146）：山羊被换成铁角冲兽（charger 原型第一次有自然刷怪入口）。
+// 山羊是 CREATURE 类别、只在白天亮处刷 —— 本规则故意用 light.min 且不卡 time，第一次走「非怪物类别」替换路径。
+{
+  id: "redtale_project:overworld_goat_charger",
+  name: "山羊换铁角冲兽",
+  match: ["minecraft:goat"],
+  action: "replace",
+  mob: "iron_horn_charger",
+  chance: 0.4,
+  priority: 80,
+  per_chunk_cap: 1,
+  conditions: {
+    world: ["minecraft:overworld"],
+    light: { min: 7 },
+  },
+}

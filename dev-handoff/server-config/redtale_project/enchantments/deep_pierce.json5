@@ -1,0 +1,26 @@
+{
+  // M4 一档 · 穿透强化（T-0150 / R155）：`minecraft:projectile_piercing` 形态逐字抄原版 `piercing`。
+  // I 级穿 1 个、满级 IV 穿 4 个（曲线与原版同斜率），成本压低到 `base 3 / 每级 8`。
+  // 与 `piercing` / `multishot` 同挂 `#minecraft:exclusive_set/crossbow` ⇒ 三选一，不许叠。
+  id: "redtale_project:deep_pierce",
+  description: "深穿",
+  description_en: "Deep Pierce",
+  max_level: 4,
+  weight: 5,
+  anvil_cost: 2,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/crossbow",
+  min_cost: { base: 3, per_level_above_first: 8 },
+  max_cost: { base: 40, per_level_above_first: 8 },
+  exclusive_set: "#minecraft:exclusive_set/crossbow",
+  effects: {
+    "minecraft:projectile_piercing": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 1.0, per_level_above_first: 1.0 },
+        },
+      },
+    ],
+  },
+}

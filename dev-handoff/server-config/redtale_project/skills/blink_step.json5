@@ -1,0 +1,14 @@
+// 技能示范 11（M5 · R147 / T-0142）：自身位移 + 单体伤害（`dash` 的首份内容）。
+// `dash` 只打施法者自己（不吃击退抗性），direction 缺省 look = 沿视线冲。
+{
+  id: "redtale_project:blink_step",
+  name: "疾影步",
+  icon: "minecraft:feather",
+  cooldown_ticks: 80, // 4 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] blink_step by %player%" } },
+    { type: "dash", args: { power: 1.2, up: 0.25, direction: "look" } },
+    { type: "damage", args: { amount: 5.0, damage_type: "redtale_project:skill_physical" } },
+  ],
+}

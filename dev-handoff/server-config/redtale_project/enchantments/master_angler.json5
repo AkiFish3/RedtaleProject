@@ -1,0 +1,34 @@
+{
+  // M4 一档 · 钓鱼强化（T-0150 / R155）：`fishing_time_reduction` + `fishing_luck_bonus` 两条，
+  // 形态分别逐字抄原版 `lure` / `luck_of_the_sea`；数值各抬一档（III 级 = 降 18 tick / 幸运 +4.5，
+  // 原版 III 级是 15 / +3）。两条组件在原版就是分开的 enchantment，这里合成本模组的一条。
+  // 原版 `lure` / `luck_of_the_sea` 都没有 `exclusive_set`，本文件也不写 ⇒ 可与原版两条共存叠加。
+  id: "redtale_project:master_angler",
+  description: "渔猎精通",
+  description_en: "Master Angler",
+  max_level: 3,
+  weight: 2,
+  anvil_cost: 4,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/fishing",
+  min_cost: { base: 15, per_level_above_first: 9 },
+  max_cost: { base: 65, per_level_above_first: 9 },
+  effects: {
+    "minecraft:fishing_time_reduction": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 6.0, per_level_above_first: 6.0 },
+        },
+      },
+    ],
+    "minecraft:fishing_luck_bonus": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 1.5, per_level_above_first: 1.5 },
+        },
+      },
+    ],
+  },
+}

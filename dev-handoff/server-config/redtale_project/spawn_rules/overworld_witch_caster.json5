@@ -1,0 +1,16 @@
+// 刷怪替换示范 3/3（M6 · R150 / T-0145）：女巫被换成灰烬术士（caster 原型第一次有自然刷怪入口）。
+// 女巫原版就能在地下生成，所以这里只卡世界 + 亮度，不加 time/outside，免得规则只在夜里生效。
+{
+  id: "redtale_project:overworld_witch_caster",
+  name: "夜巫换灰烬术士",
+  match: ["minecraft:witch"],
+  action: "replace",
+  mob: "ash_caster",
+  chance: 0.5,
+  priority: 90,
+  per_chunk_cap: 1,
+  conditions: {
+    world: ["minecraft:overworld"],
+    light: { max: 7 },
+  },
+}

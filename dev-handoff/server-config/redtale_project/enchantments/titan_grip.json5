@@ -1,0 +1,24 @@
+{
+  // M4 示范附魔 ③：属性型（`minecraft:attributes` → 原版 max_health，验 L0 透传不加工）
+  id: "redtale_project:titan_grip",
+  description: "巨力握持",
+  description_en: "Titan Grip",
+  max_level: 2,
+  weight: 3,
+  anvil_cost: 3,
+  slots: ["armor"],
+  supported_items: "#minecraft:enchantable/armor",
+  min_cost: { base: 10, per_level_above_first: 12 },
+  max_cost: { base: 34, per_level_above_first: 12 },
+  exclusive_set: "#minecraft:exclusive_set/armor",
+  effects: {
+    "minecraft:attributes": [
+      {
+        amount: { type: "minecraft:linear", base: 2.0, per_level_above_first: 2.0 },
+        attribute: "minecraft:generic.max_health",
+        id: "redtale_project:enchantment.titan_grip",
+        operation: "add_value",
+      },
+    ],
+  },
+}

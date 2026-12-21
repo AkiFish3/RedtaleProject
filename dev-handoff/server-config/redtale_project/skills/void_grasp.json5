@@ -1,0 +1,15 @@
+// 技能示范 12（M5 · R147 / T-0142）：单体伤害 + 拉近（`pull` 的首份内容）。
+// `pull` 是 knockback 的反向（吃目标击退抗性）；这里显式写 radius 0 = 只拉受害者，
+// 不取缺省 6 —— 探针木桩周围可能残留别的实体，半径 6 会让「推动 n/m」计数不可判。
+{
+  id: "redtale_project:void_grasp",
+  name: "虚握",
+  icon: "minecraft:string",
+  cooldown_ticks: 140, // 7 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] void_grasp by %player%" } },
+    { type: "damage", args: { amount: 7.0, damage_type: "redtale_project:skill_physical" } },
+    { type: "pull", args: { strength: 0.6, radius: 0 } },
+  ],
+}

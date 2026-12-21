@@ -1,0 +1,13 @@
+{
+  // R12 验收件（D33 物品更新）：rev 3，用于验证「rev 落后 → 重建」与数值分派
+  id: "t_upg_sword",
+  base: "sword",
+  name: "更新测试剑",
+  durability: 500,
+  rarity: "epic",
+  rev: 3,
+  stats: {
+    attack_damage: 9.0,
+    physical_damage: 0.25,
+  },
+}

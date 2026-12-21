@@ -1,0 +1,30 @@
+{
+  // M4 一档 · 原版强化（T-0149 / R154）：`minecraft:damage_protection` 原样透传，条件逐字抄原版 protection。
+  // 数值抬到「I 级 = 原版保护 II 级」：`base 2.0` 对原版 `1.0`，斜率同为 +1.0/级。
+  // 与 protection 同挂 `#minecraft:exclusive_set/armor` ⇒ 两者不可能同时生效（PLAN §10 兼容条款）。
+  id: "redtale_project:supreme_protection",
+  description: "超级保护",
+  description_en: "Supreme Protection",
+  max_level: 3,
+  weight: 2,
+  anvil_cost: 4,
+  slots: ["armor"],
+  supported_items: "#minecraft:enchantable/armor",
+  min_cost: { base: 12, per_level_above_first: 14 },
+  max_cost: { base: 44, per_level_above_first: 14 },
+  exclusive_set: "#minecraft:exclusive_set/armor",
+  effects: {
+    "minecraft:damage_protection": [
+      {
+        effect: {
+          type: "minecraft:add",
+          value: { type: "minecraft:linear", base: 2.0, per_level_above_first: 1.0 },
+        },
+        requirements: {
+          condition: "minecraft:damage_source_properties",
+          predicate: { tags: [{ expected: false, id: "minecraft:bypasses_invulnerability" }] },
+        },
+      },
+    ],
+  },
+}

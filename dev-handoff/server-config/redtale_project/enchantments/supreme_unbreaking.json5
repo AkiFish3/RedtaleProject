@@ -1,0 +1,50 @@
+{
+  // M4 一档 · 耐久强化（T-0149 / R154）：`minecraft:item_damage` + `minecraft:remove_binomial`。
+  // 两条分支逐字抄原版 unbreaking，别合并：护甲走 `2/(10+5L)` 那套，非护甲走 `1/(2+L)` 那套，
+  // 原版分成两条是因为「护甲吃伤害频率低」，合成一条会让护甲无敌或武器毫无作用。
+  id: "redtale_project:supreme_unbreaking",
+  description: "超级耐久",
+  description_en: "Supreme Unbreaking",
+  max_level: 3,
+  weight: 2,
+  anvil_cost: 4,
+  slots: ["any"],
+  supported_items: "#minecraft:enchantable/durability",
+  min_cost: { base: 12, per_level_above_first: 14 },
+  max_cost: { base: 48, per_level_above_first: 14 },
+  effects: {
+    "minecraft:item_damage": [
+      {
+        effect: {
+          type: "minecraft:remove_binomial",
+          chance: {
+            type: "minecraft:fraction",
+            numerator: { type: "minecraft:linear", base: 3.0, per_level_above_first: 1.0 },
+            denominator: { type: "minecraft:linear", base: 4.0, per_level_above_first: 4.0 },
+          },
+        },
+        requirements: {
+          condition: "minecraft:match_tool",
+          predicate: { items: "#minecraft:enchantable/armor" },
+        },
+      },
+      {
+        effect: {
+          type: "minecraft:remove_binomial",
+          chance: {
+            type: "minecraft:fraction",
+            numerator: { type: "minecraft:linear", base: 1.0, per_level_above_first: 0.0 },
+            denominator: { type: "minecraft:linear", base: 1.5, per_level_above_first: 0.5 },
+          },
+        },
+        requirements: {
+          condition: "minecraft:inverted",
+          term: {
+            condition: "minecraft:match_tool",
+            predicate: { items: "#minecraft:enchantable/armor" },
+          },
+        },
+      },
+    ],
+  },
+}

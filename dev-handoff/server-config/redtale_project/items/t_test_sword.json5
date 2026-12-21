@@ -1,0 +1,12 @@
+{
+  id: "test_sword",
+  base: "sword",
+  name: "验收长剑",
+  durability: 800,
+  rarity: "rare",
+  weapon_attributes: "redtale_project:test_sword",
+  stats: {
+    attack_damage: 5.0,
+    attack_speed: 1.2,
+  },
+}

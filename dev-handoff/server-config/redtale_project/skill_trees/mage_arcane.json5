@@ -1,0 +1,89 @@
+// 技能树示范 2（M7 · R158 / T-0153，D25）：法师 · 奥术树。
+// 目的：把 12 条技能里「只有物品绑定、没有玩家获取路径」的 9 条接上 `unlock_skill`，
+// 让 `/redtale skill cast` 有真实解锁链（R148-a 的欠账：全仓 `unlock_skill` 只有 2 个节点）。
+// 四条落地口径（与 warrior_vanguard 同源，不改 schema）：
+//   ① 属性一律按 80 条属性表写，缺表即被 L2 告警丢弃；
+//   ② `name` 直接写中文 —— 仓库没有 `tree.*` 的 lang 生成通道（同 R28-b）；
+//   ③ `ram_charge` 故意不在这棵树里：冲锋属战士线，留给战士树扩枝；
+//   ④ `max_points: 36` = 16 个节点 cost 合计（36），explicit 给定，不靠缺省。
+// `respec` 在这一层原样忽略（L1/L2 不实现洗点，只保证不告警）。
+{
+  id: "mage_arcane",
+  name: "法师 · 奥术",
+  icon: "minecraft:amethyst_shard",
+  classes: ["mage"],
+  max_points: 36,
+  points_per_level: 1,
+  respec: { cost: { currency: "coin", amount: 500 }, cooldown_hours: 24 },
+
+  nodes: {
+    root: { name: "起点", cost: 0, pos: [1, 0], requires: [],
+            effects: [] },
+
+    arcane_1: { name: "奥能 I", cost: 1, pos: [0, 1],
+                requires: ["root"],
+                effects: [{ type: "attribute", attribute: "redtale_project:magical_damage",
+                            operation: "add_value", value: 0.10 }] },
+
+    arc_bolt: { name: "电弧", cost: 3, pos: [0, 2],
+                requires: ["arcane_1"],
+                effects: [{ type: "unlock_skill", skill: "redtale_project:arc_bolt" }] },
+
+    shard_volley: { name: "碎晶齐射", cost: 3, pos: [0, 3],
+                    requires: ["arc_bolt"],
+                    effects: [{ type: "unlock_skill", skill: "redtale_project:shard_volley" }] },
+
+    arcane_2: { name: "奥能 II", cost: 2, pos: [0, 4],
+                requires: ["shard_volley"],
+                effects: [{ type: "attribute", attribute: "redtale_project:magical_damage",
+                            operation: "add_multiplied_total", value: 0.15 }] },
+
+    ember_burst: { name: "灼焰爆", cost: 3, pos: [1, 1],
+                   requires: ["root"],
+                   effects: [{ type: "unlock_skill", skill: "redtale_project:ember_burst" }] },
+
+    void_grasp: { name: "虚空之握", cost: 4, pos: [1, 2],
+                  requires: ["ember_burst"],
+                  effects: [{ type: "unlock_skill", skill: "redtale_project:void_grasp" }] },
+
+    mana_1: { name: "灵泉 I", cost: 1, pos: [1, 3],
+              requires: ["void_grasp"],
+              effects: [{ type: "attribute", attribute: "redtale_project:mana_regeneration",
+                          operation: "add_value", value: 1.0 }] },
+
+    mana_2: { name: "节流", cost: 2, pos: [1, 4],
+              requires: ["mana_1"],
+              effects: [{ type: "attribute", attribute: "redtale_project:mana_cost_reduction",
+                          operation: "add_multiplied_total", value: 0.10 }] },
+
+    frost_1: { name: "霜心 I", cost: 1, pos: [2, 1],
+               requires: ["root"],
+               effects: [{ type: "attribute", attribute: "redtale_project:magic_resistance",
+                           operation: "add_value", value: 0.05 }] },
+
+    frost_lance: { name: "霜矛", cost: 3, pos: [2, 2],
+                   requires: ["frost_1"],
+                   effects: [{ type: "unlock_skill", skill: "redtale_project:frost_lance" }] },
+
+    grave_bind: { name: "幽缚", cost: 4, pos: [2, 3],
+                  requires: ["frost_lance"],
+                  effects: [{ type: "unlock_skill", skill: "redtale_project:grave_bind" }] },
+
+    blink_step: { name: "闪现", cost: 2, pos: [2, 4],
+                  requires: ["grave_bind"],
+                  effects: [{ type: "unlock_skill", skill: "redtale_project:blink_step" }] },
+
+    ward_1: { name: "护心 I", cost: 1, pos: [3, 1],
+              requires: ["root"],
+              effects: [{ type: "attribute", attribute: "minecraft:generic.max_health",
+                          operation: "add_value", value: 2 }] },
+
+    ember_ward: { name: "炽焰护罩", cost: 3, pos: [3, 2],
+                  requires: ["ward_1"],
+                  effects: [{ type: "unlock_skill", skill: "redtale_project:ember_ward" }] },
+
+    blood_mend: { name: "血疗", cost: 3, pos: [3, 3],
+                  requires: ["ember_ward"],
+                  effects: [{ type: "unlock_skill", skill: "redtale_project:blood_mend" }] },
+  },
+}

@@ -1,0 +1,14 @@
+// 技能示范 5（M5 · R145 / T-0140）：法术单体 + 减速。
+// `debuff` 只收负面效果（MobEffectCategory.HARMFUL），正面效果请用 `buff` 原语（R32-b）。
+{
+  id: "redtale_project:frost_lance",
+  name: "霜矛",
+  icon: "minecraft:packed_ice",
+  cooldown_ticks: 80, // 4 秒
+
+  effects: [
+    { type: "console_log", args: { text: "[skill] frost_lance by %player%" } },
+    { type: "damage", args: { amount: 9.0, damage_type: "redtale_project:skill_magical" } },
+    { type: "debuff", args: { effect: "minecraft:slowness", duration_ticks: 100, amplifier: 1 } },
+  ],
+}

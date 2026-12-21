@@ -1,0 +1,30 @@
+{
+  // M4 一档 · 箭矢不消耗（T-0150 / R155）：`minecraft:ammo_use` 形态逐字抄原版 `infinity`（含那条
+  // 看着奇怪的 `match_tool: minecraft:arrow` 条件 —— 原版就这么写，别删、别「修」）。
+  // 与 `infinity` / `mending` 同挂 `#minecraft:exclusive_set/bow`（该 tag 原版内容恰好就是这两条）。
+  id: "redtale_project:endless_quiver",
+  description: "无尽箭袋",
+  description_en: "Endless Quiver",
+  max_level: 1,
+  weight: 1,
+  anvil_cost: 8,
+  slots: ["mainhand"],
+  supported_items: "#minecraft:enchantable/bow",
+  min_cost: { base: 20, per_level_above_first: 0 },
+  max_cost: { base: 50, per_level_above_first: 0 },
+  exclusive_set: "#minecraft:exclusive_set/bow",
+  effects: {
+    "minecraft:ammo_use": [
+      {
+        effect: {
+          type: "minecraft:set",
+          value: 0.0,
+        },
+        requirements: {
+          condition: "minecraft:match_tool",
+          predicate: { items: "minecraft:arrow" },
+        },
+      },
+    ],
+  },
+}
