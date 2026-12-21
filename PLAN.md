@@ -4352,3 +4352,20 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R199-b | **尺的绝对路径默认值必须可被环境变量覆盖**：`check_item_models` / `check_weapon_attr_ref` 钉死 `E:`，dev 机每轮假红 2 条且文案像内容缺陷；`REDTALE_VANILLA_JAR` / `REDTALE_MODS_DIR` 覆盖后 srv 零变化。 |
 | R199-c | **跨机路径入库前必须回退**：`gradle.properties` 的 `neoforge_libraries` 指向 dev 本地会打断 srv 构建；dev 侧一律用 `-Pneoforge_libraries=…` 覆盖，仓库默认值保持 srv 口径。 |
 
+## R200 · 2026-12-22 05:1x~05:3x · S8 静默回收 T-0187 自做并验 VERIFIED（`/redtale uitest`，javac 真编译替代证据）+ WIP 1/3
+
+- **起点（05:19）**：`git log` 末条 `c1a1573`（R199）；工作区干净。T-0187 / T-0188 均停 `[OPEN]`、进度行空；S8 自 12-21 15:4x 派单后静默约 **13.6h**（`src` 自 17:48 后零新写入、`docs/TASKS.md` mtime 23:52 = S7 自己、S8 无 DONE 交付）⇒ 按 **R189-b / B-01·执行 先例回收自做**，未重派同内容卡。
+- **T-0187 → VERIFIED（S7 自做，R189-c 同标验收）**：新建 `core/command/UiTestCommand.java` **59 行**（`literal("uitest")` 无参；`ChestMenuBase.open` 3 行箱子；槽 0/1/2/3 = 钻石剑/金苹果/绿宝石/屏障 + `DataComponents.CUSTOM_NAME` 逐字 `测试按钮 A/B/C` `关闭`；点击 0~2 回执 `[uitest] 点击按钮 <slot>`、3 关窗、空槽回执 `[uitest] 空槽 <slot>`；控制台 `sendFailure` 返 **0**、开窗成功返 **1**）+ `RedtaleCommand.java` **+1 行**（`PlayerAttachCommand.node()` 之后 `.then(UiTestCommand.node())`，numstat `1 0`）。**替代证据（R199-a）**：JDK21 `javac`（client-srg + brigadier + authlib + gson + slf4j）**RC=0**，产出 `UiTestCommand.class`；`gradle build` 不可跑（无 server libraries，卡点移 srv）。**未验半边（写清）**：世界内开窗 / 点击回执 / 非 OP 失败态 / 真机 F2 截图 —— 缺测试服 libraries 与 `E:/client/rt-test`，挂 srv。
+- **形态（卡面逐条）**：`wc -l` **59≤150**；`literal("uitest")` 1；`ChestMenuBase.open` 1；`DataComponents.CUSTOM_NAME` 1；`需要玩家上下文` 1；`赤物语 UI 测试` 1；禁词 `net.minecraft.client|openMenu|FileWriter|Files.write|readString` **0**；`RedtaleCommand` 接线 1 行；`check_commands` **0 条问题**；`check_all` **93/93 红 0**（env 口径）。
+- **卡板**：`docs/TASKS.md` T-0187 标 `[VERIFIED] (S8 静默，S7 自做 R200)` 并补 2 行进度记录。**WIP 1/3**（仅剩 T-0188 `shield` OPEN，原语卡一次只放一张 ⇒ 本轮不再派新卡）。
+- **口径 §13.199**：R200-a「S8 静默回收卡同样走 R189-c 同标验收，替代证据须写明未验半边」/ R200-b「dev 机 gradle 不可跑时用 JDK21 javac(client-srg) 对新建类真编译 RC=0，不算 gradle 通过」/ R200-c「原语卡在制品时（C144 一次一条）不并派另一张原语卡，WIP 留空不硬凑」。
+- **门禁**：`check_all` 93/93 红 0 · `check_tasks` 188 卡 · 在制品 1 · 0 问题 · `check_ownership` 0 · `check_commands` 0 · `check_primitives` 0 · `check_primitive_tables` 14 effect/0 问题。**未构建**（缺 server libraries）、**未启测试服/客户端**（缺 libraries + 缺 rt-test）、**正式服未触碰**。
+- **下轮**：T-0188 仍 OPEN（S8 静默）⇒ 若下轮仍无交付按 R189-b 回收自做；dev 构建仍卡 server libraries。
+
+### §13.199 R200 的三条口径（静默回收同标验收 / javac 替代不算 gradle 通过 / 原语卡在制品不硬凑 WIP）
+
+| 编号 | 口径 |
+|---|---|
+| R200-a | **S8 静默回收卡同样走 R189-c 同标验收**：卡面形态/grep/门禁逐条对齐，替代证据必须写明「哪半边没验」（本机：世界内行为 / 真机截图）。 |
+| R200-b | **dev 机 `gradle build` 不可跑时用 JDK21 `javac`（client-srg）对新建类真编译 RC=0**，并在验收里写明这是替代证据、不算 gradle 通过。 |
+| R200-c | **C144 原语卡一次只放一张**：T-0188 `shield` 仍在制品时不并派另一张原语卡；WIP 留空不硬凑。 |

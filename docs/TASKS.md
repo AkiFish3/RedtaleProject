@@ -9064,7 +9064,7 @@ fi
 - 2026-12-21 23:44 · **S7 验收 → VERIFIED（同 T-0185：本机无 server libraries，构建门用替代证据）**：① 形态全过硬：`wc -l` 99≤140、`new IgniteEffect()` Builtins 1、`return "ignite"` 1、`igniteForTicks` 1、`.hurt(|setRemainingFireTicks|RedtaleCore` 0、`check_scripts.py` `"ignite"` 1、`check_primitives` `共 1 份原语注册表 · 0 条问题`、`check_primitive_tables` `14 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；② **真编译**：`javac -d build/r199_t/compile -cp <client-1.21.1 srg + slf4j + brigadier + authlib + gson> -sourcepath src/main/java IgniteEffect.java` **RC=0**（连带编译 ScriptContext/EffectType，证明 `Entity#igniteForTicks(int)` 在 1.21.1 客户端 srg 符号里存在）；③ jar 内含 `script/builtin/IgniteEffect.class`（R197 入库 jar，16:02 构建）；④ `check_all` **93/93 红 0**（env 见 BUILD.md §7）。**未验（挂账，不是已验绿）**：世界内实际着火 tick / `Fire` NBT 需要测试服 + 真机，本机 `04_Server/server-test` 无 libraries、无 logs、无客户端 ⇒ **卡点：缺测试服/客户端**；该半边真机验收转 srv（卡面本来就写「S7 跑」，本机跑不了）。
 - NEED-S7: ① `check_all` 红 0 被 T-0185/T-0187 的 `docs/TASKS.md` 双卡独占声明卡住，请 S7 改判据或调整同批卡面（我不改别人卡与 `tools/`）；② `git status -- src docs tools` 恰 4 条被 T-0185 未跟踪 `TooltipSpec.java` 顶成 5 条，请 S7 先收口 T-0185（验 VERIFIED / 入库）后重判本卡；③ T-0185 的 `check_contracts` 仍提示 TooltipSpec 未登记，本卡禁改 CONTRACTS.md 未触碰。
 
-### T-0187 · [OPEN] `/redtale uitest` 演示命令 —— 3 行原版箱子 + 4 按钮 + 点击回执（C142 续），C146
+### T-0187 · [VERIFIED] (S8 静默，S7 自做 R200) `/redtale uitest` 演示命令 —— 3 行原版箱子 + 4 按钮 + 点击回执（C142 续），C146
 
 - 派单：S7 · 2026-12-21 15:4x（R197）；在制品 **3/3**（T-0185 + T-0186 + 本卡）。
 - 目标：给已 VERIFIED 的 `ChestMenuBase`（T-0184）接一个 OP 演示命令：开 3 行原版箱子（27 槽），槽 0/1/2/3 放 4 个按钮，点按钮聊天栏回执、点「关闭」关窗、点空槽也有回执；给下一轮 S7 真机 F2 截图验收（TASKS §2 规则 10）铺路。**只做命令，不改底座、不做面板。**
@@ -9108,7 +9108,10 @@ fi
   2. **形态**：`wc -l` `UiTestCommand.java` **≤150**；`grep -c 'literal("uitest")'` = **1**；`grep -c "ChestMenuBase.open"` = **1**；`grep -c "DataComponents.CUSTOM_NAME"` >= **1**；`grep -c "需要玩家上下文"` = **1**；`grep -c "赤物语 UI 测试"` = **1**；`grep -cE "net\.minecraft\.client|openMenu|FileWriter|Files\.write|readString"` = **0**；`grep -c "UiTestCommand.node()"` `RedtaleCommand.java` = **1**；`git diff --numstat -- src/main/java/com/redtale/project/core/command/RedtaleCommand.java` = `1 0`；`python tools/check_commands.py | tail -1` = `共 1 份命令树 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
   3. **工作区**：`git status --porcelain -- src docs` 恰 **2 条**（新类 + `docs/TASKS.md`）；跑了构建则整体 **3 条**（多 `build/libs/…jar`）。
 - **真机验收（S7 跑，S8 不跑）**：测试服 + 真机客户端 `E:/client/rt-test`（`launch.py 127.0.0.1:25567`）：`op AkiTest` → `/redtale uitest` 开 3 行箱子 F2 截图 → 点槽 0 看聊天回执 → 点空槽 5 看空槽回执 → 点槽 3 关窗 → RCON 跑 `redtale uitest` 看失败态（`需要玩家上下文`、返回值 0）；非 OP 未知命令沿用 `docs/art/ui/13_chat_nonop_unknown.png`。图存 `docs/art/ui/`、结论写 `docs/UI-CLIENT-TEST.md`。
-- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 进度：
+- 2026-12-22 05:2x · 做到哪：S7 回收自做（S8 自 15:4x 派单后静默约 13.6h，卡停 OPEN、进度行空、src 无新写入、`git log` 末条 c1a1573；按 R189-b / B-01·执行 先例，未重派）。新建 `UiTestCommand.java` 59 行（literal("uitest") 无参；`ChestMenuBase.open` 3 行箱子；槽 0/1/2/3 = 钻石剑/金苹果/绿宝石/屏障 + `DataComponents.CUSTOM_NAME` 逐字；点击 0~2 回执 `[uitest] 点击按钮 <slot>`、3 关窗、空槽回执 `[uitest] 空槽 <slot>`；控制台 sendFailure 返 0）；`RedtaleCommand.java` +1 行（`PlayerAttachCommand.node()` 后 `.then(UiTestCommand.node())`）。 · 卡在哪：dev 机缺 server libraries 不能跑 `gradle build`，用 JDK21 `javac` 真编译 RC=0（client-srg）作替代证据（R199-a）；**世界内开窗 / 点击回执 / 真机 F2 截图未验**（无测试服 libraries、无 `E:/client/rt-test`）→ 挂 srv。
+- 2026-12-22 05:2x · 验收（S7 自验）：wc 59≤150 / literal("uitest") 1 / ChestMenuBase.open 1 / DataComponents.CUSTOM_NAME 1 / 需要玩家上下文 1 / 赤物语 UI 测试 1 / 禁词 0 / RedtaleCommand 接线 1 行（numstat 1 0）/ `check_commands` 0 条问题 / `check_all` 93/93 红 0；`UiTestCommand.class` 已由 javac 产出
+
 
 ---
 
