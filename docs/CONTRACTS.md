@@ -2562,3 +2562,10 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **依据**：`brigadier-1.3.10.jar` 中 `CommandDispatcher.register` 调 `RootCommandNode.addChild`；同名节点已存在时不抛错，而是把新节点子节点递归合并进旧节点。新节点带 `command` 就覆盖旧 `command`，旧节点的 `requirement` 保留先注册者的。
 - **撞名后果**：① 同名子命令互相覆盖，后注册者生效；② 权限门取先注册者：对方先注册则我们的 OP-only 丢失（管理命令对非 OP 暴露），我方先注册则把对方命令一并锁成 OP-only。
 - **Q-027 关闭口径**：`/redtale` 根保持 `.requires(hasPermission(2))`；不新开玩家低权限命令根；玩家侧入口走 D30 箱子 GUI（`docs/GUI-CONTAINER.md`）。
+
+### 4.166 `/redtale uitest` 演示命令接口冻结（T-0187，R197 派）
+
+- **归属**：`com.redtale.project.core.command.UiTestCommand`（final，私有构造，`public static LiteralArgumentBuilder<CommandSourceStack> node()`）；根级 `Commands.literal("uitest")`，无子命令无参数；`RedtaleCommand` 在 `PlayerAttachCommand.node()` 后追加 `.then(UiTestCommand.node())`，不改已有行。根节点仍 OP-only（4.165 / Q-027）。
+- **行为冻结**：无玩家上下文 → `sendFailure(Component.literal("[redtale] uitest 需要玩家上下文"))` + 返 0；有玩家 → `ChestMenuBase.open(player, Component.literal("赤物语 UI 测试"), 3, buttons, onClick)` 一次，返 1。`buttons` 下标即槽位：0 `DIAMOND_SWORD`=`测试按钮 A` / 1 `GOLDEN_APPLE`=`测试按钮 B` / 2 `EMERALD`=`测试按钮 C` / 3 `BARRIER`=`关闭`，名字只走 `DataComponents.CUSTOM_NAME`。
+- **点击回调**：槽 0~2 → `sp.sendSystemMessage("[uitest] 点击按钮 " + slot)`；槽 3 → `sp.closeContainer()` 不发消息；空槽 4~26 → `sp.sendSystemMessage("[uitest] 空槽 " + slot)`。成功路径不调 `sendSuccess`，不读配置、不写盘、不打日志。
+- **边界**：底座 `ChestMenuBase`（T-0184 / 4.16x）已 VERIFIED，本卡只读复用，禁改；不注册新 MenuType、无客户端代码、零新前置（D30 修订保持不变）。真机截图与失败态按 `docs/UI-CLIENT-TEST.md` / TASKS §2 第 10 条。

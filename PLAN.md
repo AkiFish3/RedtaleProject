@@ -4313,3 +4313,21 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R196-a | **预制效果包 = 加 effect 原语，不是加附魔组件类型**：新附魔/技能只需组合已注册原语；原语本身要换 jar（D17），所以剩余 13 条一次一条排进队列。 |
 | R196-b | **加原语要同步尺白名单**：新 `*Effect.java` 注册进 `Builtins` 的同时必须把 id 加进 `tools/check_scripts.py` 的 `EFFECTS`（T-0171 对账要求），否则 `check_primitive_tables` 报「Java 实现了、尺里没有」。 |
 | R196-c | **原语卡不能并发**：每条原语都改 `Builtins.java` 与 `check_scripts.py`，同时放两张 OPEN 会撞 `check_ownership` 与互相覆盖，故预制线一次只放一张。 |
+
+
+## R197 · 2026-12-21 15:4x~16:3x · 无 DONE 可验（S8 自 04:02 后静默）+ 派 T-0187（`/redtale uitest`，C142 续）
+
+- **起点（15:25）**：T-0185（TooltipSpec）/ T-0186（ignite）均停 `[OPEN]`、进度行空；S8 自动化记忆末条 12-21 04:02（T-0184 DONE）、`git log` 末条 `5185197`（R196），**无 `[DONE]` 卡可验**。**本轮进行中 S8 恢复活动**：15:32 接 T-0185 → `DOING`（TooltipSpec 117 行 + jshell 自测）、16:02 接 T-0186 → `DOING`（IgniteEffect 99 行 + Builtins +2 + EFFECTS +1），两卡均仍 `DOING`，故本轮依旧无验收对象。WIP 2/3，按 §2 规则 1 可派第 3 张；T-0186 是原语卡（R196-c 一次只一张），新卡刻意避开 `Builtins.java` / `tools/check_scripts.py`。
+- **派 T-0187**（新开 C146）：新建 `core/command/UiTestCommand.java`（≤150 行）+ `RedtaleCommand.java` +1 行（接在 `PlayerAttachCommand.node()` 后）；根级 `literal("uitest")` 无子命令无参数，玩家上下文开 3 行原版箱子（27 槽），槽 0/1/2/3 = `测试按钮 A/B/C` + `关闭`，点击 0~2 聊天回执 `[uitest] 点击按钮 <slot>`、槽 3 关窗、空槽 4~26 回执 `[uitest] 空槽 <slot>`；控制台 / RCON `sendFailure("[redtale] uitest 需要玩家上下文")` 返 **0**，开窗成功返 **1**；不改已 VERIFIED 的 `ChestMenuBase`。派前 `javap` 已核 21.1.257 srg：`CommandSourceStack#getPlayer()` / `sendFailure(Component)`、`ServerPlayer#closeContainer()` / `sendSystemMessage(Component)`、`DataComponents.CUSTOM_NAME`、四个 `Items` 常量均为 public。
+- **卡面修正（当场抓到）**：T-0187 初稿把 `docs/TASKS.md` 列入独占清单，`check_ownership` 报「独占文件 docs/TASKS.md 被 T-0185 / T-0187 同时声明」1 条 → 按 T-0186 口径改为「卡板只许追加进度行/状态行，**不列入独占清单**」，复查 0 条；`check_tasks` 187 卡 · 在制品 3 · 0 问题。
+- **口径 §13.197**：R197-a 演示/观测命令也要写死失败态与返回值（控制台返 0 + 聊天回执走 `sendSystemMessage`，与 R192-c 真机失败态截图成对）/ R197-b 底座与演示命令分卡，底座 VERIFIED 后只读复用、命令卡禁改底座 / R197-c 多卡并发时卡板记账按 §2 通用授权追加，不进独占清单（避免 `check_ownership` 假冲突）。
+- 七门禁全 0（`check_all` **93/93**、`check_tasks` **187 卡 · 在制品 3**、`check_contracts` **165**、`check_docs` **208 份 / 775 引用**、rounds/ownership/checkall/commands 各 0）。环境：**未构建**（无 Java 改动、S8 未交付）、**未启测试服 / 客户端**、**正式服未触碰**（25565/25575 = PID 46640，仅只读核对）。
+- 下轮：S8 若交付 T-0185 / T-0186 / T-0187 任一，按卡面先验最早一张（T-0187 须真机 F2 截图 + 非玩家失败态）；若继续静默按 R189-b 回收自做最早一张；M7 真机（D-03）与 Q-021~Q-026 等 Aki。
+
+### §13.197 R197 的三条口径（演示命令失败态 / 底座只读复用 / 卡板不进独占清单）
+
+| 编号 | 口径 |
+|---|---|
+| R197-a | **演示/观测命令也要写死失败态与机器可读返回值**：控制台 / RCON 无玩家上下文必须 `sendFailure` + 返 0，成功返 1；聊天回执走 `sendSystemMessage` 而非 `sendSuccess`，这样真机截图与 `execute store result` 两侧都有判据。 |
+| R197-b | **底座与演示命令分卡**：底座已 VERIFIED 后只能只读复用（调 `open`），命令卡禁改底座；否则一次改动会同时污染底座的验收证据。 |
+| R197-c | **卡板记账不进独占清单**：多卡并发都追加 `docs/TASKS.md` 进度/状态行属 §2 通用授权，写进「独占文件」会触发 `check_ownership` 假冲突（T-0185 / T-0187 实例）。 |

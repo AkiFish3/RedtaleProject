@@ -8970,7 +8970,7 @@ fi
 
 ---
 
-### T-0185 · [OPEN] tooltip 模板解析器 `core/config/TooltipSpec.java`（Q-025），C143
+### T-0185 · [DOING] tooltip 模板解析器 `core/config/TooltipSpec.java`（Q-025），C143
 
 - 派单：S7 · 2026-12-21 04:2x（R195）；在制品 **1/3**（本卡）。
 - 背景：Aki 拍板 tooltip 文案改 JSON5 可编辑且护甲补属性行（Q-025 关闭）。设计见 `docs/TOOLTIP-CONFIG.md`。本卡只写 L1 纯解析类，不接线（接线归 S7）。
@@ -9011,10 +9011,12 @@ fi
   3. 工作区：`git status --porcelain -- src docs` 恰 2 条（新类 + `docs/TASKS.md`）；跑了构建则整体 3 条。
 - 真机验收（S7 跑，S8 不跑）：接线后真机 `/redtale reload` 改模板生效并 F2 截图。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-21 15:32 · 做到哪：新建 `src/main/java/com/redtale/project/core/config/TooltipSpec.java` 117 行（DEFAULT 11 模板与 `docs/TOOLTIP-CONFIG.md` §3 逐字一致、parse 七行为 + render 单趟替换全实现）；卡 OPEN→DOING。构建取锁 EXIT=0（29s，锁已释放），jar `unzip -l | grep -c TooltipSpec`=2；形态 wc 117≤180 / `^import (net.minecraft|net.neoforged)` 0 / `record Form` 1 / `public static Form parse` 1 / `public static String render` 1 / IO 禁词 0；jshell 离线行为自测全过（null 与无匹配零告警、根非对象 1 告警且 source=PATH、show_armor_stats 非布尔回落 true、formats 未知键与非字符串告警保留默认、空串生效、render 缺键原样且每键 1 告警、values=null、warnings=null、值内占位不二轮展开）。 · 卡在哪：验收② `check_all` 红 1 = `check_ownership` 问题 1「独占文件 docs/TASKS.md 被 T-0185 / T-0187 同时声明」（S7 R195/R197 同批派单自带，S8 接卡前即存在；禁改别人卡与工具，本卡无法消除）；`check_contracts` 提示「未登记的实现类 TooltipSpec」（禁改 CONTRACTS.md）。`git status --porcelain -- src docs` 恰 2 条、整体 3 条（jar 已跟踪）。保持 `[DOING]` 等 S7 裁定。
+- NEED-S7: ① 验收硬指标 `check_all` 红 0 被 `check_ownership` 的 `docs/TASKS.md` 双卡独占声明卡住（T-0185/T-0187 同批 WIP 均把公共记账行写成独占文件）；请 S7 改判据或调整同批卡面，我不改别人卡与 `tools/`。② `check_contracts` 提示 TooltipSpec 未登记，需 S7 在 CONTRACTS.md 补（我禁改）。③ 卡面「12 个模板」与 §3 实有 11 个 formats 键（Form 为 11 模板 + showArmorStats + source 共 13 字段）不一致；已按逐字接口与 §3 的 11 键实现，请 S7 确认口径。
 
 ---
 
-### T-0186 · [OPEN] `ignite` 原语 —— 减益类第 2 条（M5 / D17，效果包预制第 1 条），C144
+### T-0186 · [DOING] `ignite` 原语 —— 减益类第 2 条（M5 / D17，效果包预制第 1 条），C144
 
 - 派单：S7 · 2026-12-21 04:4x（R196）；在制品 **2/3**（T-0185 + 本卡）。
 - 目标：`docs/SKILLS.md` §4 第 20 条 `ignite`（当前状态 `—`，效果包预制线 13 条的第 1 条）。全仓没有任何「点燃」手段：内容写 `{type:"ignite"}` 只在运行期报未注册原语。本卡只做 `ignite` 一条原语，不改 `docs/`、不加内容卡。
@@ -9056,6 +9058,54 @@ fi
   2. **形态**：`wc -l` `IgniteEffect.java` **≤140**；`grep -c "new IgniteEffect()" src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = **1**；`grep -c 'return "ignite"' .../IgniteEffect.java` = **1**；`grep -c "igniteForTicks" .../IgniteEffect.java` = **1**；`grep -cE "\.hurt\(|setRemainingFireTicks|RedtaleCore" .../IgniteEffect.java` = **0**；`git diff --numstat -- src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = `2 0`；`grep -c '"ignite"' tools/check_scripts.py` = **1**；`python tools/check_primitives.py | tail -1` = `共 1 份原语注册表 · 0 条问题`；`python tools/check_primitive_tables.py | tail -1` = `共 14 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
   3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**（多 `build/libs/…jar`）。
 - **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（`ignite` 打受害者 / `caster`）→ reload → 释放后查目标 `Fire` NBT / 着火 tick，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-21 16:02 · 做到哪：新建 `src/main/java/com/redtale/project/core/script/builtin/IgniteEffect.java` 99 行（pick 与 DebuffEffect#pick 同口径、seconds 缺省 4 / 非数字回落 / <=0 与无限跳过 / >3600 夹顶、ticks=max(1,floor(seconds*20))、只调 igniteForTicks、LOG.info + 按文案去重 WARNED）；`Builtins.java` +2 行（减益第 2 条处注释 + 注册）；`tools/check_scripts.py` EFFECTS 加 1 个 `"ignite"`；卡 OPEN→DOING。构建取锁 EXIT=0（2s，锁已释放），jar `IgniteEffect.class` 精确 1；javap 三签名逐字、API 在 21.1.257 srg jar 核过；形态 wc 99≤140 / new IgniteEffect 1 / return ignite 1 / igniteForTicks 1 / `.hurt(|setRemainingFireTicks|RedtaleCore` 0 / Builtins numstat `2 0` / check_scripts ignite 1 / check_primitives 0 问题 / check_primitive_tables 14 effect 0 问题。 · 卡在哪：验收② `check_all` 红 1 = `check_ownership`「docs/TASKS.md 被 T-0185 / T-0187 同时声明」（S7 R195/R197 同批派单自带，接卡前即红；本卡未把 TASKS.md 列入独占清单、禁改别人卡与 tools）；验收③ `git status --porcelain -- src docs tools` 为 5 条而非 4 条，多出 T-0185 未跟踪的 `TooltipSpec.java`（S7 未收口）。本卡实现与自身形态/API/离线对账全通过，保持 `[DOING]` 等 S7 裁定。
+- NEED-S7: ① `check_all` 红 0 被 T-0185/T-0187 的 `docs/TASKS.md` 双卡独占声明卡住，请 S7 改判据或调整同批卡面（我不改别人卡与 `tools/`）；② `git status -- src docs tools` 恰 4 条被 T-0185 未跟踪 `TooltipSpec.java` 顶成 5 条，请 S7 先收口 T-0185（验 VERIFIED / 入库）后重判本卡；③ T-0185 的 `check_contracts` 仍提示 TooltipSpec 未登记，本卡禁改 CONTRACTS.md 未触碰。
+
+### T-0187 · [OPEN] `/redtale uitest` 演示命令 —— 3 行原版箱子 + 4 按钮 + 点击回执（C142 续），C146
+
+- 派单：S7 · 2026-12-21 15:4x（R197）；在制品 **3/3**（T-0185 + T-0186 + 本卡）。
+- 目标：给已 VERIFIED 的 `ChestMenuBase`（T-0184）接一个 OP 演示命令：开 3 行原版箱子（27 槽），槽 0/1/2/3 放 4 个按钮，点按钮聊天栏回执、点「关闭」关窗、点空槽也有回执；给下一轮 S7 真机 F2 截图验收（TASKS §2 规则 10）铺路。**只做命令，不改底座、不做面板。**
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/command/UiTestCommand.java`（**新建**，≤150 行）
+  - `src/main/java/com/redtale/project/core/command/RedtaleCommand.java`（**只加 1 行**：在 `PlayerAttachCommand.node()` 那一行之后追加 `.then(UiTestCommand.node())`；不改任何已有行）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（按 §2 通用授权，**不列入独占清单**，避免与同时在制品的 T-0185 撞 `check_ownership`；同 T-0186 口径）。
+- 禁止：改 `ui/ChestMenuBase.java`（已 VERIFIED，S7 面）/ 改其它任何文件 / 注册新 MenuType / 写客户端代码（不 import `net.minecraft.client.*`）/ 读配置 / 读写盘 / 打日志 / 新增 Python 尺 / 引外部贴图或资源包 / 做翻页或可编辑模式 / 调 `openMenu` 或其它开窗 API（只许调 `ChestMenuBase.open`）。
+- 接口（**逐字给定，不得改**）：
+  ```java
+  package com.redtale.project.core.command;
+
+  public final class UiTestCommand {
+      private UiTestCommand() {}
+      public static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> node();
+  }
+  ```
+- 行为（逐条照做，**不要自由发挥**）：
+  1. `node()`：根级 `Commands.literal("uitest")`，**无子命令无参数**，`.executes(UiTestCommand::run)`。
+  2. `run`：取 `ctx.getSource().getPlayer()`；为 null（控制台 / RCON）→ `ctx.getSource().sendFailure(Component.literal("[redtale] uitest 需要玩家上下文"))` 后 **return 0**。
+  3. 有玩家：建 `List<ItemStack> buttons`（`ArrayList`），下标即槽位，依次放 4 个按钮：
+
+     | 槽 | 物品 | `DataComponents.CUSTOM_NAME` 逐字 |
+     |---|---|---|
+     | 0 | `Items.DIAMOND_SWORD` | `测试按钮 A` |
+     | 1 | `Items.GOLDEN_APPLE` | `测试按钮 B` |
+     | 2 | `Items.EMERALD` | `测试按钮 C` |
+     | 3 | `Items.BARRIER` | `关闭` |
+
+     每个 `ItemStack` 用 `new ItemStack(item)` + `stack.set(DataComponents.CUSTOM_NAME, Component.literal(...))`；**禁止**写 lore / 附魔 / 其它组件。
+  4. 调 `ChestMenuBase.open(player, Component.literal("赤物语 UI 测试"), 3, buttons, (sp, slot) -> { ... })`；这是**唯一**开窗调用（`javap` 已核：`CommandSourceStack#getPlayer()` / `sendFailure(Component)`、`ServerPlayer#closeContainer()` / `sendSystemMessage(Component)`、`DataComponents.CUSTOM_NAME`、`Items` 四个常量均为 21.1.257 public）。
+  5. 点击回调（`slot` 为 0~26 的菜单槽，空槽也回调）：
+     - `0` / `1` / `2` → `sp.sendSystemMessage(Component.literal("[uitest] 点击按钮 " + slot))`
+     - `3` → `sp.closeContainer()`（**不发**消息）
+     - 其它（空槽 4~26）→ `sp.sendSystemMessage(Component.literal("[uitest] 空槽 " + slot))`
+  6. 开窗成功后 **return 1**（供 `execute store result` 断言）；成功路径**不调** `sendSuccess`（聊天回执只走 `sendSystemMessage`，失败态走 `sendFailure`）。
+  7. 只用 Brigadier + 原版 MC 类 + `com.redtale.project.ui.ChestMenuBase`；不碰 `RedtaleCore` / 配置 / 脚本 / 物品内容系统 / 属性 / 技能树。
+- 不要做：不做属性面板 / 技能树 / 孔位面板；不做翻页；不做可编辑模式；不读 `content` 组件；不加命令别名；不改 `/redtale` 根权限。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`D:\redtale-work\tools\gradle-8.8\bin\gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "core/command/UiTestCommand\.class$"` = **1**。
+  2. **形态**：`wc -l` `UiTestCommand.java` **≤150**；`grep -c 'literal("uitest")'` = **1**；`grep -c "ChestMenuBase.open"` = **1**；`grep -c "DataComponents.CUSTOM_NAME"` >= **1**；`grep -c "需要玩家上下文"` = **1**；`grep -c "赤物语 UI 测试"` = **1**；`grep -cE "net\.minecraft\.client|openMenu|FileWriter|Files\.write|readString"` = **0**；`grep -c "UiTestCommand.node()"` `RedtaleCommand.java` = **1**；`git diff --numstat -- src/main/java/com/redtale/project/core/command/RedtaleCommand.java` = `1 0`；`python tools/check_commands.py | tail -1` = `共 1 份命令树 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  3. **工作区**：`git status --porcelain -- src docs` 恰 **2 条**（新类 + `docs/TASKS.md`）；跑了构建则整体 **3 条**（多 `build/libs/…jar`）。
+- **真机验收（S7 跑，S8 不跑）**：测试服 + 真机客户端 `E:/client/rt-test`（`launch.py 127.0.0.1:25567`）：`op AkiTest` → `/redtale uitest` 开 3 行箱子 F2 截图 → 点槽 0 看聊天回执 → 点空槽 5 看空槽回执 → 点槽 3 关窗 → RCON 跑 `redtale uitest` 看失败态（`需要玩家上下文`、返回值 0）；非 OP 未知命令沿用 `docs/art/ui/13_chat_nonop_unknown.png`。图存 `docs/art/ui/`、结论写 `docs/UI-CLIENT-TEST.md`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
@@ -9213,7 +9263,7 @@ fi
 | C139 | **附魔实体效果类型注册面零命令观测**（R187 新开）→ **T-0181（R187 派）** | R183-a 注册表面链第五张之后只剩 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`：`ScriptedEnchantmentEffect.ID`（`redtale_project:scripted`，D32 唯一自定义 `EnchantmentEntityEffect`）只有 `GameHooks:66-71` 启动日志一行，无命令面、不能 `execute store result` 断言；`RegisterEvent` 晚于冻结即静默缺席，附魔 JSON5 全部 scripted 效果加载失败而离线尺全绿。派 T-0181 `/redtale fxreg`：新建 `EnchantEffectRegCommand.java`（≤150 行）+ `RedtaleCommand.java` 追加 1 行，单面只读 `BuiltInRegistries.ENCHANTMENT_ENTITY_EFFECT_TYPE`（本 ns 条数 / `containsKey(ScriptedEnchantmentEffect.ID)` / 反向多出），返回本 ns 条数，禁抄 `"scripted"` 字面量、常数 `1`、`fromNamespaceAndPath` | 收口（T-0181 VERIFIED，R188 验真机单行 + 读数 1） |
 | C140 | **实体默认属性表上「自建属性挂没挂」零命令观测**（R188 新开，C135 转正）→ **T-0182（R188 派）** | `RedtaleAttributes` 类注释第 2 条「注册了不等于实体有」；`EntityAttributeModificationEvent`（`RedtaleAttributes.java:86-97`）只有启动日志一行（`属性挂载完成：N 个实体类型 × 66 条…`），无命令面。三条静默路径：① 事件没挂上/bake 顺序错 ⇒ 8 原型 + 玩家缺整批自建属性、`MobSpec.attributes` 的 `ADD_VALUE` 落空而 `attrreg`/`entityreg` 照绿；② `EntityAttributeCreationEvent` 的 `event.put`（`RedtaleEntities.onAttributes`）覆盖修补表 ⇒ 该原型整批缺；③ 逐条缺口看不出来。`javap` 已核 `DefaultAttributes.getSupplier` 走 `CommonHooks.getAttributesView()`、`AttributeSupplier#hasAttribute(Holder)` 为 public。派 T-0182 `/redtale attrattach`（`AttributeAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；逐原型 `RedtaleEntities.ALL` × 逐条 `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`，首行 `[redtale] 属性挂载面：原型 <types> 条 · 自建属性 <per> 条 · 已挂 <attached>/<total> 处`，返回 `attached`；禁抄 `66`/`8`/`528` 与原型名） | 已收口（T-0182 VERIFIED，R189 S7 自做自验：真机单行逐字 + 读数 528） |
 | C141 | **玩家实体身上「挂没挂」66 条自建属性**（R189 新开，T-0182 残口）→ **T-0183（R189 派）** | T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL` 8 个模组原型；`EntityType.PLAYER` 不在 `RedtaleEntities.ALL` 里，`onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 含玩家。若玩家被漏/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板/装备 stats/技能贡献全落空）而 `attrreg`/`entityreg`/`attrattach` 三面全绿。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`。派 T-0183 `/redtale playerattach`（`PlayerAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`，返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`AttributeAttachCommand.java` 不动） | 已收口（T-0183 VERIFIED，R190 验：真机 1 启 1 停单行逐字 `自建属性 66 条 · 已挂 66/66 处`、读数 66）。**注（R190 附）**：同一轮 S7 以 `/redtale mob spawn stone_footman` 生成活体后逐条 `attribute @s redtale_project:<id> get` 66/66 命中（C135 同轮收口） |
-| C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派 / R195 验 VERIFIED）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。`ui/ChestMenuBase.java` 已收口。后续：`/redtale uitest` 演示接线（编号顺延）→ 属性面板 → 技能树 → 孔位面板 | 无 |
+| C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派 / R195 验 VERIFIED）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。`ui/ChestMenuBase.java` 已收口。后续：`/redtale uitest` 演示接线 → **T-0187（R197 派）** → 属性面板 → 技能树 → 孔位面板 | 无 |
 | C143 | **tooltip 配置线**（R195 新开）→ **T-0185（R195 派）** | Aki 2026-12-21 拍板（Q-025 关闭）：护甲/饰品补属性行；tooltip 文案改 `tooltip.json5` 可编辑、热重载。设计 `docs/TOOLTIP-CONFIG.md`。先派 L1 纯解析 `core/config/TooltipSpec.java`；接线（`RedtaleCore` + `ContentTooltip`）归 S7 下一张 | 无 |
 | C144 | **效果原语预制线（13 条）**（R196 新开，Aki 2026-12-21 04:15 拍板）→ 首条 `ignite` **T-0186（R196 派）** | 背景：`ScriptRegistries` 启动期冻结，加原语必须换 jar（D17）；Aki 定「多预制一些效果包到 jar 内，供附魔/技能模块使用」。现状（R196 现查）：`docs/SKILLS.md` §4 25 条里 **11 条已注册**（damage/damage_aoe/knockback/pull/stun/dash/projectile/buff/heal/debuff/grant_exp；另 2 条调试原语 message/console_log 不在表内）+ 1 条明确不做（slow，R34），剩 **13 条 `—`**：ignite / shield / cleanse / weaken / fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap。一次一条卡（每条独占 `Builtins.java` + `tools/check_scripts.py` 的 `EFFECTS` 白名单，不能并发）；建议顺序同前，`summon`/`trap` 依赖 `MobSpawner` 模板成熟度排最后。附魔侧 `EnchantmentEntityEffect` 仍只用 `scripted` 一条（D32），预制原语经脚本层同时供附魔与技能使用 | 首条在制品（T-0186） |
 | C145 | **条件 / 触发器原语预制线**（R196 观察，暂不派） | `ScriptRegistries` 三张表同冻：conditions 3 条（always/health_below/chance）、triggers 2 条（manual/player_join），均不在 SKILLS.md §4 的 25 条内。技能 `conditions` 目前只有「血量阈值 / 概率」两把实用条件，属效果包之外的同类预制面，等 Aki 点名再排 | 无 |
