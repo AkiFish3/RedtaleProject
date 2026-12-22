@@ -9262,6 +9262,35 @@ fi
 
 ---
 
+### T-0191 · [OPEN] `weaken` 到点移除（Engine 侧调度）—— 补 T-0190 未做的半边（M5 / D17），C144 附带
+
+- 派单：S7 · 2026-12-22 17:2x（R204）；在制品 **1/3**（T-0186~T-0190 均 VERIFIED）。
+- 目标：T-0190 只把 `addTransientModifier` 挂上去了，**到点没有移除**（`ScriptContext` 无延迟调度接口）。本卡在 Engine 侧做「到点移除」：`weaken` 挂上时登记 (实体, 属性, 时长)，每 tick 由 `GameHooks` 现有 `ServerTickEvent.Post` 调 `tick()`，到 `level().getGameTime()` 过了截止即 `removeModifier(id)`。**改 `weaken` 行为 = 改 jar（D17 记账）**。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/WeakenEffect.java`（改；≤170 行）
+  - `src/main/java/com/redtale/project/core/hook/GameHooks.java`（**只加 1 行** `com.redtale.project.core.script.builtin.WeakenEffect.tick();`，放在 `StunEffect.tick();` 下一行；不改其它行）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（§2 通用授权，不列入独占清单）。
+- 禁止：不改其它任何文件（含 `StunEffect.java`、`ShieldEffect.java`、`ScriptContext.java`、`docs/SKILLS.md`）/ 不起线程 / 不每 tick 全扫属性表（只在在册表非空时循环）/ 不挂原版 `MobEffect` / 不碰 `DamageLayer` / 不读配置 / 不启停服 / 不加依赖。
+- 接口（逐字）：
+  ```java
+  public static void tick();   // 在册表空 → 直接 return；遍历：实体已移除或 !isAlive → 注销登记；now < until → continue；now >= until → getAttribute(属性) 非 null 则 removeModifier(id)、注销登记、LOG.info("[script] weaken 到点恢复 · {} 属性 {}", 实体名, 属性id)
+  ```
+- 行为：
+  1. 登记：`run()` 在 `inst.addTransientModifier(...)` 成功之后 `PENDING.put(who.getUUID(), new Entry(holder, modId, 到期时刻))`；`到期时刻 = who.level().getGameTime() + ticks`（javap 已核 `Entity#level()` public `Level`、`Level#getGameTime()` public long）。
+  2. 同 id 覆盖：同 UUID 再挂时用 `PENDING.put` 覆盖（新截止时刻、新属性 holder、新 modId），不留旧登记。
+  3. 到点：`Map<UUID, Entry>` 用 `Iterator` 删；`now = entity.level().getGameTime()` 必须在 `isRemoved()` 判断之后取。
+  4. 实体找回：Entry 存实体引用（`LivingEntity`）或 `WeakReference` 自选，`isRemoved() || !isAlive()` 即注销；**禁止**在 static 里长期持有已移除实体（用引用时注销即从表里删）。选哪种写进进度行。
+  5. 属性找回：`AttributeInstance a = entity.getAttribute(holder); if (a != null) a.removeModifier(modId);`（modId 固定 `redtale_project:skill/weaken/<entityId>`，与 T-0190 逐字一致）。
+  6. 空表快路径：`if (PENDING.isEmpty()) return;`（GameHooks 每 tick 调，空闲 O(1)）。
+  7. Logger 名 `RedtaleProject/Script` 同 T-0190；到点恢复是 INFO，不新增 WARN。
+  8. **不要**做：不做到点前后重复 `addTransientModifier`；不做 `cleanse`/`shield` 到点（原版接管）；不改 `description()` 文字（末句「到点移除归 T-0191」保留）。
+- 验收（三条）：
+  1. **构建**：按 R199-a/R203-b 口径，本机无 `04_Server/server-test/libraries` 时用 JDK21 `javac -sourcepath src/main/java` 真编译 `WeakenEffect.java` RC=0 作替代证据；不许拿 21.1.215 / 1.20.1 库凑。
+  2. **形态**：`wc -l` `WeakenEffect.java` ≤ **170**；`grep -c "public static void tick()" .../WeakenEffect.java` = **1**；`grep -c "WeakenEffect.tick()" .../GameHooks.java` = **1**；`git diff --numstat -- .../GameHooks.java` = `1 0`；`grep -cE "MobEffect|new Thread|Executor" .../WeakenEffect.java` = **0**；`python tools/check_all.py | tail -1` = `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`python tools/check_tasks.py | tail -1` = `共 191 张卡 · 在制品 1 · 问题 0 · 提示 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **3 条**（`WeakenEffect.java` + `GameHooks.java` + `docs/TASKS.md`）。
+- **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `weaken`（`duration_ticks: 40`）→ reload → 释放后 1 秒内见 `到点恢复` INFO + 属性恢复；无目标不登记；真机 F2 截图按规则 10。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+
 ## 6. 派单池（S7 用，S8 不看）
 
 **R63 盘点**：原 C2~C8 七条**全部已落地**（C2→T-0004、C3→T-0011、C4/T-0008、C5→T-0003、C6→T-0015、C7→T-0007、C8→T-0012），池子已清空重填。
@@ -9417,7 +9446,7 @@ fi
 | C141 | **玩家实体身上「挂没挂」66 条自建属性**（R189 新开，T-0182 残口）→ **T-0183（R189 派）** | T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL` 8 个模组原型；`EntityType.PLAYER` 不在 `RedtaleEntities.ALL` 里，`onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 含玩家。若玩家被漏/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板/装备 stats/技能贡献全落空）而 `attrreg`/`entityreg`/`attrattach` 三面全绿。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`。派 T-0183 `/redtale playerattach`（`PlayerAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`，返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`AttributeAttachCommand.java` 不动） | 已收口（T-0183 VERIFIED，R190 验：真机 1 启 1 停单行逐字 `自建属性 66 条 · 已挂 66/66 处`、读数 66）。**注（R190 附）**：同一轮 S7 以 `/redtale mob spawn stone_footman` 生成活体后逐条 `attribute @s redtale_project:<id> get` 66/66 命中（C135 同轮收口） |
 | C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派 / R195 验 VERIFIED）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。`ui/ChestMenuBase.java` 已收口。后续：`/redtale uitest` 演示接线 → **T-0187（R197 派）** → 属性面板 → 技能树 → 孔位面板 | 无 |
 | C143 | **tooltip 配置线**（R195 新开）→ **T-0185（R195 派）** | Aki 2026-12-21 拍板（Q-025 关闭）：护甲/饰品补属性行；tooltip 文案改 `tooltip.json5` 可编辑、热重载。设计 `docs/TOOLTIP-CONFIG.md`。先派 L1 纯解析 `core/config/TooltipSpec.java`；接线（`RedtaleCore` + `ContentTooltip`）归 S7 下一张 | 无 |
-| C144 | **效果原语预制线（13 条）**（R196 新开，Aki 2026-12-21 04:15 拍板）→ 首条 `ignite` **T-0186（R196 派）** | 背景：`ScriptRegistries` 启动期冻结，加原语必须换 jar（D17）；Aki 定「多预制一些效果包到 jar 内，供附魔/技能模块使用」。现状（R196 现查）：`docs/SKILLS.md` §4 25 条里 **11 条已注册**（damage/damage_aoe/knockback/pull/stun/dash/projectile/buff/heal/debuff/grant_exp；另 2 条调试原语 message/console_log 不在表内）+ 1 条明确不做（slow，R34），剩 **13 条 `—`**：ignite / shield / cleanse / weaken / fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap。一次一条卡（每条独占 `Builtins.java` + `tools/check_scripts.py` 的 `EFFECTS` 白名单，不能并发）；建议顺序同前，`summon`/`trap` 依赖 `MobSpawner` 模板成熟度排最后。附魔侧 `EnchantmentEntityEffect` 仍只用 `scripted` 一条（D32），预制原语经脚本层同时供附魔与技能使用 | 首条在制品（T-0186） |
+| C144 | **效果原语预制线（13 条）**（R196 新开，Aki 2026-12-21 04:15 拍板）→ 首条 `ignite` **T-0186（R196 派）** | 背景：`ScriptRegistries` 启动期冻结，加原语必须换 jar（D17）；Aki 定「多预制一些效果包到 jar 内，供附魔/技能模块使用」。现状（R196 现查）：`docs/SKILLS.md` §4 25 条里 **11 条已注册**（damage/damage_aoe/knockback/pull/stun/dash/projectile/buff/heal/debuff/grant_exp；另 2 条调试原语 message/console_log 不在表内）+ 1 条明确不做（slow，R34），剩 **13 条 `—`**：ignite / shield / cleanse / weaken / fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap。一次一条卡（每条独占 `Builtins.java` + `tools/check_scripts.py` 的 `EFFECTS` 白名单，不能并发）；建议顺序同前，`summon`/`trap` 依赖 `MobSpawner` 模板成熟度排最后。附魔侧 `EnchantmentEntityEffect` 仍只用 `scripted` 一条（D32），预制原语经脚本层同时供附魔与技能使用 | 已落 T-0186 ignite / T-0188 shield / T-0189 cleanse / T-0190 weaken；T-0191 weaken 到点移除 R204 派 OPEN |
 | C145 | **条件 / 触发器原语预制线**（R196 观察，暂不派） | `ScriptRegistries` 三张表同冻：conditions 3 条（always/health_below/chance）、triggers 2 条（manual/player_join），均不在 SKILLS.md §4 的 25 条内。技能 `conditions` 目前只有「血量阈值 / 概率」两把实用条件，属效果包之外的同类预制面，等 Aki 点名再排 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。

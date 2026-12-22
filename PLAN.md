@@ -4413,3 +4413,10 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **卡面错误（真编译揪出）**：卡面写「映射到 `AttributeModifier.Operation` 的同名枚举常量（21.1.257 三个常量都在）」——`AttributeModifier.Operation` 在 1.21.1 实际是 `ADD_VALUE` / `ADD_MULTIPLIED_BASE` / `ADD_MULTIPLIED_TOTAL`（`javap` 证实），**没有 `ADDITION`**；按卡面字面量编译报 `找不到符号: 变量 ADDITION`。代码改用 `ADD_VALUE`（语义 = 加法），并已同步落 `docs/SKILLS.md` §4 第 21 行口径（参数名 `addition` 仍是配置层的键名，内部映射 `ADD_VALUE`）。
 - **未验半边（挂账 srv）**：`gradle build --offline`（本机无 `04_Server/server-test/libraries` 服务端 jar → 无法跑；按 R199-a / R203-b 记卡点，不拿客户端库冒充构建通过）；`WeakenEffect.class` 未进已入库 jar（`build/libs/redtale_project-0.1.0.jar` 仍是 R201 的旧产物）；世界内属性变化（`minecraft:movement_speed` `addition -0.1` / `multiply_total -0.25` 移速生效、同 id 覆盖、`duration_ticks` 到点移除归 T-0191）与真机 F2 截图——缺测试服/客户端。
 - **口径 §13.202**：R203-a「卡面 `wc -l ≤150` 上限是硬约束，超限不得验过：压缩注释/空行/单行守卫到 116 行后过」/ R203-b「javac 替代构建证据必须带 `-sourcepath` + 完整 srg/universal/gson/slf4j 依赖链，且仅证明『类型/方法符号在 1.21.1 srg 里存在』，不证明运行期行为；`ADDITION`→`ADD_VALUE` 就是这类错的例证」/ R203-c「上游卡面写的常量名/API 名与旧版本不同时，以 javap 为准改代码，并在本轮报告里写明哪条卡面判据被证伪」。
+
+## R204 · 2026-12-22 17:1x · 派 T-0191（weaken 到点移除）
+
+- **起点**：17:19 开工，`git log` 最新 `1f3d8ff`（R203），工作区干净；继承 R203 的 javac 链事实（client-srg + neoforge-21.1.257-universal + JDK21 `C:/Program Files/Microsoft/jdk-21.0.12.1+1-hotspot/bin/javac`）。
+- **派单**：T-0191 `weaken` 到点移除（Engine 侧调度，补 R202-d 挂账的 T-0190 未做半边）；在制品 1/3（T-0186~T-0190 全 VERIFIED）。独占文件 `WeakenEffect.java` + `GameHooks.java`（+1 行 `WeakenEffect.tick();`）；实现要点：`PENDING` 表 + `getGameTime()` 截止 + `Iterator` 删 + 空表快路径 + `removeModifier`。
+- **口径 §13.203**：R204-a「`weaken` 到点移除走 `StunEffect.tick()` 同法（每 tick 扫在册表 + `getGameTime()` 截止），不引入线程调度，`GameHooks.onServerTickPost` 加 1 行」/ R204-b「T-0191 是 `WeakenEffect` 的行为变更 = 换 jar（D17 记账），不改 `ScriptContext` 接口」/ R204-c「原语线剩 `fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap` 9 条（`slow` 不做、`weaken` 到点移除为 T-0191），T-0191 VERIFIED 后再派下一条」。
+- **未验半边（挂账 srv）**：本机仍无 `D:/minecraft/Redtale/04_Server/server-test/libraries` 与客户端/测试服 ⇒ `gradle build`、世界内到点恢复、真机 F2 均挂 srv。
