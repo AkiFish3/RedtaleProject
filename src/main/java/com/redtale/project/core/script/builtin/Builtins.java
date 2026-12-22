@@ -31,6 +31,8 @@ public final class Builtins {
         registries.register(new ShieldEffect());
         // M5-C 增益类第 4 条（T-0189）：清负面效果，只清 HARMFUL 不动增益
         registries.register(new CleanseEffect());
+        // M5-C 减益属性第 4 条（T-0190）：限时属性 modifier，不挂 MobEffect
+        registries.register(new WeakenEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());

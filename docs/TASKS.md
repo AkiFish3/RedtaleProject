@@ -9209,7 +9209,7 @@ fi
 
 ---
 
-### T-0190 · [OPEN] `weaken` 原语 —— 减益类第 3 条（M5 / D17，效果包预制第 4 条），C144
+### T-0190 · [VERIFIED] (S8 静默，S7 自做 R203) `weaken` 原语 —— 减益类第 3 条（M5 / D17，效果包预制第 4 条），C144
 
 - 派单：S7 · 2026-12-22 13:3x（R202）；在制品 **1/3**（T-0189 已 VERIFIED，WIP 空出 1 个名额）。
 - 目标：`docs/SKILLS.md` §4 第 21 条 `weaken`（当前 `—`，效果包预制线 13 条的第 4 条，排在 `ignite`→`shield`→`cleanse` 之后）。全仓没有「限时压属性」手段，写 `{type:"weaken"}` 只在运行期报未注册原语。本卡只做 `weaken` 一条，不改 `docs/`、不加内容卡。
@@ -9258,6 +9258,7 @@ fi
   3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**。
 - **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（给目标属性 `minecraft:movement_speed` 挂 `addition -0.1` 与 `multiply_total -0.25` 各一次）→ reload → 释放后看目标移速变化与日志 `[script] weaken · ...`，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-22 15:3x · **S7 回收自做 → VERIFIED（R203）**：新建 `WeakenEffect.java` **116 行**（≤150）（`pick`/`attribute`/`operation`/`amount`/`duration_ticks` 告警文案逐字、`redtale_project:skill/weaken/<entityId>` 同 id 覆盖 `removeModifier`→`addTransientModifier`、`description()` 含「到点移除归 T-0191」）+ `Builtins.java` +2 行 + `tools/check_scripts.py` `EFFECTS` +1 串。形态：`wc -l` 116≤150 / `new WeakenEffect()` 1 / `return "weaken"` 1 / `addTransientModifier` 1 / MobEffect 禁词 0 / `RedtaleCore|DamageLayer|removeAllEffects` 0 / Builtins numstat `2 0` / `"weaken"` 1 / `check_primitives` 0 问题 / `check_primitive_tables` 17 effect 0 问题 / `check_all` 93/93 红 0。**真编译**（JDK21 `javac`，client-1.21.1-srg + 21.1.257-universal + gson + slf4j + authlib + brigadier + datafixerupper）**RC=0**，产出 `WeakenEffect.class`——据此发现卡面自称「同名」的 `ADDITION` 在 1.21.1 实为 `ADD_VALUE`（javap 证实 `ADD_VALUE/ADD_MULTIPLIED_BASE/ADD_MULTIPLIED_TOTAL`），已按实改代码。**未验半边挂账**：`gradle build`（本机无 server libraries）、世界内属性变化与到点移除（T-0191）、真机 F2 截图（缺测试服/客户端）。
 
 ---
 

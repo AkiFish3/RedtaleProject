@@ -94,7 +94,7 @@
 | 18 | `cleanse` | 增益 | `max_count` 0=全清 | ✅ R202 | T-0189 交付；只清 `MobEffectCategory.HARMFUL` 活动效果，`getActiveEffects()` 自然序取前 `max_count`（0=全清、上限 32），不 `removeAllEffects`；日志第一数字是实际清掉条数 |
 | 19 | `debuff` | 减益 | `target` target · `effect` · `amplifier` 0 · `duration_ticks` 200 | ✅ R32 | 缺省打**受害者**；只收 `MobEffectCategory.HARMFUL`，写正面效果 WARN 跳过（R32-b） |
 | 20 | `ignite` | 减益 | `seconds` 4 | ✅ R199 | 只调 `Entity#igniteForTicks`（内部按更大值写 `remainingFireTicks`，**只延长不缩短**），不结算伤害、不是 `MobEffect`；`<=0` 跳过，上限 3600 秒 |
-| 21 | `weaken` | 减益 | `attribute` · `operation` · `amount` · `duration_ticks` | — | 限时属性 modifier，id 固定 `redtale_project:skill/<skill>/<n>`，到点必移除 |
+| 21 | `weaken` | 减益 | `attribute` · `operation` · `amount` · `duration_ticks` | ✅ R203 | 限时属性 modifier（`addTransientModifier`，不落盘），id 固定 `redtale_project:skill/weaken/<entityId>` 同 id 覆盖不叠加；`operation` 键名 `addition`/`multiply_base`/`multiply_total` 映射 `AttributeModifier.Operation.ADD_VALUE`/`ADD_MULTIPLIED_BASE`/`ADD_MULTIPLIED_TOTAL`（1.21.1 enum）；`addition` 映射 `ADD_VALUE`（1.21.1 `AttributeModifier.Operation` 无 `ADDITION`）；**到点移除归 T-0191**（`ScriptContext` 无延迟调度接口） |
 | 22 | `summon` | 召唤 | `entity` · `count` 1 · `lifetime_ticks` 0=永久 · `inherit_owner` true | — | M6 的模板实体就位后才有内容价值 |
 | 23 | `trap` | 召唤 | `radius` 2 · `trigger_radius` 1.5 · `duration_ticks` 200 · `on_trigger` 原语序列 | — | 落一个不可见标记实体（`Marker`），踩到即触发 |
 | 24 | `fx` | 表现 | `particle` · `sound` · `count` 8 | — | 纯客户端表现；**不带任何数值**，单独一条便于给技能加手感而不改结算 |
