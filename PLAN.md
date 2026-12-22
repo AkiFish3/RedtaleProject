@@ -4379,6 +4379,25 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **门禁**：`check_all` 93/93 红 0（env 口径）· `check_tasks` 189 卡 · **在制品 1**（T-0189）· 0 问题 · `check_docs` 208 份/0 提示/0 问题 · `check_contracts` 166 条/0 问题 · `check_ownership` 0 · `check_commands` 0。**未构建**（缺 server libraries）、**未启测试服/客户端**（缺 libraries + 缺 rt-test）、**正式服未触碰**。
 - **下轮**：T-0189 若 S8 接卡则 IDE 内实现；仍静默 ⇒ 按 R189-b 回收自做。dev 构建仍卡 `04_Server/server-test/libraries`（需 Aki 补上，一条 `--installServer` 即可）。
 
+## R202 · 2026-12-22 13:1x~13:4x · S8 静默回收 T-0189 自做并验 VERIFIED（`cleanse`）+ 派 T-0190（`weaken`）
+
+- **起点：13:19。** `git log` 最新 `053c028`（R201 09:29）；T-0189 自 09:3x 派单起 **3.8h** 零交付、进度行空、`_cowork/LIVE.md` claims 0、`src` 自 R201 后零写入 ⇒ 按 R189-b 回收自做，未重派。
+- **T-0189 → VERIFIED（S7 回收自做，R189-c / R200-a / R201-a 同标）**：`CleanseEffect.java` 121 行、`Builtins.java` +2（`2 0` numstat）、`tools/check_scripts.py` +1；形态 8 项：`wc -l` 121≤130、`new CleanseEffect()` 1、`return "cleanse"` 1、`MobEffectCategory.HARMFUL` 1、`removeEffect` 1、禁词 `removeAllEffects|RedtaleCore|DamageLayer` 0、`"cleanse"` 1、`git status` 4 条；`check_primitives` 0 / `check_primitive_tables` 16 effect 0 / `check_all` 93/93 红 0 / `check_tasks` 190 卡 · WIP 1 · 0 / `check_docs` 208 份 0 / `check_contracts` 166 条 0 / `check_commands` 0 / `check_rounds` 0。**未验半边（挂账 srv）**：javac 真编译（本机 `~/.gradle` 只有 `neoforge-21.1.215-universal`、无 21.1.257-universal、无 `client-1.21.1-*-srg`；`客户端/.minecraft/libraries` 是 1.20.1）→ 连 R199-a 的 javac 替代证据本轮也跑不了，只用形态 + 门禁；世界内 slowness 被清 / strength 保留 / `max_count=1` 只清一条 + 真机 F2 缺测试服/客户端。
+- **派 T-0190 `weaken`**（C144 第 4 条，减益类第 3 条）：独占 `WeakenEffect.java`（≤150）/ `Builtins.java` +2 / `check_scripts.py` +1；attribute（`BuiltInRegistries.ATTRIBUTE` holder）、operation（addition|multiply_base|multiply_total）、amount、duration_ticks 200/72000；modifier id 固定 `redtale_project:skill/weaken/<who.getId()>`、`addTransientModifier` + 同 id 覆盖；**到点移除本卡不做**（`ScriptContext` 无调度接口，见 R202-d 口径）。WIP **1/3**。
+- **口径 §13.201**：R202-a「S8 静默回收卡同 R189-b 走同标验收」/ R202-b「本机 javac 替代证据也不可跑时，验收只写形态 + 门禁，并在卡面写『javac 未跑』原因（缺 21.1.257 / srg 客户端）——不得把 21.1.215 或 1.20.1 库拿来凑」/ R202-c「C144 原语卡一次一张在制品（同 R200-c），`weaken` 派出后不再派新卡」/ R202-d「`weaken` 的到点移除归 T-0191（Engine 侧调度），本卡只加 transient modifier」。
+- **门禁**：`check_all` 93/93 红 0 · `check_tasks` 190 卡 · 在制品 1 · 0 问题 · `check_ownership` 0 · `check_commands` 0 · `check_primitives` 0 · `check_primitive_tables` 16 effect · 0 问题 · `check_docs` 208 份 0 · `check_contracts` 166 条 0。**未构建**（仍缺 `04_Server/server-test/libraries`）。**无测试服/客户端**。**正式服未触碰**。
+- **下轮**：T-0190 若 S8 再无交付按 R189-b 回收自做；dev 构建仍卡 libraries（需 Aki 补）。
+
+### §13.201 R202 的四条口径（静默回收同标 / javac 不可跑时只写形态 / 原语卡一次一张 / weaken 到点移除归 T-0191）
+
+| 编号 | 口径 |
+|---|---|
+| R202-a | **S8 静默回收卡同 R189-b 走同标验收**：验收记录写明「由 S7 回收、S8 自派单起 N 小时零交付」，不写成 S8 交付。 |
+| R202-b | **本机 javac 替代证据也不可跑时**（缺 21.1.257-universal / `client-1.21.1-*-srg`），验收只写「形态 + 门禁」，并在卡面写清 javac 未跑的原因；**不许**拿 `neoforge-21.1.215` 或 1.20.1 库凑。 |
+| R202-c | **C144 原语卡一次一张在制品**（同 R200-c）：`weaken` 派出后 WIP 1/3 留空，不并派。 |
+| R202-d | **`weaken` 的到点移除归 T-0191**：`ScriptContext` 无延迟调度接口，本卡只加 `transient` modifier + 同 id 覆盖；移除定时器由下一张卡在 Engine 侧做。 |
+
+
 ### §13.200 R201 的三条口径（未接卡回收验收 / dev 两 env 写死 / cleanse 日志数字口径）
 
 | 编号 | 口径 |

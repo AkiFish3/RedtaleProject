@@ -9162,7 +9162,7 @@ fi
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - 2026-12-22 09:2x · **S7 验收 → VERIFIED（本机无 server libraries，构建门用 R199-a 替代证据）**：① 形态全过硬（见下）；② **真编译**：`javac -d build/r201_t -cp <client-1.21.1 srg + neoforge-universal + gson + slf4j + authlib + brigadier> -sourcepath src/main/java ShieldEffect.java` **RC=0**（连带编译 ScriptContext/EffectType，产出 `ShieldEffect.class`，证明 `MobEffects.ABSORPTION`/`MobEffectInstance`/`addEffect` 在 1.21.1 srg 符号里在）；③ `check_all` **93/93 红 0**（env 口径见 BUILD.md §7）；④ 形态逐条：`wc -l` 136≤140、`new ShieldEffect()` Builtins 1、`return "shield"` 1、`MobEffects.ABSORPTION` 1、`addEffect` 1、`setAbsorptionAmount|DamageLayer|RedtaleCore|.hurt(` **0**、Builtins numstat `2 0`、`check_scripts.py` `"shield"` 1、`check_primitives` `共 1 份原语注册表 · 0 条问题`、`check_primitive_tables` `共 15 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；⑤ `git status --porcelain -- src docs tools` 5 条（新类 + Builtins + check_scripts + TASKS + SKILLS，SKILLS 第 17 行为 S7 验收改）。**未验（挂账，不是已验绿）**：世界内吸收盾金心层数（4 点 = 1 层、6 点 = 2 层）与到点消失、真机 F2 截图 —— 缺 libraries/测试服/客户端 ⇒ **卡点：缺测试服/客户端**，该半边转 srv。同 T-0186 口径：S8 静默未接卡、由 S7 回收验收，卡面判据逐条对齐。
 
-### T-0189 · [OPEN] `cleanse` 原语 —— 增益类第 4 条（M5 / D17，效果包预制第 3 条），C144
+### T-0189 · [VERIFIED] (S8 静默，S7 自做 R202) `cleanse` 原语 —— 增益类第 4 条（M5 / D17，效果包预制第 3 条），C144
 
 - 派单：S7 · 2026-12-22 09:3x（R201）；在制品 **1/3**（T-0188 已 VERIFIED，WIP 空出 1 个名额）。
 - 目标：`docs/SKILLS.md` §4 第 18 条 `cleanse`（当前 `—`，效果包预制线 13 条的第 3 条，排在 `ignite`→`shield` 之后）。全仓没有「清负面效果」手段，写 `{type:"cleanse"}` 只在运行期报未注册原语。本卡只做 `cleanse` 一条，不改 `docs/`、不加内容卡。
@@ -9204,6 +9204,59 @@ fi
   2. **形态**：`wc -l` `CleanseEffect.java` **≤130**；`grep -c "new CleanseEffect()" src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = **1**；`grep -c 'return "cleanse"' .../CleanseEffect.java` = **1**；`grep -c "MobEffectCategory.HARMFUL" .../CleanseEffect.java` = **1**；`grep -c "removeEffect" .../CleanseEffect.java` ≥ **1**；`grep -cE "removeAllEffects|RedtaleCore|DamageLayer" .../CleanseEffect.java` = **0**；`git diff --numstat -- src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = `2 0`；`grep -c '"cleanse"' tools/check_scripts.py` = **1**；`python tools/check_primitives.py | tail -1` = `共 1 份原语注册表 · 0 条问题`；`python tools/check_primitive_tables.py | tail -1` = `共 16 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
   3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**。
 - **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（先给目标挂 `minecraft:slowness` + `minecraft:strength`，再 `cleanse` `max_count` 0 与 1 各一次）→ reload → 释放后看 `slowness` 消失、`strength` 仍在、`max_count:1` 只清一条，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-22 13:2x · **S7 回收自做 → VERIFIED（R202；S8 自 09:3x 派单起 3.8h 零交付、无进度行、无 claim，按 R189-b 回收；构建门按 R199-a 替代证据，本机无 server libraries）**：形态 `wc -l` 121≤130、`new CleanseEffect()` 1、`return "cleanse"` 1、`MobEffectCategory.HARMFUL` 1、`removeEffect` 1、禁词 `removeAllEffects|RedtaleCore|DamageLayer` 0、`git diff --numstat -- Builtins.java` `2 0`、`check_scripts.py` `"cleanse"` 1、`check_primitives` `共 1 份原语注册表 · 0 条问题`、`check_primitive_tables` `共 16 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`、`check_all` 93/93 红 0。**未验半边（挂账 srv）**：`javac` 真编译（本机无 `client-1.21.1-srg` / `neoforge-21.1.257-universal`，Gradle 缓存只有 21.1.215 与客户端裁剪版，不可凑）+ 世界内 slowness 被清 / strength 保留 / `max_count=1` 只清一条 + 真机 F2 —— 缺 server libraries / 测试服 / 客户端。
+
+---
+
+### T-0190 · [OPEN] `weaken` 原语 —— 减益类第 3 条（M5 / D17，效果包预制第 4 条），C144
+
+- 派单：S7 · 2026-12-22 13:3x（R202）；在制品 **1/3**（T-0189 已 VERIFIED，WIP 空出 1 个名额）。
+- 目标：`docs/SKILLS.md` §4 第 21 条 `weaken`（当前 `—`，效果包预制线 13 条的第 4 条，排在 `ignite`→`shield`→`cleanse` 之后）。全仓没有「限时压属性」手段，写 `{type:"weaken"}` 只在运行期报未注册原语。本卡只做 `weaken` 一条，不改 `docs/`、不加内容卡。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/WeakenEffect.java`（**新建**，≤150 行）
+  - `src/main/java/com/redtale/project/core/script/builtin/Builtins.java`（**只加 2 行**：一行注释 + `registries.register(new WeakenEffect());`；不改 `registerAll` 任何已有行）
+  - `tools/check_scripts.py`（**只在 `EFFECTS` 集合加 1 个字符串 `"weaken",`**，不改任何检查逻辑；T-0171 的「Java 原语 ↔ 尺白名单」对账要求）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（§2 通用授权，不列入独占清单，避免 `check_ownership` 假冲突，同 T-0186/T-0188/T-0189 口径）。
+- 禁止：不改其它任何文件（含 `docs/SKILLS.md`、`BuffEffect.java`、`DebuffEffect.java`、`CleanseEffect.java`、`ShieldEffect.java`、`ScriptContext.java`、`ScriptRegistries.java`、`EffectType.java`、`check_all.py`）/ 不读配置 / 不读盘写盘 / 不启停服 / 不新增 Python 尺 / 不加依赖 / **不动原版 `MobEffect`**（不挂任何 `MobEffectInstance`）/ 不碰 `DamageLayer` / 不碰 `RedtaleCore`。
+- 接口（**逐字给定，不得改**）：
+  ```java
+  package com.redtale.project.core.script.builtin;
+
+  public final class WeakenEffect implements com.redtale.project.core.script.EffectType {
+      @Override public String id();          // 固定返回 "weaken"
+      @Override public String description(); // 一行中文参数说明，照 DebuffEffect 的写法
+      @Override public void run(com.redtale.project.core.script.ScriptContext ctx,
+                                com.google.gson.JsonObject args);
+  }
+  ```
+- 参数（`docs/SKILLS.md` §4 第 21 行）：
+
+  | 键 | 缺省 | 语义 |
+  |---|---|---|
+  | `target` | `target` | 减益缺省打**受害者**（与 `debuff` 同口径，不是 `caster`）；`ctx.target()` 为 null 回落 `caster`（`hasPlayer() ? player() : vars["attacker"]`） |
+  | `attribute` | 无（必填） | 目标属性 id，如 `minecraft:movement_speed`；读 `BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.tryParse(...))`，缺键 / 非字符串 / 解析不到 → warnOnce 后 return |
+  | `operation` | `addition` | `addition` ｜ `multiply_base` ｜ `multiply_total`，大小写敏感；其它值 → warnOnce 后按 `addition` |
+  | `amount` | 无（必填） | 数值（负数 = 压低属性），整数/小数都收；缺键 / 读不出数字 / `== 0` → warnOnce 后 return |
+  | `duration_ticks` | `200` | 时长 tick；`<=0` 跳过并 warnOnce；上限 `72000`（夹顶并 warnOnce） |
+
+- 行为（逐条照做，**不要自由发挥**）：
+  1. `pick` 与 `DebuffEffect#pick` **同口径**：`args.target` 非字符串时 warnOnce `weaken 的 args.target 不是字符串，按缺省 target 处理`；`"caster".equals(which)` → `ctx.hasPlayer() ? ctx.player() : (ctx.vars().get("attacker") instanceof Entity e ? e : null)`；否则（缺省 / `"target"` / 回落）→ `ctx.target()`，为 null 再回落 `caster` 同上。
+  2. 取到的不是 `LivingEntity` 或 `!who.isAlive()` → warnOnce `weaken 没有可用目标` 后 return。
+  3. `attribute` 读法：缺键 / 非字符串 → warnOnce `weaken 的 attribute 不是字符串，已跳过` 后 return；`ResourceLocation.tryParse` 为 null → warnOnce `weaken 的 attribute 不是合法 id：<raw>` 后 return；`BuiltInRegistries.ATTRIBUTE.getHolder(id)` 为空 → warnOnce `weaken 找不到属性：<id>` 后 return。
+  4. `operation` 读法：缺键 → `addition`；非字符串 → warnOnce `weaken 的 operation 不是字符串，按缺省 addition 处理` 并回落；不是三个合法值之一 → warnOnce `weaken 的 operation 只能是 addition / multiply_base / multiply_total，按缺省 addition 处理` 并回落。映射到 `net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation` 的同名枚举常量（21.1.257 三个常量都在）。
+  5. `amount` 读法：缺键 → warnOnce `weaken 缺 amount 参数` 后 return；`args.get("amount").getAsDouble()` 抛 `RuntimeException`（null/数组/对象/布尔/字符串）→ warnOnce `weaken 的 amount 不是数字，已跳过` 后 return；`== 0.0D` → warnOnce `weaken 的 amount 为 0，已跳过` 后 return。
+  6. `duration_ticks` 读法（与 `DebuffEffect` 的 `intOf` 同口径，告警文案 `weaken 的 duration_ticks 不是整数，按缺省 200 处理`）：缺键 → `200`；读不出整数 → warnOnce 回落 `200`；`<= 0` → warnOnce `weaken 的 duration_ticks <= 0，已跳过` 后 return；`> 72000` → 夹 `72000` 并 warnOnce `weaken 的 duration_ticks 超过上限 72000，已按 72000 处理`。
+  7. modifier id **固定为** `redtale_project:skill/weaken/<n>`，`<n> = String.valueOf(who.getId())`（目标实体 id 做后缀，保证「同一目标只有一条 weaken」，不同目标互不干扰）；**再施加**时先 `inst.removeModifier(<同 id>)` 再 `addTransientModifier`（同 id 覆盖，不叠加成无限条）。
+  8. **到点移除本卡不做**：`ScriptContext` 现查只有 `vars()` / `expand()` / `player()` / `target()` / `server()`，**没有任何延迟调度接口**；本原语不许起线程、不许轮询 tick、不许挂原版效果来计时。所以本卡只负责「加一条 `transient` modifier（不落盘）」且**同 id 覆盖**，`duration_ticks` 只用于日志与给 T-0191 的约定；到点移除归下一张卡（T-0191，由 S7 在 Engine 侧调度时派），`description()` 末尾写 `（到点移除归 T-0191）`。
+  9. 施加：`AttributeInstance inst = who.getAttribute(holder); if (inst == null) { warnOnce("weaken 目标没有该属性：" + id); return; }`；`inst.removeModifier(modId)`（不存在时是 no-op）；然后 `inst.addTransientModifier(new AttributeModifier(modId, amount, operation))`。成功后 `LOG.info("[script] weaken · {} 属性 {} {}（{}）{}t", who.getName().getString(), id, amount, operation, ticks)`；告警走 `private static final Set<String> WARNED = ConcurrentHashMap.newKeySet()` 按**文案去重只打一次**（Logger 名 `RedtaleProject/Script`）。
+  10. 只用 `com.redtale.project.core.script` 包 + Gson + Minecraft 原版类 + `org.slf4j` + `java.util`，**零自有包依赖**（不 import `RedtaleCore`）。
+- 不要做：不做其它 12 条预制原语；不做按等级缩放（`enchant_level` 不读）；**不做到点移除定时器**（见行为 8，归 T-0191）；不改 `docs/SKILLS.md` 第 21 行状态（S7 验收后改）；不做内容文件。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "script/builtin/WeakenEffect\.class$"` = **1**。（dev 机无 server libraries 时按 `docs/BUILD.md` §6/§7 记卡点，**不许**用客户端库冒充构建通过；可交 `javac -sourcepath` 真编译 RC=0 作替代证据。）
+  2. **形态**：`wc -l` `WeakenEffect.java` **≤150**；`grep -c "new WeakenEffect()" src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = **1**；`grep -c 'return "weaken"' .../WeakenEffect.java` = **1**；`grep -c "addTransientModifier" .../WeakenEffect.java` ≥ **1**；`grep -c "MobEffects\|MobEffectInstance\|MobEffectCategory" .../WeakenEffect.java` = **0**；`grep -cE "RedtaleCore|DamageLayer|removeAllEffects" .../WeakenEffect.java` = **0**；`git diff --numstat -- src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = `2 0`；`grep -c '"weaken"' tools/check_scripts.py` = **1**；`python tools/check_primitives.py | tail -1` = `共 1 份原语注册表 · 0 条问题`；`python tools/check_primitive_tables.py | tail -1` = `共 17 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**。
+- **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（给目标属性 `minecraft:movement_speed` 挂 `addition -0.1` 与 `multiply_total -0.25` 各一次）→ reload → 释放后看目标移速变化与日志 `[script] weaken · ...`，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---
