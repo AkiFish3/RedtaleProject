@@ -27,6 +27,8 @@ public final class Builtins {
         registries.register(new DebuffEffect());
         // M5-C 减益第 2 条（T-0186）：点燃，只延长着火 tick 不结算伤害
         registries.register(new IgniteEffect());
+        // M5-C 增益类第 3 条（T-0188）：吸收盾，只挂原版吸收效果不改写吸收值
+        registries.register(new ShieldEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());

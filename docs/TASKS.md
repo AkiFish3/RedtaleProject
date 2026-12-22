@@ -9115,7 +9115,7 @@ fi
 
 ---
 
-### T-0188 · [OPEN] `shield` 原语 —— 增益类第 3 条（M5 / D17，效果包预制第 2 条），C144
+### T-0188 · [VERIFIED] `shield` 原语 —— 增益类第 3 条（M5 / D17，效果包预制第 2 条），C144
 
 - 派单：S7 · 2026-12-21 23:4x（R199）；在制品 **2/3**（T-0187 + 本卡）。
 - 目标：`docs/SKILLS.md` §4 第 17 条 `shield`（当前 `—`，效果包预制线 13 条的第 2 条）。全仓没有「吸收盾」手段，写 `{type:"shield"}` 只在运行期报未注册原语。本卡只做 `shield` 一条，不改 `docs/`、不加内容卡。
@@ -9159,6 +9159,51 @@ fi
   2. **形态**：`wc -l` `ShieldEffect.java` **≤140**；`grep -c "new ShieldEffect()" src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = **1**；`grep -c 'return "shield"' .../ShieldEffect.java` = **1**；`grep -c "MobEffects.ABSORPTION" .../ShieldEffect.java` = **1**；`grep -c "addEffect" .../ShieldEffect.java` = **1**；`grep -cE "setAbsorptionAmount|DamageLayer|RedtaleCore|\.hurt\(" .../ShieldEffect.java` = **0**；`git diff --numstat -- src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = `2 0`；`grep -c '"shield"' tools/check_scripts.py` = **1**；`python tools/check_primitives.py | tail -1` = `共 1 份原语注册表 · 0 条问题`；`python tools/check_primitive_tables.py | tail -1` = `共 15 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
   3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**。
 - **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（`shield` 打 caster / `target`，`amount` 4 与 6 各一次）→ reload → 释放后看目标血量条上方金色心形层数（4 点 = 1 层、6 点 = 2 层）与 `duration` 到点消失，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-22 09:2x · **S7 验收 → VERIFIED（本机无 server libraries，构建门用 R199-a 替代证据）**：① 形态全过硬（见下）；② **真编译**：`javac -d build/r201_t -cp <client-1.21.1 srg + neoforge-universal + gson + slf4j + authlib + brigadier> -sourcepath src/main/java ShieldEffect.java` **RC=0**（连带编译 ScriptContext/EffectType，产出 `ShieldEffect.class`，证明 `MobEffects.ABSORPTION`/`MobEffectInstance`/`addEffect` 在 1.21.1 srg 符号里在）；③ `check_all` **93/93 红 0**（env 口径见 BUILD.md §7）；④ 形态逐条：`wc -l` 136≤140、`new ShieldEffect()` Builtins 1、`return "shield"` 1、`MobEffects.ABSORPTION` 1、`addEffect` 1、`setAbsorptionAmount|DamageLayer|RedtaleCore|.hurt(` **0**、Builtins numstat `2 0`、`check_scripts.py` `"shield"` 1、`check_primitives` `共 1 份原语注册表 · 0 条问题`、`check_primitive_tables` `共 15 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；⑤ `git status --porcelain -- src docs tools` 5 条（新类 + Builtins + check_scripts + TASKS + SKILLS，SKILLS 第 17 行为 S7 验收改）。**未验（挂账，不是已验绿）**：世界内吸收盾金心层数（4 点 = 1 层、6 点 = 2 层）与到点消失、真机 F2 截图 —— 缺 libraries/测试服/客户端 ⇒ **卡点：缺测试服/客户端**，该半边转 srv。同 T-0186 口径：S8 静默未接卡、由 S7 回收验收，卡面判据逐条对齐。
+
+### T-0189 · [OPEN] `cleanse` 原语 —— 增益类第 4 条（M5 / D17，效果包预制第 3 条），C144
+
+- 派单：S7 · 2026-12-22 09:3x（R201）；在制品 **1/3**（T-0188 已 VERIFIED，WIP 空出 1 个名额）。
+- 目标：`docs/SKILLS.md` §4 第 18 条 `cleanse`（当前 `—`，效果包预制线 13 条的第 3 条，排在 `ignite`→`shield` 之后）。全仓没有「清负面效果」手段，写 `{type:"cleanse"}` 只在运行期报未注册原语。本卡只做 `cleanse` 一条，不改 `docs/`、不加内容卡。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/CleanseEffect.java`（**新建**，≤130 行）
+  - `src/main/java/com/redtale/project/core/script/builtin/Builtins.java`（**只加 2 行**：一行注释 + `registries.register(new CleanseEffect());`；不改 `registerAll` 任何已有行）
+  - `tools/check_scripts.py`（**只在 `EFFECTS` 集合加 1 个字符串 `"cleanse",`**，不改任何检查逻辑；T-0171 的「Java 原语 ↔ 尺白名单」对账要求）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（§2 通用授权，不列入独占清单，避免 `check_ownership` 假冲突，同 T-0186/T-0188 口径）。
+- 禁止：不改其它任何文件（含 `docs/SKILLS.md`、`BuffEffect.java`、`DebuffEffect.java`、`ShieldEffect.java`、`ScriptContext.java`、`ScriptRegistries.java`、`EffectType.java`、`check_all.py`）/ 不读配置 / 不读盘写盘 / 不启停服 / 不新增 Python 尺 / 不加依赖 / **不动正面效果与中性效果**（只清 `MobEffectCategory.HARMFUL`）/ 不用 `removeAllEffects`（会连增益一起清）/ 不碰 `DamageLayer` / 不碰 `RedtaleCore`。
+- 接口（**逐字给定，不得改**）：
+  ```java
+  package com.redtale.project.core.script.builtin;
+
+  public final class CleanseEffect implements com.redtale.project.core.script.EffectType {
+      @Override public String id();          // 固定返回 "cleanse"
+      @Override public String description(); // 一行中文参数说明，照 DebuffEffect 的写法
+      @Override public void run(com.redtale.project.core.script.ScriptContext ctx,
+                                com.google.gson.JsonObject args);
+  }
+  ```
+- 参数（`docs/SKILLS.md` §4 第 18 行）：
+
+  | 键 | 缺省 | 语义 |
+  |---|---|---|
+  | `target` | `caster` | 增益缺省给施法者（与 `buff` 同口径）；写 `target` = 本次触发的受害者（`ctx.target()`，为 null 则回落 `caster`） |
+  | `max_count` | `0` | 最多清几条负面效果；`0` = 全清；负数或非整数按缺省 `0` 并 warnOnce；上限 `32`（超过按 `32` 并 warnOnce） |
+
+- 行为（逐条照做，**不要自由发挥**）：
+  1. `pick` 与 `BuffEffect#pick` **同口径**（`cleans` 是增益）：`args.target` 非字符串时 warnOnce `cleanse 的 args.target 不是字符串，按缺省 caster 处理` 后按 `caster`；`"target".equals(which)` → `ctx.target()`（为 null 继续回落）；否则 / 回落 → `ctx.hasPlayer() ? ctx.player()`；再否则 `ctx.vars().get("attacker") instanceof Entity e ? e : null`。
+  2. 取到的不是 `LivingEntity` 或 `!who.isAlive()` → warnOnce `cleanse 没有可用目标` 后 return（只能给活体清效果）。
+  3. `max_count` 读法：缺键 → `0`；有键但读不出整数（`args.get("max_count").getAsInt()` 抛 `RuntimeException`，含 null/数组/对象/布尔/小数）→ warnOnce `cleanse 的 max_count 不是整数，按缺省 0（全清）处理` 并用 `0`；`< 0` → warnOnce `cleanse 的 max_count 为负，按缺省 0（全清）处理` 并用 `0`；`> 32` → 夹到 `32` 并 warnOnce `cleanse 的 max_count 超过上限 32，已按 32 处理`。
+  4. 清哪些：只清 `MobEffectCategory.HARMFUL` 的**活动效果**（`who.getActiveEffects()` 遍历，`inst.getEffect().value().getCategory() == MobEffectCategory.HARMFUL` 才收）；**正面（BENEFICIAL）与中性（NEUTRAL）一律不动**。不要用 `removeAllEffects()`。
+  5. 收集按 `inst.getEffect()`（`Holder<MobEffect>`）→ 放进 `List<Holder<MobEffect>>`；`max_count > 0` 时只取**前 `max_count` 条**（遍历顺序即 `getActiveEffects()` 的自然顺序，不排序）；然后逐条 `who.removeEffect(holder)`（21.1.257 `javap` 已核：`LivingEntity#removeEffect(Holder<MobEffect>)` public boolean、`getActiveEffects()` public `Collection<MobEffectInstance>`、`MobEffectInstance#getEffect()` public `Holder<MobEffect>`、`MobEffect#getCategory()` public `MobEffectCategory`）。
+  6. 清完（无论清到 0 条还是 N 条）打一行 `LOG.info("[script] cleanse · {} 未清除（{} 条 HARMFUL 活动效果，max_count={}）", who.getName().getString(), 实际清掉条数, maxCount)`；（注：占位**第一个数字是实际清掉的条数**，不是剩余数；照此行逐字打，不改成别的措辞）；告警走 `private static final Set<String> WARNED = ConcurrentHashMap.newKeySet()` 按**文案去重只打一次**（Logger 名 `RedtaleProject/Script`）。
+  7. 只用 `com.redtale.project.core.script` 包 + Gson + Minecraft 原版类 + `org.slf4j` + `java.util`，**零自有包依赖**（不 import `RedtaleCore`）。
+- 不要做：不做其它 12 条预制原语；不做按等级缩放（`enchant_level` 不读）；不做「按效果 id 白名单清」；不做清除 guardian/weather 等非效果状态；不改 `docs/SKILLS.md` 第 18 行状态（S7 验收后改）；不做内容文件。
+- 验收（**三条**）：
+  1. **构建（取锁）**：`gradle build --offline` EXIT=0；`cd build/libs && unzip -l redtale_project-0.1.0.jar | grep -cE "script/builtin/CleanseEffect\.class$"` = **1**。（dev 机无 server libraries 时按 `docs/BUILD.md` §6/§7 记卡点，**不许**用客户端库冒充构建通过；可交 `javac -sourcepath` 真编译 RC=0 作替代证据。）
+  2. **形态**：`wc -l` `CleanseEffect.java` **≤130**；`grep -c "new CleanseEffect()" src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = **1**；`grep -c 'return "cleanse"' .../CleanseEffect.java` = **1**；`grep -c "MobEffectCategory.HARMFUL" .../CleanseEffect.java` = **1**；`grep -c "removeEffect" .../CleanseEffect.java` ≥ **1**；`grep -cE "removeAllEffects|RedtaleCore|DamageLayer" .../CleanseEffect.java` = **0**；`git diff --numstat -- src/main/java/com/redtale/project/core/script/builtin/Builtins.java` = `2 0`；`grep -c '"cleanse"' tools/check_scripts.py` = **1**；`python tools/check_primitives.py | tail -1` = `共 1 份原语注册表 · 0 条问题`；`python tools/check_primitive_tables.py | tail -1` = `共 16 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`python tools/check_all.py | tail -1` 逐字 `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（新类 + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）；若跑了构建则整体 **5 条**。
+- **真机验收（S7 跑，S8 不跑）**：测试服写一份 `skills/` 探针（先给目标挂 `minecraft:slowness` + `minecraft:strength`，再 `cleanse` `max_count` 0 与 1 各一次）→ reload → 释放后看 `slowness` 消失、`strength` 仍在、`max_count:1` 只清一条，按规则 10 留 F2 截图与 `docs/UI-CLIENT-TEST.md`。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ---

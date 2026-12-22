@@ -90,7 +90,7 @@
 | 14 | `aura` | 投射 | `radius` 4 · `duration_ticks` 100 · `interval_ticks` 20 · `on_tick` 原语序列 | — | 跟随施法者的持续范围 |
 | 15 | `buff` | 增益 | `target` caster · `effect` 原版 id · `amplifier` 0 · `duration_ticks` 200 | ✅ R32 | T-0026 交付；**瞬时效果（`instant_damage` 等）走 `addEffect` 不结算伤害**（R32-d 实测），别拿它当直伤 |
 | 16 | `heal` | 增益 | `target` caster·`ratio`·`per_level`·`flat` | ✅ R24 | 按最大生命比例（R24-a） |
-| 17 | `shield` | 增益 | `amount` · `duration_ticks` | — | `absorption` 心形护盾，不进 `DamageLayer` |
+| 17 | `shield` | 增益 | `amount` · `duration_ticks` | ✅ R201 | `absorption` 心形护盾，不进 `DamageLayer`；只挂原版效果，扣盾与到点回收交给原版生命周期，**不调 `setAbsorptionAmount`**（T-0188）。`amount` 按原版「每级 4 点」取上档换算 `amplifier = ceil(amount/4)-1`（上限 19），`<=0`/非有限跳过、夹 80；`duration_ticks` 缺省 200、夹 72000 |
 | 18 | `cleanse` | 增益 | `max_count` 0=全清 | — | 只清负面 `MobEffect` |
 | 19 | `debuff` | 减益 | `target` target · `effect` · `amplifier` 0 · `duration_ticks` 200 | ✅ R32 | 缺省打**受害者**；只收 `MobEffectCategory.HARMFUL`，写正面效果 WARN 跳过（R32-b） |
 | 20 | `ignite` | 减益 | `seconds` 4 | ✅ R199 | 只调 `Entity#igniteForTicks`（内部按更大值写 `remainingFireTicks`，**只延长不缩短**），不结算伤害、不是 `MobEffect`；`<=0` 跳过，上限 3600 秒 |

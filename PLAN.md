@@ -4369,3 +4369,20 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 | R200-a | **S8 静默回收卡同样走 R189-c 同标验收**：卡面形态/grep/门禁逐条对齐，替代证据必须写明「哪半边没验」（本机：世界内行为 / 真机截图）。 |
 | R200-b | **dev 机 `gradle build` 不可跑时用 JDK21 `javac`（client-srg）对新建类真编译 RC=0**，并在验收里写明这是替代证据、不算 gradle 通过。 |
 | R200-c | **C144 原语卡一次只放一张**：T-0188 `shield` 仍在制品时不并派另一张原语卡；WIP 留空不硬凑。 |
+
+## R201 · 2026-12-22 09:1x~09:4x · 验 T-0188（`shield`，S8 交付）→ VERIFIED + 派 T-0189（`cleanse`）+ dev 双 env 口径写死
+
+- **起点（09:19）**：`git log` 末条 `df857dc`（R200）；工作区有 S8 交付的 4 处改动（新类 `ShieldEffect.java` 136 行 + `Builtins.java` +2 行 + `tools/check_scripts.py` EFFECTS +1 串 + `docs/TASKS.md` 标 VERIFIED 与进度行）+ 1 处 S7 自己验收时改的 `docs/SKILLS.md` 第 17 行状态。**git 身份未配置** ⇒ `git -c user.name=redtale-srv -c user.email=srv@redtale.local`。
+- **T-0188 → VERIFIED（R199-a 替代证据链）**：① 形态逐条：`wc -l` **136≤140**、`new ShieldEffect()` Builtins 1、`return "shield"` 1、`MobEffects.ABSORPTION` 1、`addEffect` 1、禁词 `setAbsorptionAmount|DamageLayer|RedtaleCore|.hurt(` **0**、Builtins numstat `2 0`、`check_scripts.py` `"shield"` 1、`check_primitives` `共 1 份原语注册表 · 0 条问题`、`check_primitive_tables` `共 15 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；② **真编译**：`javac -d build/r201_t -cp <client-1.21.1 srg + neoforge-21.1.257-universal + gson-2.10.1 + slf4j-api-2.0.9 + authlib-6.0.54 + brigadier-1.3.10> -sourcepath src/main/java ShieldEffect.java` **RC=0**，产出 `ShieldEffect.class`（连带 `EffectType` / `ScriptContext`，证明 `MobEffects.ABSORPTION` / `MobEffectInstance` / `LivingEntity#addEffect` 在 1.21.1 srg 符号里在）；③ `check_all` **93/93 红 0**（env 口径见 BUILD.md §7）；④ `git status --porcelain -- src docs tools` **5 条**（新类 + Builtins + check_scripts + TASKS + SKILLS）。**未验（挂账，不是已验绿）**：世界内吸收盾金心层数（`amount` 4 = 1 层、6 = 2 层）与 `duration` 到点消失、真机 F2 截图 —— 缺 `04_Server/server-test/libraries` / 测试服 / 客户端 ⇒ **卡点：缺测试服/客户端**，半边转 srv。
+- **卡板**：`docs/TASKS.md` T-0188 标 `[VERIFIED]` + 补 1 行 S7 验收记录（写明「同 T-0186：S8 静默未接卡、由 S7 回收验收」）；**派 T-0189 `cleanse`**（C144 第 3 条，增益类第 4 条）：新建 `script/builtin/CleanseEffect.java` ≤130 行 + `Builtins.java` +2 行 + `check_scripts.py` `EFFECTS` +1 串；`target` 缺省 caster、`max_count` 缺省 0（全清）/ 夹 32、只清 `MobEffectCategory.HARMFUL`、禁 `removeAllEffects` / `RedtaleCore` / `DamageLayer`。**WIP 1/3**（T-0189 OPEN）。
+- **口径 §13.200**：R201-a「S8 交付未接卡就完成的卡（源码/尺改动齐全但进度行空）同样按 R199-a 替代证据链验收，验收记录须写明由 S7 回收」/ R201-b「dev 机 `check_all` 两条 env 口径写死脚本通过 `docs/BUILD.md` §7，不再逐轮试错红 2：`REDTALE_VANILLA_JAR` 指 `客户端1.21/.minecraft/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar`（含 605 张贴图；`libraries/...client-...-srg.jar` 不含贴图、会假红 14 条）、`REDTALE_MODS_DIR` 指 `客户端1.21/.minecraft/versions/1.21.1-NeoForge/mods`（含 bettercombat-neoforge-2.4.0））」/ R201-c「T-0189 的 `cleanse` 日志行第一个数字是实际清掉条数，卡面已明写，S8 按字面填、不要改成剩余数」。
+- **门禁**：`check_all` 93/93 红 0（env 口径）· `check_tasks` 189 卡 · **在制品 1**（T-0189）· 0 问题 · `check_docs` 208 份/0 提示/0 问题 · `check_contracts` 166 条/0 问题 · `check_ownership` 0 · `check_commands` 0。**未构建**（缺 server libraries）、**未启测试服/客户端**（缺 libraries + 缺 rt-test）、**正式服未触碰**。
+- **下轮**：T-0189 若 S8 接卡则 IDE 内实现；仍静默 ⇒ 按 R189-b 回收自做。dev 构建仍卡 `04_Server/server-test/libraries`（需 Aki 补上，一条 `--installServer` 即可）。
+
+### §13.200 R201 的三条口径（未接卡回收验收 / dev 两 env 写死 / cleanse 日志数字口径）
+
+| 编号 | 口径 |
+|---|---|
+| R201-a | **S8 交付未接卡就补齐的卡按 R199-a 同标验收**（源码/白名单/卡板齐全而进度行空），验收记录须写明「由 S7 回收、S8 未接卡」，不许写成 S8 交付。 |
+| R201-b | **dev 机 `check_all` 两条 env 口径固定**：`REDTALE_VANILLA_JAR=客户端1.21/.minecraft/versions/1.21.1-NeoForge/1.21.1-NeoForge.jar`（含贴图，605 张）、`REDTALE_MODS_DIR=客户端1.21/.minecraft/versions/1.21.1-NeoForge/mods`（bettercombat-neoforge-2.4.0）；写进 `docs/BUILD.md` §7 后不再每轮试错。 |
+| R201-c | **T-0189 `cleanse` 日志行第一数字是「实际清掉条数」**（不是剩余条数），卡面逐字给出，S8 照填不改写。 |
