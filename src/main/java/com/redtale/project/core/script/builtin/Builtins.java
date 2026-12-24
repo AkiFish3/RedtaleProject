@@ -33,6 +33,8 @@ public final class Builtins {
         registries.register(new CleanseEffect());
         // M5-C 减益属性第 4 条（T-0190）：限时属性 modifier，不挂 MobEffect
         registries.register(new WeakenEffect());
+        // M5-C 直伤第 4 条（T-0192）：目标血量比例 ≤ threshold 时结算一次白值伤害
+        registries.register(new ExecuteEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());

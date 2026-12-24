@@ -77,7 +77,7 @@
 | 1 | `damage` | 直伤 | `amount` 白值（必填）· `damage_type` 缺省 `redtale_project:skill_physical` | ✅ R27 | **只给白值**，倍率由 `DamageLayer` 统一乘（§5）。`radius` 由 R27 移出本行：范围伤害是第 2 条 `damage_aoe` 的语义，本原语读到 `radius>0` 打一行 WARN 并忽略 |
 | 2 | `damage_aoe` | 直伤 | `amount` · `radius` 4 · `falloff` 0.5 · `max_targets` 0=不限 · `damage_type` | ✅ R32 | 与 1 分开：圈心**有受害者就在受害者脚下，否则在施法者脚下**（R32-a）。衰减线性、只乘白值；施法者不在命中集合 |
 | 3 | `damage_over_time` | 直伤 | `amount` · `duration_ticks` · `interval_ticks` 20 · `damage_type` | — | 每个 tick 走一次 `hurt`，不吃暴击 |
-| 4 | `execute` | 直伤 | `threshold` 0.2（目标血量比例）· `damage_type` | — | 达标直接结算，不走倍率也不会暴击 |
+| 4 | `execute` | 直伤 | `threshold` 0.2（目标血量比例）· `amount` 必填 · `damage_type` | ✅ R206 | 目标血量比例 ≤ `threshold` 才结算一次白值 `hurt`，达标走 `DamageLayer` 乘区；`ratio > threshold` 只记「未触发」INFO；`damage_type` 必须 `redtale_project:*`（缺省 `redtale_project:skill_physical`），不回退 `minecraft:generic`；`amount>1e9` 硬顶 |
 | 5 | `knockback` | 控场 | `strength` 0.4 · `radius` 0 | ✅ R33 | 推离施法者，走原版 `knockback`（吃 `KNOCKBACK_RESISTANCE`，抗性 1.0 位移逐位不变）；`radius 0` = 只推受害者 |
 | 6 | `pull` | 控场 | `strength` 0.4 · `radius` 6 | ✅ R33 | 反向击退（拉向施法者）+ 缺省半径 6；与 5 共用 `KnockbackEffect.shove` 一份位移实现（R32-d 口径）；玩家抗性由原版 `knockback` 打折，不需要额外 `no_knockback` 判断 |
 | 7 | `stun` | 控场 | `target` target · `radius` 0 · `duration_ticks` 60 | ✅ R34 | 停 AI（`Mob#setNoAi`）：不移动 / 不攻击 / 不放技能，**不**用 `slowness 255`（那是速度乘数，会被速度修正抵消成「慢慢挪」）。`radius 0` = 只定住目标；玩家没有「禁移动」接口，退路为 `slowness` 7 级（R34-a）。恢复按截止时刻轮询 + 进世界兜底清重启残留 |
