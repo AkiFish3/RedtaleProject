@@ -9262,7 +9262,7 @@ fi
 
 ---
 
-### T-0191 · [OPEN] `weaken` 到点移除（Engine 侧调度）—— 补 T-0190 未做的半边（M5 / D17），C144 附带
+### T-0191 · [VERIFIED] `weaken` 到点移除（Engine 侧调度）—— 补 T-0190 未做的半边（M5 / D17），C144 附带
 
 - 派单：S7 · 2026-12-22 17:2x（R204）；在制品 **1/3**（T-0186~T-0190 均 VERIFIED）。
 - 目标：T-0190 只把 `addTransientModifier` 挂上去了，**到点没有移除**（`ScriptContext` 无延迟调度接口）。本卡在 Engine 侧做「到点移除」：`weaken` 挂上时登记 (实体, 属性, 时长)，每 tick 由 `GameHooks` 现有 `ServerTickEvent.Post` 调 `tick()`，到 `level().getGameTime()` 过了截止即 `removeModifier(id)`。**改 `weaken` 行为 = 改 jar（D17 记账）**。
@@ -9289,6 +9289,42 @@ fi
   2. **形态**：`wc -l` `WeakenEffect.java` ≤ **170**；`grep -c "public static void tick()" .../WeakenEffect.java` = **1**；`grep -c "WeakenEffect.tick()" .../GameHooks.java` = **1**；`git diff --numstat -- .../GameHooks.java` = `1 0`；`grep -cE "MobEffect|new Thread|Executor" .../WeakenEffect.java` = **0**；`python tools/check_all.py | tail -1` = `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`python tools/check_tasks.py | tail -1` = `共 191 张卡 · 在制品 1 · 问题 0 · 提示 0`。
   3. **工作区**：`git status --porcelain -- src docs tools` 恰 **3 条**（`WeakenEffect.java` + `GameHooks.java` + `docs/TASKS.md`）。
 - **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `weaken`（`duration_ticks: 40`）→ reload → 释放后 1 秒内见 `到点恢复` INFO + 属性恢复；无目标不登记；真机 F2 截图按规则 10。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 2026-12-25 03:4x · **S7 回收自做 → VERIFIED（R205）**（S8 自派单起约 10h 零交付）：`WeakenEffect.java` 116→138 行（`PENDING` Map<UUID,Entry>(实体引用,属性 holder,修饰 id,截止时刻)；`run()` 在 `addTransientModifier` 后登记 `PENDING.put(who.getUUID(), Entry(who, holder, modId, getGameTime()+ticks))`；`public static void tick()` 空表直返、`isRemoved()||!isAlive()` 先注销、`now<until` 续、到点 `getAttribute(holder)` 非 null 则 `removeModifier(modId)` 并 `LOG.info("[script] weaken 到点恢复 · {} 属性 {}")`）+ `GameHooks.java` +1 行 `WeakenEffect.tick();` 置于 `StunEffect.tick();` 下一行（CRLF 保持）。形态：wc 138≤170 / `public static void tick()`=1 / `WeakenEffect.tick()`=1 / GameHooks numstat `1 0` / 禁词 `MobEffect|new Thread|Executor`=0 / `check_all` 93/93 红 0 / `check_tasks` 在制品 0 问题 0 / `check_primitive_tables` 17 effect 0 问题。**javac 真编译 RC=0**（JDK21，client-srg + 21.1.257-universal + gson + slf4j + authlib + brigadier + datafixerupper）产出 `WeakenEffect.class` + `WeakenEffect$Entry.class`。**未验半边**：世界内到点恢复与 `到点恢复` INFO、真机 F2（缺 server libraries / 测试服可启动环境 / 客户端）。
+
+
+
+### T-0192 · [OPEN] `execute` 原语 —— 直伤类第 4 条（M5 / D17），C144 第 5 条
+
+- 派单：S7 · 2026-12-25 03:5x（R205）；在制品 **1/3**（T-0186~T-0191 均 VERIFIED）。
+- 目标：实现 `execute` 原语（SKILLS §4 第 4 条）：目标当前血量比例 ≤ `threshold`（缺省 0.2）时直接结算一次 `damage` 白值伤害（**必填** `amount`，与 `damage` 同口径：只给白值走 `DamageLayer` 乘区）；达标判定用 `who.getHealth() / who.getMaxHealth()`；不达标只记 INFO 不结算。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/ExecuteEffect.java`（**新建**，≤150 行）
+  - `src/main/java/com/redtale/project/core/script/builtin/Builtins.java`（**只加 2 行**：注释 1 行 + `registries.register(new ExecuteEffect());` 1 行，放 `WeakenEffect` 注册之后）
+  - `tools/check_scripts.py`（`EFFECTS` 集合 +1 个 `"execute"`）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（§2 通用授权，不列入独占清单）。
+- 禁止：不改其它任何文件（含 `DamageEffect.java`、`WeakenEffect.java`、`GameHooks.java`、`ScriptContext.java`、`docs/SKILLS.md`）/ 不新起线程 / 不挂原版 `MobEffect` / 不碰 `DamageLayer` / 不读配置 / 不启停服 / 不加依赖 / 不做 `damage_over_time`·`beam`·`aura` 等其它原语。
+- 接口（逐字）：
+  ```java
+  public final class ExecuteEffect implements EffectType {
+      @Override public String id();            // 返回 "execute"
+      @Override public String description();   // 写明 args.threshold / args.amount / args.damage_type
+      @Override public void run(ScriptContext ctx, JsonObject args);
+  }
+  ```
+- 行为：
+  1. **目标**：`Entity picked = ctx.target();` 非 `LivingEntity` 或 `!who.isAlive()` → `warnOnce` 记一条并 return（文案参照 `DamageEffect`「damage 没有可用目标…」，措辞含 `execute`）。
+  2. **参数**：`threshold`（缺省 `0.2`，必须 0<threshold≤1，越界按缺省并 warnOnce）；`amount`（**必填**，缺失或 `<=0` → warnOnce + return，不自己编数值）；`damage_type`（缺省 `redtale_project:skill_physical`，写法照抄 `DamageEffect.source` 的 `damage_type` 解析：含 `:` 才认，否则 warnOnce 回缺省——**不许直接调用 `DamageEffect` 的 private 成员**，可复制的公开常量 `DamageEffect.DEFAULT_TYPE` 可用，其余自己写）。
+  3. **判定**：`double ratio = who.getMaxHealth() <= 0 ? 0 : who.getHealth() / who.getMaxHealth();` 若 `ratio > threshold` → `LOG.info("[script] execute · {} 血量 {}/{} 高于阈值 {}，未触发", ...)` 并 return（不结算、不记 WARN）。
+  4. **结算**：达标 → `boolean hurt = who.hurt(source, (float) amount);`（`source` 必须是 `redtale_project:*` 造出的 `DamageSource`，❌ `minecraft:generic`）；`LOG.info("[script] execute · {} {}/{} ≤ {}，{} 已结算/被原版拦下", ...)`，文案含「已结算」或「被原版拦下（无敌帧/免疫/创造）」两态。
+  5. `amount > 1.0e9` 按硬顶 1.0e9 结算并 `LOG.warn`（D16，同 `DamageEffect`）。
+  6. Logger 名 `RedtaleProject/Script` 同前几张卡；`warnOnce` 用 `ConcurrentHashMap.newKeySet()` 文案去重（同 `WeakenEffect`）。
+  7. **不要**做：不接受 `radius`；不读等级缩放；不做持续伤害（那是 `damage_over_time`）；不改 `description()` 里其它原语。
+- 验收（三条）：
+  1. **构建**：按 R199-a/R203-b 口径，本机无 `04_Server/server-test/libraries` 时用 JDK21 `javac -encoding UTF-8 -nowarn -d build/r205_t/cls -cp "<client-1.21.1-srg>;<neoforge-21.1.257-universal>;<gson-2.10.1>;<slf4j-api-2.0.9>;<authlib-6.0.54>;<brigadier-1.3.10>;<datafixerupper-8.0.16>" -sourcepath src/main/java src/main/java/com/redtale/project/core/script/builtin/ExecuteEffect.java` **RC=0**，产出 `ExecuteEffect.class`；不许拿 21.1.215 / 1.20.1 库凑。
+  2. **形态**：`wc -l` `ExecuteEffect.java` ≤ **150**；`grep -c 'return "execute"' .../ExecuteEffect.java` = **1**；`git diff --numstat -- .../Builtins.java` = `2 0`；`grep -c '"execute"' tools/check_scripts.py` ≥ **1**；`grep -cE "MobEffect|new Thread|Executor" .../ExecuteEffect.java` = **0**；`python tools/check_primitives.py | tail -1` 0 问题；`python tools/check_primitive_tables.py | tail -1` = `共 17 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`（或 `18 条` 若该脚本计新建后的表，按实测值写清）；`REDTALE_VANILLA_JAR=<…>/1.21.1-NeoForge.jar REDTALE_MODS_DIR=<…>/mods python tools/check_all.py | tail -1` = `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`python tools/check_tasks.py | tail -1` = `共 192 张卡 · 在制品 1 · 问题 0 · 提示 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（`ExecuteEffect.java` + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）。
+- **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `execute`（`threshold: 0.5, amount: 4`）→ reload → 目标满血释放只记「未触发」INFO；打残到半血以下释放见「已结算」且血量下降；无目标不结算；真机 F2 截图按规则 10。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）

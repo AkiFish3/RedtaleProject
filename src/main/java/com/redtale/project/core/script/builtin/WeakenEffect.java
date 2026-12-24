@@ -14,7 +14,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Iterator;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** {@code weaken} 原语：挂一条限时 transient 属性 modifier（SKILLS §4 第 21 条，效果包预制第 4 条）。
@@ -25,6 +28,8 @@ public final class WeakenEffect implements EffectType {
     private static final Logger LOG = LoggerFactory.getLogger("RedtaleProject/Script");
     private static final int MAX_DURATION = 72000;
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Entry> PENDING = new ConcurrentHashMap<>();
+    private record Entry(LivingEntity who, Holder<Attribute> holder, ResourceLocation modId, long until) {}
 
     @Override public String id() { return "weaken"; }
 
@@ -61,7 +66,24 @@ public final class WeakenEffect implements EffectType {
                 "skill/weaken/" + who.getId());
         inst.removeModifier(modId);
         inst.addTransientModifier(new AttributeModifier(modId, amount, op));
+        PENDING.put(who.getUUID(), new Entry(who, holder, modId, who.level().getGameTime() + ticks));
         LOG.info("[script] weaken · {} 属性 {} {}（{}）{}t", who.getName().getString(), id, amount, op, ticks);
+    }
+
+    public static void tick() {
+        if (PENDING.isEmpty()) { return; }
+        Iterator<Map.Entry<UUID, Entry>> it = PENDING.entrySet().iterator();
+        while (it.hasNext()) {
+            Entry e = it.next().getValue();
+            LivingEntity who = e.who();
+            if (who.isRemoved() || !who.isAlive()) { it.remove(); continue; }
+            if (who.level().getGameTime() < e.until()) { continue; }
+            it.remove();
+            AttributeInstance a = who.getAttribute(e.holder());
+            if (a != null) { a.removeModifier(e.modId()); }
+            LOG.info("[script] weaken 到点恢复 · {} 属性 {}", who.getName().getString(),
+                    e.holder().unwrapKey().map(k -> k.location().toString()).orElse("?"));
+        }
     }
 
     /** 与 DebuffEffect#pick 同口径：缺省受害者，显式 caster 才打施法者，null 回落 caster。 */
