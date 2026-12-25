@@ -123,6 +123,7 @@ public final class GameHooks {
         // M5-C 停 AI 定住（R34）：到点恢复。空闲时是一次 isEmpty 判断。
         com.redtale.project.core.script.builtin.StunEffect.tick();
         com.redtale.project.core.script.builtin.WeakenEffect.tick();
+        com.redtale.project.core.script.builtin.DamageOverTimeEffect.tick();
         // M6 第三层（R48）：把上一 tick 拦下的原版刷新补生成成自建怪（事件里同步生成会撞刷怪循环）。
         com.redtale.project.mobs.SpawnReplacer.get().tick(event.getServer());
     }

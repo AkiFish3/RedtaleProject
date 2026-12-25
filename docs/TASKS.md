@@ -9327,7 +9327,7 @@ fi
 - **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `execute`（`threshold: 0.5, amount: 4`）→ reload → 目标满血释放只记「未触发」INFO；打残到半血以下释放见「已结算」且血量下降；无目标不结算；真机 F2 截图按规则 10。
 - 进度：2026-12-25 05:2x · **S7 回收自做 → VERIFIED（R206；S8 自派单起约 1.5h 零交付、进度行空、工作区干净，按 R189-b 回收）**：新建 `ExecuteEffect.java` **136 行**（≤150；`threshold` 缺省 0.2 且 0<threshold≤1 越界回缺省+warnOnce；`amount` 必填 `<=0`/缺失 warnOnce 跳过；`amount>1e9` 硬顶+LOG.warn；`ratio = max<=0?0:health/max`，`ratio>threshold` 只记 `[script] execute · {} 血量 {}/{} 高于阈值 {}，未触发` 并 return；达标造 `redtale_project:*` DamageSource（自写 holder 解析，非 `redtale_project:` 前缀或注册表缺失 warnOnce 回缺省/跳过，不退回 `minecraft:generic`）→ `who.hurt(source,(float)amount)` → `[script] execute · {} {}/{} ≤ {}，已结算|被原版拦下（无敌帧/免疫/创造）`）+ `Builtins.java` +2 行（`ExecuteEffect` 注册在 `WeakenEffect` 之后）+ `tools/check_scripts.py` EFFECTS +`"execute"`。形态：wc 136≤150 / `return "execute"` 1 / `new ExecuteEffect()` 1 / Builtins numstat `2 0` / `"execute"` 1 / 禁词 `MobEffect|new Thread|Executor` 0 / `check_primitives` 0 问题 / `check_primitive_tables` 18 effect 0 问题 / `check_all` 93/93 红 0 / `check_tasks` 192 卡 · 在制品 1 · 问题 0。**真编译**：JDK21 `javac`（client-1.21.1-srg + 21.1.257-universal + gson + slf4j + authlib + brigadier + datafixerupper）**RC=0**，产出 `ExecuteEffect.class`。**未验半边（挂账 srv）**：`gradle build`（缺 server libraries）、世界内未触发/已结算两态与血量下降、真机 F2 截图（缺测试服/客户端）。
 
-### T-0193 · [OPEN] `damage_over_time` 原语 —— 直伤类第 3 条（M5 / D17），C144 第 6 条
+### T-0193 · [VERIFIED] `damage_over_time` 原语 —— 直伤类第 3 条（M5 / D17），C144 第 6 条
 
 - 派单：S7 · 2026-12-25 05:2x（R206）；在制品 **1/3**（T-0186~T-0192 均 VERIFIED）。
 - 目标：实现 `damage_over_time` 原语（SKILLS §4 第 3 条）：对目标按 `interval_ticks` 周期结算 `amount` 白值伤害，持续 `duration_ticks`。只给白值走 `DamageLayer` 乘区（D12），不吃暴击；周期调度在 Engine 侧 `DamageOverTimeEffect.tick()` 每 tick 扫在册表（同 `WeakenEffect.tick()` 同法，**不新起线程、不挂 MobEffect**）。
@@ -9359,6 +9359,43 @@ fi
   2. **形态**：`wc -l` `DamageOverTimeEffect.java` ≤ **170**；`grep -c 'return "damage_over_time"' .../DamageOverTimeEffect.java` = **1**；`grep -c 'public static void tick()' .../DamageOverTimeEffect.java` = **1**；`git diff --numstat -- .../Builtins.java` = `2 0`；`git diff --numstat -- .../GameHooks.java` = `1 0`；`grep -c '"damage_over_time"' tools/check_scripts.py` ≥ **1**；`grep -cE "MobEffect|new Thread|Executor" .../DamageOverTimeEffect.java` = **0**；`python tools/check_primitives.py | tail -1` 0 问题；`python tools/check_primitive_tables.py | tail -1` = `共 19 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`（按实测值写清）；`REDTALE_VANILLA_JAR=<…>/1.21.1-NeoForge.jar REDTALE_MODS_DIR=<…>/mods python tools/check_all.py | tail -1` = `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`python tools/check_tasks.py | tail -1` = `共 193 张卡 · 在制品 1 · 问题 0 · 提示 0`。
   3. **工作区**：`git status --porcelain -- src docs tools` 恰 **5 条**（`DamageOverTimeEffect.java` + `Builtins.java` + `check_scripts.py` + `GameHooks.java` + `docs/TASKS.md`）。
 - **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `damage_over_time`（`amount: 2, duration_ticks: 100, interval_ticks: 20`）→ reload → 目标 5 跳共掉 10 血、日志逐跳 `[script] damage_over_time` INFO；目标中途死亡不再跳；无目标不结算；真机 F2 截图按规则 10。
+- 进度：2026-12-25 17:5x · **S7 验收 → VERIFIED（R207；S8 交付未接卡：`DamageOverTimeEffect.java` 146 行 + `Builtins` +2 + `check_scripts` +1 + `GameHooks` +1 已在工作区、jar 已重建，卡面仍 OPEN、进度行空，按 R201-a 同标验收）**：形态：wc 146≤170 / `return "damage_over_time"` 1 / `public static void tick()` 1 / Builtins numstat `2 0` / GameHooks numstat `1 0` / `"damage_over_time"` 1 / 禁词 `MobEffect|new Thread|Executor` 0 / `check_primitives` 0 问题 / `check_primitive_tables` 19 effect 0 问题 / `check_all` 93/93 红 0 / `check_tasks` 193 卡 · 在制品 1 · 问题 0。**真编译**：JDK21 `javac`（client-1.21.1-srg + 21.1.257-universal + gson + slf4j + authlib + brigadier + datafixerupper）**RC=0**，产出 `DamageOverTimeEffect.class` + `$Entry.class`。**构建门恢复**：`gradlew.bat build --offline` **BUILD SUCCESSFUL**（libraries 已就位），jar md5 `a139a72e…` 与测试服 mods 一致、内含 `DamageOverTimeEffect.class`。**真机（测试服 25567/25577，RCON 探针 `r207_dot_probe`，ash_caster → Cow）**：17:45/17:49/17:52/17:57 四次复现全部 5 跳落地（10→8→6→4→2→0，逐跳 `[script] damage_over_time` INFO，间隔 20t）；目标中途死亡（Health 5）3 跳后停跳不再日志；无目标 `warnOnce` 跳过（16:19:48 日志）。⚠ 首测 14:19 曾出现 1/5 落地、后 4 跳被原版无敌帧拦下，4 次复现未重现、根因未定（R207-c 观察项）。真机 F2 截图：本卡为原语非界面改动，规则 10 不适用。
+
+### T-0194 · [OPEN] `teleport` 原语 —— 位移类第 1 条（M5 / D17），C144 第 7 条
+
+- 派单：S7 · 2026-12-25 17:5x（R207）；在制品 **1/3**（T-0186~T-0193 均 VERIFIED）。
+- 目标：实现 `teleport` 原语（SKILLS §4 第 10 条）：沿施法者视线 raycast 取落点，落点必须是可站立方块，然后把**施法者自己**传送过去。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/TeleportEffect.java`（**新建**，≤170 行）
+  - `src/main/java/com/redtale/project/core/script/builtin/Builtins.java`（**只加 2 行**：注释 1 行 + `registries.register(new TeleportEffect());` 1 行，放 `DamageOverTimeEffect` 注册之后）
+  - `tools/check_scripts.py`（`EFFECTS` 集合 +1 个 `"teleport"`）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（§2 通用授权，不列入独占清单）。
+- 禁止：不改其它任何文件（含 `docs/SKILLS.md`、`DashEffect.java`、`DamageOverTimeEffect.java`、`ScriptContext.java`）/ 不新起线程 / 不挂原版 `MobEffect` / 不碰 `DamageLayer` / 不读配置 / 不启停服 / 不加依赖 / 不做 `leap`·`beam`·`aura` 等其它原语。
+- 接口（逐字）：
+  ```java
+  public final class TeleportEffect implements EffectType {
+      @Override public String id();            // 返回 "teleport"
+      @Override public String description();   // 写明 args.distance / args.require_line_of_sight
+      @Override public void run(ScriptContext ctx, JsonObject args);
+  }
+  ```
+- 行为（下列 API 名已用 1.21.1 srg `javap` 核过）：
+  1. **施法者**：`Entity raw = DamageEffect.caster(ctx);` 非 `LivingEntity` → `warnOnce` 一条（文案含 `teleport`）并 return。传送的是**施法者自己**（不是 `ctx.target()`）。
+  2. **参数**：`distance`（缺省 8.0；`<=0` 或非有限 → warnOnce + 跳过，不自己编数值；上限 64，超了夹到 64）；`require_line_of_sight`（缺省 true；只有 JSON 布尔 `false` 才算 false，其它值一律 true）。
+  3. **起点与方向**：`Vec3 from = caster.getEyePosition(); Vec3 dir = caster.getLookAngle(); Vec3 to = from.add(dir.scale(distance));`
+  4. **落点**：
+     - `require_line_of_sight == true`：`BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));`；`hit.getType() == HitResult.Type.BLOCK` → 候选方块 `hit.getBlockPos().relative(hit.getDirection())`（命中面外侧那一格）；`HitResult.Type.MISS` → 候选方块 `BlockPos.containing(to)`。
+     - `require_line_of_sight == false`：不 raycast，候选方块 `BlockPos.containing(to)`。
+  5. **可站立三检**（全过才传）：`level.getBlockState(cand).getCollisionShape(level, cand).isEmpty()`（脚下格可站）且 `level.getBlockState(cand.above()).getCollisionShape(level, cand.above()).isEmpty()`（头顶格可站）且 `level.getBlockState(cand.below()).isFaceSturdy(level, cand.below(), Direction.UP)`（下方是实心面）。任一不过 → `warnOnce` 一条（文案含 `teleport` 与「落点」）并 return，**不传送、不找替代落点**。
+  6. **传送**：`caster.teleportTo(cand.getX() + 0.5D, cand.getY(), cand.getZ() + 0.5D);`（`ServerPlayer` 覆写了该三参重载，会同步客户端；生物直接落位）。不再额外调 `connection.teleport`。
+  7. **日志**：`LOG.info("[script] teleport · {} → ({}, {}, {}) · 距离 {}", 名, x, y, z, 实传距离)`（实传距离 = 落点中心到 `from` 的三维距离，保留 2 位小数）。
+  8. Logger 名 `RedtaleProject/Script`；`warnOnce` 用 `ConcurrentHashMap.newKeySet()` 文案去重（同 `WeakenEffect`）；不新增 WARN 以外的日志。
+  9. **不要**做：不传送 `ctx.target()`；不做 `leap` 的抛物线；不接受 `radius`；不改 `description()` 里其它原语；不做穿墙特判（`require_line_of_sight=false` 只是跳过 raycast）。
+- 验收（三条）：
+  1. **构建**：`gradlew.bat build --offline`（先取 `.queue/build.lock`，跑完删）**BUILD SUCCESSFUL** 且 `jar tf build/libs/redtale_project-0.1.0.jar | grep TeleportEffect.class` 命中；另按 R203-b 口径 JDK21 `javac -encoding UTF-8 -nowarn -d build/r208_t/cls -cp "<client-1.21.1-srg>;<neoforge-21.1.257-universal>;<gson-2.10.1>;<slf4j-api-2.0.9>;<authlib-6.0.54>;<brigadier-1.3.10>;<datafixerupper-8.0.16>" -sourcepath src/main/java src/main/java/com/redtale/project/core/script/builtin/TeleportEffect.java` **RC=0**，产出 `TeleportEffect.class`。
+  2. **形态**：`wc -l` `TeleportEffect.java` ≤ **170**；`grep -c 'return "teleport"' .../TeleportEffect.java` = **1**；`grep -c 'new TeleportEffect()' .../Builtins.java` = **1**；`git diff --numstat -- .../Builtins.java` = `2 0`；`grep -c '"teleport"' tools/check_scripts.py` ≥ **1**；`grep -cE "MobEffect|new Thread|Executor" .../TeleportEffect.java` = **0**；`python tools/check_primitives.py | tail -1` 0 问题；`python tools/check_primitive_tables.py | tail -1` = `共 20 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`REDTALE_VANILLA_JAR=<…>/1.21.1-NeoForge.jar REDTALE_MODS_DIR=<…>/mods python tools/check_all.py | tail -1` = `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`python tools/check_tasks.py | tail -1` = `共 194 张卡 · 在制品 1 · 问题 0 · 提示 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（`TeleportEffect.java` + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）。
+- **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `teleport`（`distance: 8`）→ reload → 朝前释放见 `[script] teleport` INFO 且位置前移约 8 格；朝墙释放落点被三检拦下（warnOnce 不传送）；`require_line_of_sight: false` 跳过 raycast。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 ## 6. 派单池（S7 用，S8 不看）
@@ -9516,7 +9553,7 @@ fi
 | C141 | **玩家实体身上「挂没挂」66 条自建属性**（R189 新开，T-0182 残口）→ **T-0183（R189 派）** | T-0182 `attrattach` 只遍历 `RedtaleEntities.ALL` 8 个模组原型；`EntityType.PLAYER` 不在 `RedtaleEntities.ALL` 里，`onEntityAttributes` 依赖 `EntityAttributeModificationEvent.getTypes()` 含玩家。若玩家被漏/被 `EntityAttributeCreationEvent` 覆盖 ⇒ 玩家缺整批自建属性（M1 面板/装备 stats/技能贡献全落空）而 `attrreg`/`entityreg`/`attrattach` 三面全绿。`javap` 已核 `DefaultAttributes` 静态块登记 `Player.createAttributes()`。派 T-0183 `/redtale playerattach`（`PlayerAttachCommand.java` ≤150 行 + `RedtaleCommand.java` +1 行；单类型 `EntityType.PLAYER` × `RedtaleAttributes.customIds()/custom(path)` 数 `hasAttribute`；首行 `[redtale] 玩家属性挂载面：自建属性 <per> 条 · 已挂 <attached>/<per> 处`，返回 `attached`；禁抄 `66`/`8`/`528`、原型名、`AttributeAttachCommand.java` 不动） | 已收口（T-0183 VERIFIED，R190 验：真机 1 启 1 停单行逐字 `自建属性 66 条 · 已挂 66/66 处`、读数 66）。**注（R190 附）**：同一轮 S7 以 `/redtale mob spawn stone_footman` 生成活体后逐条 `attribute @s redtale_project:<id> get` 66/66 命中（C135 同轮收口） |
 | C142 | **GUI 线（箱子界面底座）**（R193 新开）→ **T-0184（R193 派 / R195 验 VERIFIED）** | D30 修订（2026-12-21 03:40 Aki）：GUI 用原版箱子界面（`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo）。`ui/ChestMenuBase.java` 已收口。后续：`/redtale uitest` 演示接线 → **T-0187（R197 派）** → 属性面板 → 技能树 → 孔位面板 | 无 |
 | C143 | **tooltip 配置线**（R195 新开）→ **T-0185（R195 派）** | Aki 2026-12-21 拍板（Q-025 关闭）：护甲/饰品补属性行；tooltip 文案改 `tooltip.json5` 可编辑、热重载。设计 `docs/TOOLTIP-CONFIG.md`。先派 L1 纯解析 `core/config/TooltipSpec.java`；接线（`RedtaleCore` + `ContentTooltip`）归 S7 下一张 | 无 |
-| C144 | **效果原语预制线（13 条）**（R196 新开，Aki 2026-12-21 04:15 拍板）→ 首条 `ignite` **T-0186（R196 派）** | 背景：`ScriptRegistries` 启动期冻结，加原语必须换 jar（D17）；Aki 定「多预制一些效果包到 jar 内，供附魔/技能模块使用」。现状（R196 现查）：`docs/SKILLS.md` §4 25 条里 **11 条已注册**（damage/damage_aoe/knockback/pull/stun/dash/projectile/buff/heal/debuff/grant_exp；另 2 条调试原语 message/console_log 不在表内）+ 1 条明确不做（slow，R34），剩 **13 条 `—`**：ignite / shield / cleanse / weaken / fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap。一次一条卡（每条独占 `Builtins.java` + `tools/check_scripts.py` 的 `EFFECTS` 白名单，不能并发）；建议顺序同前，`summon`/`trap` 依赖 `MobSpawner` 模板成熟度排最后。附魔侧 `EnchantmentEntityEffect` 仍只用 `scripted` 一条（D32），预制原语经脚本层同时供附魔与技能使用 | 已落 T-0186 ignite / T-0188 shield / T-0189 cleanse / T-0190 weaken / T-0191 weaken 到点移除 / T-0192 execute；T-0193 damage_over_time R206 派 OPEN |
+| C144 | **效果原语预制线（13 条）**（R196 新开，Aki 2026-12-21 04:15 拍板）→ 首条 `ignite` **T-0186（R196 派）** | 背景：`ScriptRegistries` 启动期冻结，加原语必须换 jar（D17）；Aki 定「多预制一些效果包到 jar 内，供附魔/技能模块使用」。现状（R196 现查）：`docs/SKILLS.md` §4 25 条里 **11 条已注册**（damage/damage_aoe/knockback/pull/stun/dash/projectile/buff/heal/debuff/grant_exp；另 2 条调试原语 message/console_log 不在表内）+ 1 条明确不做（slow，R34），剩 **13 条 `—`**：ignite / shield / cleanse / weaken / fx / damage_over_time / execute / beam / teleport / leap / aura / summon / trap。一次一条卡（每条独占 `Builtins.java` + `tools/check_scripts.py` 的 `EFFECTS` 白名单，不能并发）；建议顺序同前，`summon`/`trap` 依赖 `MobSpawner` 模板成熟度排最后。附魔侧 `EnchantmentEntityEffect` 仍只用 `scripted` 一条（D32），预制原语经脚本层同时供附魔与技能使用 | 已落 T-0186 ignite / T-0188 shield / T-0189 cleanse / T-0190 weaken / T-0191 weaken 到点移除 / T-0192 execute / T-0193 damage_over_time（R207 验 VERIFIED）；T-0194 teleport R207 派 OPEN |
 | C145 | **条件 / 触发器原语预制线**（R196 观察，暂不派） | `ScriptRegistries` 三张表同冻：conditions 3 条（always/health_below/chance）、triggers 2 条（manual/player_join），均不在 SKILLS.md §4 的 25 条内。技能 `conditions` 目前只有「血量阈值 / 概率」两把实用条件，属效果包之外的同类预制面，等 Aki 点名再排 | 无 |
 
 **不适合给 S8 的**（留 S7）：伤害乘区、注册表结构、mixin、任何跨三个以上文件的改动、需要判断「该不该这么做」的事。
