@@ -37,6 +37,8 @@ public final class Builtins {
         registries.register(new ExecuteEffect());
         // M5-C 直伤第 3 条（T-0193）：按 interval_ticks 周期结算白值伤害，持续 duration_ticks
         registries.register(new DamageOverTimeEffect());
+        // M5-C 位移第 1 条（T-0194）：沿视线 raycast 取落点，三检通过后传送施法者自己
+        registries.register(new TeleportEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());

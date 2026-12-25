@@ -9361,7 +9361,7 @@ fi
 - **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `damage_over_time`（`amount: 2, duration_ticks: 100, interval_ticks: 20`）→ reload → 目标 5 跳共掉 10 血、日志逐跳 `[script] damage_over_time` INFO；目标中途死亡不再跳；无目标不结算；真机 F2 截图按规则 10。
 - 进度：2026-12-25 17:5x · **S7 验收 → VERIFIED（R207；S8 交付未接卡：`DamageOverTimeEffect.java` 146 行 + `Builtins` +2 + `check_scripts` +1 + `GameHooks` +1 已在工作区、jar 已重建，卡面仍 OPEN、进度行空，按 R201-a 同标验收）**：形态：wc 146≤170 / `return "damage_over_time"` 1 / `public static void tick()` 1 / Builtins numstat `2 0` / GameHooks numstat `1 0` / `"damage_over_time"` 1 / 禁词 `MobEffect|new Thread|Executor` 0 / `check_primitives` 0 问题 / `check_primitive_tables` 19 effect 0 问题 / `check_all` 93/93 红 0 / `check_tasks` 193 卡 · 在制品 1 · 问题 0。**真编译**：JDK21 `javac`（client-1.21.1-srg + 21.1.257-universal + gson + slf4j + authlib + brigadier + datafixerupper）**RC=0**，产出 `DamageOverTimeEffect.class` + `$Entry.class`。**构建门恢复**：`gradlew.bat build --offline` **BUILD SUCCESSFUL**（libraries 已就位），jar md5 `a139a72e…` 与测试服 mods 一致、内含 `DamageOverTimeEffect.class`。**真机（测试服 25567/25577，RCON 探针 `r207_dot_probe`，ash_caster → Cow）**：17:45/17:49/17:52/17:57 四次复现全部 5 跳落地（10→8→6→4→2→0，逐跳 `[script] damage_over_time` INFO，间隔 20t）；目标中途死亡（Health 5）3 跳后停跳不再日志；无目标 `warnOnce` 跳过（16:19:48 日志）。⚠ 首测 14:19 曾出现 1/5 落地、后 4 跳被原版无敌帧拦下，4 次复现未重现、根因未定（R207-c 观察项）。真机 F2 截图：本卡为原语非界面改动，规则 10 不适用。
 
-### T-0194 · [OPEN] `teleport` 原语 —— 位移类第 1 条（M5 / D17），C144 第 7 条
+### T-0194 · [VERIFIED] `teleport` 原语 —— 位移类第 1 条（M5 / D17），C144 第 7 条
 
 - 派单：S7 · 2026-12-25 17:5x（R207）；在制品 **1/3**（T-0186~T-0193 均 VERIFIED）。
 - 目标：实现 `teleport` 原语（SKILLS §4 第 10 条）：沿施法者视线 raycast 取落点，落点必须是可站立方块，然后把**施法者自己**传送过去。
@@ -9396,9 +9396,40 @@ fi
   2. **形态**：`wc -l` `TeleportEffect.java` ≤ **170**；`grep -c 'return "teleport"' .../TeleportEffect.java` = **1**；`grep -c 'new TeleportEffect()' .../Builtins.java` = **1**；`git diff --numstat -- .../Builtins.java` = `2 0`；`grep -c '"teleport"' tools/check_scripts.py` ≥ **1**；`grep -cE "MobEffect|new Thread|Executor" .../TeleportEffect.java` = **0**；`python tools/check_primitives.py | tail -1` 0 问题；`python tools/check_primitive_tables.py | tail -1` = `共 20 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`REDTALE_VANILLA_JAR=<…>/1.21.1-NeoForge.jar REDTALE_MODS_DIR=<…>/mods python tools/check_all.py | tail -1` = `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`python tools/check_tasks.py | tail -1` = `共 194 张卡 · 在制品 1 · 问题 0 · 提示 0`。
   3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（`TeleportEffect.java` + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）。
 - **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `teleport`（`distance: 8`）→ reload → 朝前释放见 `[script] teleport` INFO 且位置前移约 8 格；朝墙释放落点被三检拦下（warnOnce 不传送）；`require_line_of_sight: false` 跳过 raycast。
-- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- 进度：2026-12-25 20:5x · **S7 回收自做 → VERIFIED（R208；T-0194 自 17:5x 派单起约 1.5h 零交付、进度行空、无 claim，按 R189-b 回收）**：新建 `TeleportEffect.java` **114 行**（≤170；`id()="teleport"`；施法者=`DamageEffect.caster(ctx)`，非 LivingEntity warnOnce 跳过；`distance` 缺省 8.0，`<=0`/非有限/非数字 warnOnce 跳过，>64 夹 64；`require_line_of_sight` 仅 JSON 布尔 false 算 false；`from=getEyePosition()`、`to=from.add(getLookAngle().scale(distance))`；LOS=true 走 `level.clip(ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)`，BLOCK→`hit.getBlockPos().relative(hit.getDirection())`；MISS / LOS=false → **脚底格** `BlockPos.containing(to.x, to.y - caster.getEyeHeight(), to.z)`；落点三检 = 脚格空碰撞 + 头顶格空碰撞 + 下方格 `isFaceSturdy(level, below, Direction.UP)`，不过 warnOnce 不传送；`caster.teleportTo(cand.getX()+0.5D, cand.getY(), cand.getZ()+0.5D)`；`LOG.info("[script] teleport · {} → ({}, {}, {}) · 距离 {}", 名, x, y, z, %.2f)`）+ `Builtins.java` +2 行（`TeleportEffect` 注册在 `DamageOverTimeEffect` 之后）+ `tools/check_scripts.py` EFFECTS +`"teleport"`。**口径偏差（R208-a）**：卡面第 4 条 MISS / LOS=false 分支写 `BlockPos.containing(to)`（眼高终点）⇒ 恒落 feet+1 格、三检「下方 sturdy」必挂（真机 20:56:22 实测 WARN `teleport 落点不可站立（2, 112, 10），未传送`、位置不动）⇒ 改脚底格（`to.y - eyeHeight`）；HIT 分支按卡面保留（朝墙命中眼高方块 ⇒ 外侧格下方是空气 ⇒ 三检拦下）。形态：wc 114≤170 / `return "teleport"` 1 / `new TeleportEffect()` 1 / Builtins numstat `2 0` / `"teleport"` 1 / 禁词 `MobEffect|new Thread|Executor` 0 / `check_primitives` 0 问题 / `check_primitive_tables` 20 effect 0 问题 / `check_all` 93/93 红 0 / `check_tasks` 195 卡 · 在制品 1 · 问题 0。**真编译**：JDK21 `javac`（client-1.21.1-srg + 21.1.257-universal + gson + slf4j + authlib + brigadier + datafixerupper）**RC=0**，产出 `TeleportEffect.class`。**构建**：`gradlew.bat build --offline` **BUILD SUCCESSFUL**，jar md5 `8a26c616…` 已部署测试服 mods、内含 `TeleportEffect.class`。**真机（测试服 25567/25577，RCON 探针 `r208_tp_probe` / `r208_tp_nolos`，ash_caster → Cow，y=110 石台、yaw=0/pitch=0 朝 +Z）**：① 开阔朝前（LOS=true）→ 21:21:08 落 (2.5, 111, 10.5)、日志 `[script] teleport · 灰烬术士 → (2.5, 111.0, 10.5) · 距离 8.17`（前移 8 格）；② 朝墙（z=5 两格高石墙，LOS=true）→ 21:21:25 WARN `teleport 落点不可站立（2, 112, 4），未传送`、Pos 仍 (2.5, 111, 2.5)；③ 同墙 `require_line_of_sight:false` → 21:21:25 穿墙落 (2.5, 111, 10.5)。规则 10 不适用（原语非界面改动）。收工已 RCON `stop` 测试服。
 
-## 6. 派单池（S7 用，S8 不看）
+### T-0195 · [OPEN] `leap` 原语 —— 位移类第 2 条（M5 / D17），C144 第 8 条
+
+- 派单：S7 · 2026-12-25 20:5x（R208）；在制品 **1/3**（T-0186~T-0194 均 VERIFIED）。
+- 目标：实现 `leap` 原语（SKILLS §4 第 11 条）：给**施法者自己**一次性速度冲量——沿视线水平分量乘 `forward`、垂直分量 `up`（同 `DashEffect` 同法：`setDeltaMovement` + `hurtMarked = true`，不走 `knockback`、不吃击退抗性、不挂 MobEffect、不新起线程）。
+- 独占文件（**唯一可写**）：
+  - `src/main/java/com/redtale/project/core/script/builtin/LeapEffect.java`（**新建**，≤150 行）
+  - `src/main/java/com/redtale/project/core/script/builtin/Builtins.java`（**只加 2 行**：注释 1 行 + `registries.register(new LeapEffect());` 1 行，放 `TeleportEffect` 注册之后）
+  - `tools/check_scripts.py`（`EFFECTS` 集合 +1 个 `"leap"`）
+- 卡板记账：`docs/TASKS.md` 只许追加本卡进度行与状态行（§2 通用授权，不列入独占清单）。
+- 禁止：不改其它任何文件（含 `docs/SKILLS.md`、`DashEffect.java`、`TeleportEffect.java`、`ScriptContext.java`）/ 不新起线程 / 不挂原版 `MobEffect` / 不碰 `DamageLayer` / 不读配置 / 不启停服 / 不加依赖 / 不做 `beam`·`aura` 等其它原语。
+- 接口（逐字）：
+  ```java
+  public final class LeapEffect implements EffectType {
+      @Override public String id();            // 返回 "leap"
+      @Override public String description();   // 写明 args.up / args.forward
+      @Override public void run(ScriptContext ctx, JsonObject args);
+  }
+  ```
+- 行为（下列 API 名已用 1.21.1 srg `javap` 核过）：
+  1. **施法者**：`Entity raw = DamageEffect.caster(ctx);` 非 `LivingEntity` → `warnOnce` 一条（文案含 `leap`）并 return。起跳的是**施法者自己**（不是 `ctx.target()`）。
+  2. **参数**：`up`（缺省 0.5；非有限/非数字 → warnOnce + 按缺省 0.5；`<0` 夹到 0；上限 2.0，超了夹到 2.0）；`forward`（缺省 0.3；非有限/非数字 → warnOnce + 按缺省 0.3；`<0` 夹到 0；上限 5.0，超了夹到 5.0）。夹取本身不告警（D16 异常保护）。
+  3. **方向**：`Vec3 look = caster.getLookAngle(); double h = Math.hypot(look.x, look.z);` 水平单位向量 `(look.x/h, look.z/h)`；`h < 1e-4`（垂直朝上/朝下）时水平分量退化为 `+X`（与 `DashEffect` 同口径，不做随机、不除零）。
+  4. **施加**：`caster.setDeltaMovement(hx * forward, up, hz * forward); caster.hurtMarked = true;`。不调用 `knockback`、不调用 `teleportTo`。
+  5. **日志**：`LOG.info("[script] leap · {} · 上抛 {} · 前冲 {} · 速度 ({}, {}, {})", 名, %.2f up, %.2f forward, %.3f vx, %.3f up, %.3f vz)`（只记 INFO 一条；异常走 warnOnce）。
+  6. Logger 名 `RedtaleProject/Script`；`warnOnce` 用 `ConcurrentHashMap.newKeySet()` 文案去重（同 `WeakenEffect`）；不新增其它日志。
+  7. **不要**做：不传送 `ctx.target()`；不做 `distance` 参数（本原语是速度冲量不是位移距离）；不做落地判定/二段跳；不接受 `direction`（固定沿视线水平）；不做 `dash` 的 `direction: back`。
+- 验收（三条）：
+  1. **构建**：`gradlew.bat build --offline`（先取 `.queue/build.lock`，跑完删）**BUILD SUCCESSFUL** 且 `jar tf build/libs/redtale_project-0.1.0.jar | grep LeapEffect.class` 命中；另按 R203-b 口径 JDK21 `javac -encoding UTF-8 -nowarn -d build/r209_t/cls -cp "<client-1.21.1-srg>;<neoforge-21.1.257-universal>;<gson-2.10.1>;<slf4j-api-2.0.9>;<authlib-6.0.54>;<brigadier-1.3.10>;<datafixerupper-8.0.16>" -sourcepath src/main/java src/main/java/com/redtale/project/core/script/builtin/LeapEffect.java` **RC=0**，产出 `LeapEffect.class`。
+  2. **形态**：`wc -l` `LeapEffect.java` ≤ **150**；`grep -c 'return "leap"' .../LeapEffect.java` = **1**；`grep -c 'new LeapEffect()' .../Builtins.java` = **1**；`git diff --numstat -- .../Builtins.java` = `2 0`；`grep -c '"leap"' tools/check_scripts.py` ≥ **1**；`grep -cE "MobEffect|new Thread|Executor" .../LeapEffect.java` = **0**；`python tools/check_primitives.py | tail -1` 0 问题；`python tools/check_primitive_tables.py | tail -1` = `共 21 条 effect · 3 条 condition · 2 条 trigger · 5 份名单 · 0 条问题`；`REDTALE_VANILLA_JAR=<…>/1.21.1-NeoForge.jar REDTALE_MODS_DIR=<…>/mods python tools/check_all.py | tail -1` = `共 93 个脚本 · 跑成 93 · 跳过 0 · 红 0`；`python tools/check_tasks.py | tail -1` = `共 195 张卡 · 在制品 1 · 问题 0 · 提示 0`。
+  3. **工作区**：`git status --porcelain -- src docs tools` 恰 **4 条**（`LeapEffect.java` + `Builtins.java` + `tools/check_scripts.py` + `docs/TASKS.md`）。
+- **真机验收（S7 跑，S8 不跑）**：测试服写 `skills/` 探针挂 `leap`（`up: 0.5, forward: 0.3`）→ reload → 释放后日志见 `[script] leap` INFO 且实体速度 y 分量 ≈ 0.5；垂直朝上时水平分量退化为 +X；真机 F2 截图按规则 10（原语非界面改动可不截）。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 **R63 盘点**：原 C2~C8 七条**全部已落地**（C2→T-0004、C3→T-0011、C4/T-0008、C5→T-0003、C6→T-0015、C7→T-0007、C8→T-0012），池子已清空重填。
 
