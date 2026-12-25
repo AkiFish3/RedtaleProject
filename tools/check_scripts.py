@@ -6,7 +6,7 @@ from check_progress import clean_json5
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRIGGERS = {"manual", "player_join"}
 EFFECTS = {
-    "buff", "cleanse", "console_log", "damage", "damage_aoe", "damage_over_time", "dash", "debuff", "execute", "grant_exp",
+    "beam", "buff", "cleanse", "console_log", "damage", "damage_aoe", "damage_over_time", "dash", "debuff", "execute", "grant_exp",
     "heal", "ignite", "knockback", "leap", "message", "projectile", "pull", "shield", "stun", "teleport", "weaken",
 }
 CONDITIONS = {"always", "health_below", "chance"}

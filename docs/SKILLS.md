@@ -86,7 +86,7 @@
 | 10 | `teleport` | 位移 | `distance` 8 · `require_line_of_sight` true | ✅ R208 | 视线 raycast 落点，落点必须在可站立方块上；MISS/LOS=false 取脚底格（`to.y-eyeHeight`）；落点三检（脚格/头顶格空碰撞 + 下方格 `isFaceSturdy UP`）不过 warnOnce 不传送 |
 | 11 | `leap` | 位移 | `up` 0.5 · `forward` 0.3 | ✅ R209 | 施法者自己一次性速度冲量：沿视线水平分量×`forward`、垂直 `up`；`setDeltaMovement` + `hurtMarked=true`，不吃击退抗性、不挂原版状态效果；`up` 夹 [0,2]、`forward` 夹 [0,5]，非数字/非有限 warnOnce 按缺省；`h<1e-4` 水平退化 +X |
 | 12 | `projectile` | 投射 | `entity` 缺省 `minecraft:arrow` · `speed` 2.0 · `on_hit` 原语序列 | ✅ R39 | T-0033 已验收：真正放出投射物实体，`on_hit` 可带 `damage` 子原语（M5-C）。**原「—」标记是漏更新的漂移**，代码 2026-11-17 即落地 |
-| 13 | `beam` | 投射 | `range` 12 · `damage` · `damage_type` | — | 瞬间命中，无实体，纯 raycast |
+| 13 | `beam` | 投射 | `range` 12 · `damage` · `damage_type` | ✅ R210 | 从施法者眼睛沿视线一次纯 raycast，命中最近存活实体结算白值 `hurt`（走 `DamageLayer` 乘区）；不生成实体、不挂状态效果、不新起线程、不穿透（只打最近一个）、不穿墙（`level.clip` COLLIDER 命中 BLOCK 截断到 `getLocation()`）、不打施法者自己；`range>64` 夹 64 不告警，`damage` 必填、`>1e9` 硬顶并 warn，`damage_type` 非 `redtale_project:*` 回缺省、缺省也找不到则跳过不回退 generic |
 | 14 | `aura` | 投射 | `radius` 4 · `duration_ticks` 100 · `interval_ticks` 20 · `on_tick` 原语序列 | — | 跟随施法者的持续范围 |
 | 15 | `buff` | 增益 | `target` caster · `effect` 原版 id · `amplifier` 0 · `duration_ticks` 200 | ✅ R32 | T-0026 交付；**瞬时效果（`instant_damage` 等）走 `addEffect` 不结算伤害**（R32-d 实测），别拿它当直伤 |
 | 16 | `heal` | 增益 | `target` caster·`ratio`·`per_level`·`flat` | ✅ R24 | 按最大生命比例（R24-a） |
