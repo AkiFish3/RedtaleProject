@@ -84,7 +84,7 @@
 | 8 | `slow` | 控场 | `amplifier` 1 · `duration_ticks` 100 | — (不做) | **R34 拍：不单独做原语** —— `debuff` 写 `minecraft:slowness` 与它完全等价，多一条实现只会让「减益」与「控场」两套语义漂移；内容作者需要减速就用第 19 条 |
 | 9 | `dash` | 位移 | `power` 0.8 · `up` 0.2 · `direction` look\|back | ✅ R37 | **施法者自己**冲出去（不吃自己的击退抗性），一次性 `setDeltaMovement` + `hurtMarked`；`power<=0` 告警跳过、夹 `[0,5]`、`up` 夹 `[-1,2]`、`direction` 只认 `look`/`back`（`away` 等近义词不收）；水平分量为 0 时退化为 `+X`。**分帧版（原写的 `distance`/`duration_ticks`）未做**：怪物身上一次性速度由 AI 接着走，只有玩家会被客户端校正拉回（R37-a，挂账） |
 | 10 | `teleport` | 位移 | `distance` 8 · `require_line_of_sight` true | ✅ R208 | 视线 raycast 落点，落点必须在可站立方块上；MISS/LOS=false 取脚底格（`to.y-eyeHeight`）；落点三检（脚格/头顶格空碰撞 + 下方格 `isFaceSturdy UP`）不过 warnOnce 不传送 |
-| 11 | `leap` | 位移 | `up` 0.5 · `forward` 0.3 | — | |
+| 11 | `leap` | 位移 | `up` 0.5 · `forward` 0.3 | ✅ R209 | 施法者自己一次性速度冲量：沿视线水平分量×`forward`、垂直 `up`；`setDeltaMovement` + `hurtMarked=true`，不吃击退抗性、不挂原版状态效果；`up` 夹 [0,2]、`forward` 夹 [0,5]，非数字/非有限 warnOnce 按缺省；`h<1e-4` 水平退化 +X |
 | 12 | `projectile` | 投射 | `entity` 缺省 `minecraft:arrow` · `speed` 2.0 · `on_hit` 原语序列 | ✅ R39 | T-0033 已验收：真正放出投射物实体，`on_hit` 可带 `damage` 子原语（M5-C）。**原「—」标记是漏更新的漂移**，代码 2026-11-17 即落地 |
 | 13 | `beam` | 投射 | `range` 12 · `damage` · `damage_type` | — | 瞬间命中，无实体，纯 raycast |
 | 14 | `aura` | 投射 | `radius` 4 · `duration_ticks` 100 · `interval_ticks` 20 · `on_tick` 原语序列 | — | 跟随施法者的持续范围 |

@@ -39,6 +39,8 @@ public final class Builtins {
         registries.register(new DamageOverTimeEffect());
         // M5-C 位移第 1 条（T-0194）：沿视线 raycast 取落点，三检通过后传送施法者自己
         registries.register(new TeleportEffect());
+        // M5-C 位移第 2 条（T-0195）：沿视线水平分量前冲 + 上抛，一次性速度冲量
+        registries.register(new LeapEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());
