@@ -56,3 +56,19 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 **已存在**：物品 tooltip（已测）；聊天栏 `/redtale *` 文本输出（OP，已测 8 条）；原版容器界面（未测，非本模组内容）。
 
 **尚无代码**（`grep -rlE "extends Screen|openScreen|GuiGraphics|RenderGuiEvent|RegisterGuiLayers" src/main/java` 命中 **0 个文件**；`neoforge.mods.toml` 无 owo 依赖）：D30 的技能树界面、属性面板、物品编辑界面、法力条 HUD。落地后必须按本规程实测并补截图（空态 / 正常态 / 加点成功 / 加点失败 / 重载后状态）。
+
+## R216（2026-12-27 03:1x）属性面板 `/redtale stats [melee|defense|spell|gather|general]`（T-0201）
+
+- 环境：测试服 `D:/minecraft/Redtale/04_Server/server-test` 25567/25577（jar md5 `7b5e0df0cbe3706cef478e8cc4267906`）+ 真机客户端 `D:/minecraft/client/rt-test`（`scripts/launch.py 127.0.0.1:25567`，1280x720，玩家 `AkiTest`）；输入走 `PostMessage`（T / WM_CHAR / Enter / Esc / F2），鼠标点击走 `WM_MOUSEMOVE` + `WM_LBUTTONDOWN/UP`（GUI scale 3：槽 i 中心 = (424+54*col, 189+54*row)）。
+- 一次性客户端设置：`options.txt` 改 `onboardAccessibility:false`（否则首次启动卡在「Welcome to Minecraft! Accessibility」向导、quickPlay 不进服）、`tutorialStep:none`、`joinedFirstServer:true`、`guiScale:3`（坐标固定）。
+- 截图（`docs/art/ui/`）：
+  - `stats-panel-noop.png`（**失败态**）：`deop AkiTest` 后 `/redtale stats` → 原版红字 `Unknown or incomplete command, see below for error` + `redtale stats<--[HERE]`（根 `requires(hasPermission(2))`，Q-027 一致）。
+  - `stats-panel.png`（**正常态**）：`op AkiTest` 后 `/redtale stats` → 3 行箱子，标题 `赤物语 · 属性 · 近战与物理`，槽 0~11 铁剑 12 条，槽 26 屏障「关闭」，槽 12~25 空。
+  - `stats-panel-hover.png`：悬停槽 0 → tooltip `攻击伤害 / 当前 12（1 层）` + 原版属性描述；证明 `ItemLore` 生效、`AttributeBreakdown.num` 与 `entries().size()` 口径一致。
+  - `stats-panel-click.png`：点槽 0 → 聊天回执 `[stats] 攻击伤害 = 12`（面板未关）。
+  - `stats-panel-closed.png`：点槽 26 → `sp.closeContainer()` 面板关闭，回到世界。
+  - `stats-panel-spell.png`：`/redtale stats spell` → 标题 `赤物语 · 属性 · 法术与资源`，槽 0~17 紫水晶碎片 18 条（`stats-panel-spell-click.png` 为点槽 0 回执）。
+- 控制台/RCON 失败态：`redtale stats`、`redtale stats spell` → `[redtale] stats 需要玩家上下文`（return 0，无开窗、无 NPE）。
+- 五组条数（服务端 latest.log 行 265/268/269/270/271，`[stats] AkiTest 打开属性面板 · …`）：MELEE 12 / SPELL 18 / GATHER 10 / GENERAL 6 / DEFENSE 18，与卡面现值一致；`reserved()` 16 条均未上车。
+- 收尾：客户端 WM_CLOSE 退出、RCON `stop` rc=0、25567/25577 端口释放。
+- 已知痕迹：截图聊天栏残留「Saved screenshot as …」系统行与先前非 OP 红字（同会话历史消息，非缺陷）；客户端语言为英文（原版失败态显示英文原文）。
