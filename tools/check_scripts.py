@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRIGGERS = {"manual", "player_join"}
 EFFECTS = {
     "aura", "beam", "buff", "cleanse", "console_log", "damage", "damage_aoe", "damage_over_time", "dash", "debuff", "execute", "grant_exp",
-    "heal", "ignite", "knockback", "leap", "message", "projectile", "pull", "shield", "stun", "summon", "teleport", "weaken",
+    "heal", "ignite", "knockback", "leap", "message", "projectile", "pull", "shield", "stun", "summon", "teleport", "trap", "weaken",
 }
 CONDITIONS = {"always", "health_below", "chance"}
 SINGLE_KEYS = {"id", "trigger", "cooldown_ticks", "conditions", "effects"}

@@ -47,6 +47,8 @@ public final class Builtins {
         registries.register(new AuraEffect());
         // M5-C 召唤第 1 条（T-0198）：在施法者周围按 count 生成实体，支持归属与限时消失
         registries.register(new SummonEffect());
+        // M5-C 召唤第 2 条（T-0199）：脚下放不可见 Marker，踩入触发或到点消失
+        registries.register(new TrapEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());

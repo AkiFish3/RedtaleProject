@@ -126,6 +126,7 @@ public final class GameHooks {
         com.redtale.project.core.script.builtin.DamageOverTimeEffect.tick();
         com.redtale.project.core.script.builtin.AuraEffect.tick();
         com.redtale.project.core.script.builtin.SummonEffect.tick();
+        com.redtale.project.core.script.builtin.TrapEffect.tick();
         // M6 第三层（R48）：把上一 tick 拦下的原版刷新补生成成自建怪（事件里同步生成会撞刷怪循环）。
         com.redtale.project.mobs.SpawnReplacer.get().tick(event.getServer());
     }
