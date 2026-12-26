@@ -45,6 +45,8 @@ public final class Builtins {
         registries.register(new BeamEffect());
         // M5-C 投射第 3 条（T-0197）：以施法者为中心周期对范围内目标结算白值伤害
         registries.register(new AuraEffect());
+        // M5-C 召唤第 1 条（T-0198）：在施法者周围按 count 生成实体，支持归属与限时消失
+        registries.register(new SummonEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());
