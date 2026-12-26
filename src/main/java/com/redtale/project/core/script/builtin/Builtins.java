@@ -43,6 +43,8 @@ public final class Builtins {
         registries.register(new LeapEffect());
         // M5-C 投射第 2 条（T-0196）：从眼睛沿视线 raycast，命中最近存活实体结算白值伤害
         registries.register(new BeamEffect());
+        // M5-C 投射第 3 条（T-0197）：以施法者为中心周期对范围内目标结算白值伤害
+        registries.register(new AuraEffect());
         // M5-C 控场第 1/2 条（R33）：推离 / 拉向，共用 KnockbackEffect.shove 一份位移实现
         registries.register(new KnockbackEffect());
         registries.register(new PullEffect());
