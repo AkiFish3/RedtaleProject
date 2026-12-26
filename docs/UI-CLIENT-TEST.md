@@ -72,3 +72,23 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - 五组条数（服务端 latest.log 行 265/268/269/270/271，`[stats] AkiTest 打开属性面板 · …`）：MELEE 12 / SPELL 18 / GATHER 10 / GENERAL 6 / DEFENSE 18，与卡面现值一致；`reserved()` 16 条均未上车。
 - 收尾：客户端 WM_CLOSE 退出、RCON `stop` rc=0、25567/25577 端口释放。
 - 已知痕迹：截图聊天栏残留「Saved screenshot as …」系统行与先前非 OP 红字（同会话历史消息，非缺陷）；客户端语言为英文（原版失败态显示英文原文）。
+
+## R217（2026-12-27 05:2x~05:4x）技能树面板 `/redtale treepanel <tree>`（T-0202）
+
+- 环境：测试服 `D:/minecraft/Redtale/04_Server/server-test` 25567/25577（jar md5 `1a11e74f9ea5cbfbf1249dc56d575d0a`）+ 真机客户端 `D:/minecraft/client/rt-test`（`scripts/launch.py 127.0.0.1:25567`，1280x720，guiScale 3，玩家 `AkiTest`）；输入 `PostMessage`（T / WM_CHAR / Enter / F2），点击 `WM_MOUSEMOVE` + `WM_LBUTTONDOWN/UP`。
+- **槽位坐标（本轮逐像素重测，R216 旧值作废）**：6 行箱子槽 0 中心 `(424, 106)`，列 +54、行 +54；关闭槽 53 = `(856, 376)`。R216 的 `y=189` 实际是 row1 中心，用它点击会「点了没反应」。
+- 截图（`docs/art/ui/`）：
+  - `treepanel-noop.png`（**失败态**）：`deop AkiTest` 后 `/redtale treepanel "warrior_vanguard"` → 原版红字 `Unknown or incomplete command` + `redtale treepanel "warrior_vanguard"<--[HERE]`。
+  - `treepanel.png`（**正常态**）：OP 后开面板 → 6 行箱子，标题 `赤物语 · 技能树 · 战士 · 先锋`；13 个铁斧节点落 row0 槽 1、row1 槽 9~12、row2 槽 18~21、row3 槽 27~30；槽 53 屏障「关闭」。
+  - `treepanel-hover-root.png`：悬停槽 1 → `起点 / 可点亮 · cost 0`（lore 行后接原版斧 `When in Main Hand` 描述，属原版物品组件，非本模组内容）。
+  - `treepanel-click-root.png` / `treepanel-click-atk1.png` / `treepanel-click-atk2.png` / `treepanel-click-gale-nopoints.png`：连点 root → 迅捷 I → 迅捷 II → 疾风斩 四次成功（聊天 `[tree] <名> 点亮成功 · 剩余 N 点`；服务端 `[treepanel] … 剩余 25|24|22|19 点`）。
+  - `treepanel-state.png`：聊天栏 `/redtale tree state "warrior_vanguard"` 与面板同屏（辅证）。
+  - `treepanel-hover-gale.png`：`疾风斩 / 已点亮 · cost 3`；`treepanel-hover-heavy2.png`：`重击 II / 不可点亮 · 缺前置 heavy_1`。
+  - `treepanel-click-taken.png`：点已点节点 → `[tree] 迅捷 I · 已点亮 · cost 1（点已点节点只查看，不重复扣点）`。
+  - `treepanel-click-heavy2-prereq.png`：点未满足前置节点 → `[tree] 重击 II 未点亮 · missing_prereq · heavy_1`。
+  - `treepanel-closed.png`：点槽 53 → 面板关闭回世界。
+  - `treepanel-badtree.png`（**失败态**）：关窗后 `/redtale treepanel "nope"` → 红字 `[redtale] 没有技能树 nope（现有 [mage_arcane, warrior_vanguard]）`，不开窗。
+- 控制台/RCON 失败态：`redtale treepanel warrior_vanguard` → `[redtale] treepanel 需要玩家上下文`（return 0）；`redtale treepanel`（无参）→ `Unknown or incomplete command`。
+- 服务端证据（`latest.log`）：行 386 打开（`13 个节点`）、行 388/392/396/400 四次点亮（剩余 25/24/22/19）；`TreeService` 同秒行 387/391/395/399 `技能树：AkiTest 点 …（已点 N 个，modifier M 条）`。
+- 收尾：客户端 WM_CLOSE、RCON `stop` rc=0、25567/25577 释放。
+- 未验半边：右键/Shift 点击（`ChestMenuBase` 只放行 `PICKUP+button0`）；`mage_arcane` 树未逐一点（同一套槽映射）。

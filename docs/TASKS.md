@@ -9653,7 +9653,7 @@ fi
 - 进度：2026-12-27 03:1x · **S8 静默（23:5x 派单约 3h 零交付）→ S7 回收自做 → VERIFIED（R216）**；`StatsPanelCommand.java` 109 行（`literal("stats")` + 5 组子字面量、`ChestMenuBase.open` 3 行、`reserved()` 过滤、`AttributeBreakdown.of` lore/回执完整、槽 26 `Items.BARRIER`「关闭」）+ `RedtaleCommand.java` +1 行（`UiTestCommand.node()` 之后）；形态 6 项逐条：wc **109≤200** / `literal("stats")` 1 / `ChestMenuBase.open` 1 / `reserved()` 1 / `AttributeBreakdown.of` 1 / 禁词 0 / 实现时点 `git status --porcelain -- src docs tools` 2 条（`??StatsPanelCommand.java` + `M RedtaleCommand.java`）；门禁 `check_commands` 0、`check_tasks` 201 卡 WIP 1 问题 0（验收时点）、`check_all` 93/93 红 0（env 口径同 R201-b）；**真编译** JDK21 `javac` **RC=0**（classpath 在原七件之外补 bus-8.0.5、fancymodloader loader-4.0.45、coremods-7.0.3、logging-1.2.7、log4j-api-2.22.1，否则 `com.mojang.logging.LogUtils` 与 `ICancellableEvent` 缺类）产出 `StatsPanelCommand.class`；**构建** `gradlew.bat build --offline` **BUILD SUCCESSFUL**，jar md5 `7b5e0df0cbe3706cef478e8cc4267906`（841,051 B）已部署测试服 mods（旧 jar 备份 `bak_r215`）、内含 `StatsPanelCommand.class`；**真机（测试服 25567/25577 + 真机客户端 D:/minecraft/client/rt-test 1280x720，自动化注入 PostMessage + F2）**：① RCON 控制台 `redtale stats` / `redtale stats spell` → `[redtale] stats 需要玩家上下文`（return 0，无开窗）；② 非 OP（`deop AkiTest` 后）`/redtale stats` → 原版红字 `Unknown or incomplete command … redtale stats<--[HERE]`（`docs/art/ui/stats-panel-noop.png`）；③ `op AkiTest` 后 `/redtale stats` → 3 行箱子，标题 `赤物语 · 属性 · 近战与物理`，槽 0~11 铁剑 12 条、槽 26 屏障「关闭」（`stats-panel.png`）；④ 悬停槽 0 → tooltip `攻击伤害 / 当前 12（1 层）`（`stats-panel-hover.png`）；⑤ 点槽 0 → 聊天回执 `[stats] 攻击伤害 = 12`（`stats-panel-click.png`）；点槽 26 → 面板关闭（`stats-panel-closed.png`）；⑥ `/redtale stats spell` → 标题 `赤物语 · 属性 · 法术与资源`、槽 0~17 紫水晶碎片 18 条（`stats-panel-spell.png`）；服务端 latest.log 行 265/268/269/270/271：`[stats] AkiTest 打开属性面板 · MELEE · 12 / SPELL · 18 / GATHER · 10 / GENERAL · 6 / DEFENSE · 18 条`；收尾 RCON `stop` rc=0、端口已释放；**规则 10**：`docs/UI-CLIENT-TEST.md` 追加 R216 节 + 6 张 `docs/art/ui/stats-panel*.png`；客户端侧一次性设置 `options.txt`（`onboardAccessibility:false` / `tutorialStep:none` / `joinedFirstServer:true` / `guiScale:3`），否则首次启动卡在无障碍向导、快捷键坐标不定
 
 
-### T-0202 · [OPEN] `/redtale treepanel <tree>` 技能树面板 —— 原版箱子 6 行单树页（C142 GUI 线后续第 2 页）
+### T-0202 · [VERIFIED] `/redtale treepanel <tree>` 技能树面板 —— 原版箱子 6 行单树页（C142 GUI 线后续第 2 页）
 
 - 派单：S7 · 2026-12-27 03:2x（R216）；在制品 **1/3**（T-0186~T-0201 均 VERIFIED）。
 - 目标：把「技能树」从文本观测面（`/redtale tree list|state`）升到**可视面板**：原版箱子 6 行 54 槽（D30 修订：`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo），一棵树一页，**节点 = 槽位**（用配置里的 `pos: [col, row]` 定位），槽位物品名 = 节点中文名、lore = 状态行；点击已点节点看详情，点击未点节点走 `TreeService.take` 反馈（成功/失败都写聊天）。
@@ -9677,7 +9677,7 @@ fi
      - 每次点击后**都必须重新 `ChestMenuBase.open` 刷新一次当前页**（成功或失败都刷新）：成功节点变「已点亮」、失败保持原样；打开前不得重复 `LOG.info("[treepanel] ... 打开 ...")` 计数混乱 —— 打开日志只在 `run()` 发一次，刷新重开不重复发。
   6. `run()` 发恰好 1 条 `LOG.info("[treepanel] {} 打开技能树 · {} · {} 个节点", player.getName().getString(), def.id(), def.nodes().size())`；**不**调 `TreeService.applyAll` / `ProgressStore` / `RedtaleAttributes`、**不**发物品到背包、**不**结算数值。
   7. 禁词（新文件内）`new Thread|Executor|Timer|setAmount|MobEffect` 全 0；不写文件、不落 NBT、不新增 tick（树刷新走点击重开）。
-- 机器可执行验收（S7 跑，逐条命令）：
+- 验收（机器可执行，S7 跑，逐条命令）：
   1. `wc -l src/main/java/com/redtale/project/core/command/TreePanelCommand.java` ≤ **200**；
   2. `grep -c 'literal("treepanel")'` = **1**；`grep -c 'ChestMenuBase.open'` ≥ **2**；`grep -c 'TreeService.resolve'` = **1**；`grep -c 'TreePoints.canTake'` = **1**；`grep -c 'TreeService.take'` = **1**；
   3. `git diff --numstat -- src/main/java/com/redtale/project/core/command/RedtaleCommand.java` 恰 **`1	0`**（+1 行、-0 行）；`grep -c 'TreePanelCommand.node()' RedtaleCommand.java` = **1**；
@@ -9686,6 +9686,37 @@ fi
   6. 真编译 JDK21 `javac`（client-1.21.1-srg + neoforge-21.1.257-universal + gson-2.10.1 + slf4j-api-2.0.9 + authlib-6.0.54 + brigadier-1.3.10 + datafixerupper-8.0.16 + bus-8.0.5 + fancymodloader loader-4.0.45 + coremods-7.0.3 + logging-1.2.7 + log4j-api-2.22.1，`-sourcepath src/main/java`）**RC=0** 产出 `TreePanelCommand.class`。
 - **真机验收（S7 跑，S8 不跑）**：客户端连测试服后 `op AkiTest` → `/redtale treepanel "warrior_vanguard"` 出现 6 行箱子、标题 `赤物语 · 技能树 · 战士 · 先锋`，节点按 `pos` 落在对应槽（起点 `(col1,row0)` → 槽 1 等）、槽 53 为 `关闭`；点一个已点节点 → 聊天 `[tree] … 已点亮 …`；点一个未点可点节点 → `[tree] … 点亮成功 · 剩余 N 点` 且重开后面板该槽变「已点亮」；点不可点节点 → `[tree] … 未点亮 · missing_prereq …`；点槽 53 关闭；**失败态（规则 10 必覆盖）**：非 OP 玩家 `/redtale treepanel "warrior_vanguard"` → 原版「未知命令」；控制台/RCON `redtale treepanel "warrior_vanguard"` → `[redtale] treepanel 需要玩家上下文` 返回 0；`/redtale treepanel "no_such_tree"` → 红字 `[redtale] 没有技能树 …（现有 …）` 返回 0。
 - **规则 10（界面改动）**：真机 F2 截图存 `docs/art/ui/tree-panel.png` + 失败态 `docs/art/ui/tree-panel-noop.png`（非 OP 未知命令）+ 可选辅证 `tree-panel-take.png`（点亮成功前后），结论追加 `docs/UI-CLIENT-TEST.md`；无客户端时在卡上写卡点，不得以「日志过」替代截图。
+- 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- **S7 进度 · 2026-12-27 05:4x（R217）**：回收自做 VERIFIED —— 新建 `TreePanelCommand.java` 150 行 + `RedtaleCommand.java` +1 行；`check_all` 93/93 红 0、`check_tasks` 203 卡 WIP 1 问题 0；`gradlew build --offline` BUILD SUCCESSFUL，jar md5 `1a11e74f…` 已部署测试服；真机八态（RCON 控制台需要玩家上下文 / 非 OP 未知命令 / 6 行 13 节点网格 / 四连击点亮 剩余 25→24→22→19 / 已点只查看 / 缺前置 / 错误树名 / 关闭）；F2 14 张 `docs/art/ui/treepanel*.png`，`docs/UI-CLIENT-TEST.md` R217 节。
+
+### T-0203 · [OPEN] `/redtale socket` 孔位面板 —— 原版箱子主手物品孔位页（C142 GUI 线第 3 页，收口）
+
+- 派单：S7 · 2026-12-27 05:4x（R217）；在制品 **1/3**（T-0186~T-0202 均 VERIFIED）。
+- 目标：把「主手物品的孔位」从只读文本（装备 tooltip 里的 `孔位 N：[type] 空 · …`、`/redtale content list` 的孔位计数）升到**可视面板**：原版箱子 6 行 54 槽（D30：`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo），一页展示玩家**主手物品**的孔位清单（孔位槽 = 已镶嵌 / 空 · 可镶嵌；无孔位 → 空态页 + 聊天提示）。
+- 独占文件（只许改这 2 个）：
+  1. **新建** `src/main/java/com/redtale/project/core/command/SocketPanelCommand.java`（**≤200 行**，实测 `wc -l` 为准）；
+  2. `src/main/java/com/redtale/project/core/command/RedtaleCommand.java` **+1 行**：在 `TreePanelCommand.node()` 那一行之后插入 `.then(SocketPanelCommand.node())`。
+- **禁止改**：`ui/ChestMenuBase.java`（已 VERIFIED 底座，只调不改）、`items/**`（`Socketer` / `ContentData` / `ItemContent` / `ContentComponents` / `SocketSpec` 只读真源，逐字不动）、`core/command/TreeCommand.java`/`StatsPanelCommand.java`/`TreePanelCommand.java`、`tools/*`、`docs/SKILLS.md`、`config/**`。禁止新增 tick、禁止 `new Thread` / `Executor` / `Timer`、禁止 `setAmount`、禁止写文件/落 NBT 持久化（本轮**只读展示**，镶嵌写入下一张卡）。
+- **数据真源（开工先核，已现查）**：
+  - 主手：`player.getMainHandItem()`；空 → `[redtale] 主手没有物品`。
+  - 玩家物品上的内容组件：`stack.get(ContentComponents.CONTENT.get())` 得 `ContentData`（`src/main/java/com/redtale/project/items/ContentData.java`），字段 `contentId()`（内容 id）、`sockets()`（孔序 `List<String>`，空串=空孔，非空=宝石内容 id）；
+  - 定义：`RedtaleCore.get().contentItems().get(data.contentId())` 得 `ItemContent`（`src/main/java/com/redtale/project/items/ItemContent.java`），`content.sockets().count()` 孔数、`content.sockets().types()` 每孔类型；
+  - 对齐：`Socketer.aligned(data.sockets(), content.sockets().count())`（`items/Socketer.java` L156，返回长度 = 孔数的 `List<String>`，`null`/空串 = 空孔）；
+  - 宝石名：冒出的宝石内容 id 用 `contentItems().get(id)`，`ItemContent` 的中文名/`displayName()`（开工 `grep -n "String name()\|displayName" items/ItemContent.java` 取实际 getter）；定义缺失时回退写原始 id。
+- 接口签名（逐字）：
+  - `public static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> node()` → `Commands.literal("socket").executes(ctx -> run(ctx.getSource()))`（**无参数**）。
+  - `private static int run(CommandSourceStack source)`。
+- 行为（7 条，逐条可验）：
+  1. `source.getPlayer()` 为 null → `source.sendFailure(Component.literal("[redtale] socket 需要玩家上下文"))`，`return 0`。
+  2. `player.getMainHandItem().isEmpty()` → `source.sendFailure(Component.literal("[redtale] 主手没有物品"))`，不开窗，`return 0`。
+  3. 主手有物品但无 `ContentComponents.CONTENT` 组件、或 `content == null`、或 `content.sockets() == null || count()==0` → `source.sendFailure(Component.literal("[redtale] 主手物品没有孔位"))`，不开窗，`return 0`。
+  4. 每孔一槽（槽 0..n-1，n = `Math.min(count, 53)`，超出部分截断并 `LOG.info("[socket] {} 孔位超过 53，已截断（{}）", …)`）：图标固定 `Items.IRON_NUGGET`（已镶嵌时改 `Items.EMERALD`，任选一种固定口径）；`CUSTOM_NAME` = `"[<type>] 孔位 " + (i+1)`（type 取 `content.sockets().types().get(i)`，缺则 `any`）；`LORE` 一行 = 空孔 `空 · 可镶嵌` / 已镶嵌 `已镶嵌 · <宝石名>`。
+  5. 槽 53 固定 `Items.BARRIER` 名 `关闭`；槽 n..52 与 54.. 全 `Items.AIR`。
+  6. `ChestMenuBase.open(player, Component.literal("赤物语 · 孔位 · " + 主手物品名), 6, buttons, (sp, slot) -> { … })`：槽 53 → `sp.closeContainer()`；孔位槽点击 → 只发一行聊天回执 `[socket] 孔位 <i+1> · <type> · <空 · 可镶嵌|已镶嵌 · 宝石名>`；空槽忽略；**不镶嵌、不改 NBT、不发物品、不结算、不重开**。
+  7. `run()` 发恰好 1 条 `LOG.info("[socket] {} 打开孔位面板 · {} · {} 个孔位", name, contentId 或 主手物品 id, n)`。
+- 验收（机器可执行，S7 跑，逐条命令）：① `wc -l` ≤200；② `grep -c 'literal("socket")'` = 1；③ `TreePanelCommand.node()` 下一行是 `.then(SocketPanelCommand.node())` 且 `RedtaleCommand.java` diff 恰好 `1 0`；④ 禁词 grep（`new Thread|Executor|Timer|setAmount|MobEffect`）= 0；⑤ `Socketer.aligned` 引用 1 处、`ContentComponents.CONTENT.get()` 1 处；⑥ `check_commands` / `check_tasks` / `check_all` 红 0；⑦ JDK21 `javac`（classpath 同 R216 链）RC=0 产出 `SocketPanelCommand.class`。
+- **真机验收（S7 跑，S8 不跑）**：① RCON 控制台 `redtale socket` → `[redtale] socket 需要玩家上下文`；② 非 OP `/redtale socket` → 原版未知命令（红字）；③ `deop AkiTest` 后 OP 空手 `/redtale socket` → `[redtale] 主手没有物品` + 不开窗；④ 给一把带孔的武器（`redtale give <有 sockets 的内容 id>`，开工 `grep -rn "sockets" config/redtale_project/items` 挑一件）→ `/redtale socket` → 6 行箱子标题 `赤物语 · 孔位 · <物品名>`、孔位槽按清单落位、槽 53 关闭；⑤ 点孔位槽 → 聊天一行 `[socket] 孔位 1 · …`；点槽 53 → 回世界。
+- **规则 10（界面改动）**：真机 F2 截图存 `docs/art/ui/socket-panel*.png`（正常态 + 失败态：非 OP 未知命令 / 空手 / 无孔物品），结论追加 `docs/UI-CLIENT-TEST.md`；无客户端时在卡上写卡点。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 
 **R63 盘点**：原 C2~C8 七条**全部已落地**（C2→T-0004、C3→T-0011、C4/T-0008、C5→T-0003、C6→T-0015、C7→T-0007、C8→T-0012），池子已清空重填。
