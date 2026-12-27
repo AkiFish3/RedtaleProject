@@ -173,6 +173,8 @@ public final class ConfigStore {
             // 显示口径（D20 / Q-023 默认 A，R69）：三个开关服务端集中管。
             // 没有这份默认文件，`grep show_dps` 永远 0 命中，运营不知道旋钮在哪
             "display.json5",
+            // tooltip 文案模板（C143 / Q-025）：单文件内容与代码分离，缺文件即全默认
+            "tooltip.json5",
             "progression.json5"
     );
 

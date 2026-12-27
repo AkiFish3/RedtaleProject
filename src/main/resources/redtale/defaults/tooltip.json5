@@ -1,0 +1,24 @@
+{
+  // tooltip 文案模板（Q-025 / docs/TOOLTIP-CONFIG.md）。**服务端配置，全服生效**：
+  // 改完 `/redtale reload` 即刻生效，不用重启、不用换 jar、不用装客户端模组。
+  // 只影响「写了什么」，不影响「打出多少」—— 数值仍出自与实打同一个 settle()。
+
+  // 护甲 / 饰品是否逐条列出属性 modifier（用下面的 formats.stat 模板）。默认开。
+  // 武器保持 D20 原有行，不受此开关影响。
+  show_armor_stats: true,
+
+  // 模板写空串 = 不显示该行；未知占位符 {xxx} 原样保留并告警（日志 [tooltip] 前缀）。
+  formats: {
+    damage: "≈ {value} /次{percent}",
+    speed: "攻速 {delay} tick · {per_second} 次/秒{held_note}",
+    dps: "DPS ≈ {dps}（假想目标 {target}，不含护甲/暴击）",
+    breakdown: "属性 {count} 项：{list}",
+    affixes: "词条 {count}：{list}",
+    abilities: "技能 {count}：{list}",
+    sockets: "孔位 {count}：{list}",
+    gem: "宝石 {type} · T{tier}{group}",
+    set: "套装 {name} {worn}/{total}{active}{missing}",
+    action: "动作 {preset}",
+    stat: "{name} {value}",
+  },
+}

@@ -90,39 +90,55 @@ public final class ContentTooltip {
         double attackDamage = sum(stack, Attributes.ATTACK_DAMAGE);
         double attackSpeed = sum(stack, Attributes.ATTACK_SPEED);
 
+        // 文案模板（C143 / Q-025）：行序不变量在这里，写什么由 tooltip.json5 决定；
+        // 模板写空串 = 不显示该行，所以每行都过 add()。
+        // 客户端优先用服务端同步来的模板（R219），服务端命令面用本地配置
+        com.redtale.project.core.config.TooltipSpec.Form t =
+                com.redtale.project.core.net.TooltipSync.form();
+
         if (weapon || attackDamage != 0) {
-            StringBuilder hit = new StringBuilder("≈ ").append(StatFormat.num(settled.value())).append(" /次");
-            if (!percentParts.isEmpty()) {
-                hit.append("（").append(String.join(" · ", percentParts)).append("）");
-            }
-            out.add(hit.toString());
+            add(out, t.damage(), Map.of(
+                    "value", StatFormat.num(settled.value()),
+                    "percent", percentParts.isEmpty() ? "" : "（" + String.join(" · ", percentParts) + "）"));
         }
         if (weapon || attackSpeed != 0) {
-            out.add("攻速 " + StatFormat.num(delay) + " tick · " + StatFormat.num(20.0 / delay) + " 次/秒"
-                    + (held ? "" : "（未持有，不含药水/急迫）"));
+            add(out, t.speed(), Map.of(
+                    "delay", StatFormat.num(delay),
+                    "per_second", StatFormat.num(20.0 / delay),
+                    "held_note", held ? "" : "（未持有，不含药水/急迫）"));
         }
+        // 护甲 / 饰品补属性行（Q-025 改 B，C143）：逐条列 modifier，走 stat 模板；
+        // 武器不受此开关影响（它已有上面两行）。位置紧贴数值行：这三/两行都是「这件值多少」，
+        // 后面的词条 / 孔位 / 套装才是「它还带了什么」。
+        // ★判据必须是**物品自身**（ArmorItem），不能读 contentItems★：客户端没有服务端 config/，
+        // `contentItems()` 恒空 ⇒ content == null ⇒ 属性行在真机上一行都不出（R219 真机首证）。
+        statLines(out, stack, t);
         // 显示口径（D20 / Q-023 默认 A，R69）：两个开关都在 display.json5，默认全关。
         // DPS 用的是上面那两行**同一个** settle 值与同一个 perSecond ——
         // 自己再算一遍就会出「写着 30 实际 22」（D20 同源纪律）。
         DisplaySpec.Settings display = RedtaleCore.get().display();
         if (display.showDps() && (weapon || attackDamage != 0)) {
-            out.add("DPS ≈ " + StatFormat.num(settled.value() * perSecond)
-                    + "（假想目标 " + display.assumeTarget() + "，不含护甲/暴击）");
+            add(out, t.dps(), Map.of(
+                    "dps", StatFormat.num(settled.value() * perSecond),
+                    "target", display.assumeTarget()));
         }
         if (display.showAttributeBreakdown()) {
             List<String> parts = breakdown(stack);
             if (!parts.isEmpty()) {
-                out.add("属性 " + parts.size() + " 项：" + String.join(" · ", parts));
+                add(out, t.breakdown(), Map.of("count", String.valueOf(parts.size()),
+                        "list", String.join(" · ", parts)));
             }
         }
         // 词条（D22）：只列 id 与条数。数值已经并进 rolledStats，上面那两行已体现，
         // 这里再写一遍数值会有两份真相（D20「显示与结算同源」）。
         if (!data.affixes().isEmpty()) {
-            out.add("词条 " + data.affixes().size() + "：" + String.join(" · ", data.affixes()));
+            add(out, t.affixes(), Map.of("count", String.valueOf(data.affixes().size()),
+                    "list", String.join(" · ", data.affixes())));
         }
         // 绑定技能（M5-B §7）：只列 id —— 技能数值在 skills/*.json5，不在这儿重复第二份真相
         if (!data.abilities().isEmpty()) {
-            out.add("技能 " + data.abilities().size() + "：" + String.join(" · ", data.abilities()));
+            add(out, t.abilities(), Map.of("count", String.valueOf(data.abilities().size()),
+                    "list", String.join(" · ", data.abilities())));
         }
         // 孔位与宝石（M3）：孔序按定义布局逐孔写，空孔写「空」。
         // 数值已经在上面那两行里（宝石走 ATTRIBUTE_MODIFIERS，与内容数值同一个面板），
@@ -135,13 +151,14 @@ public final class ContentTooltip {
                 String gem = sockets.get(i);
                 parts.add("[" + type + "] " + (gem == null || gem.isEmpty() ? "空" : gem));
             }
-            out.add("孔位 " + sockets.size() + "：" + String.join(" · ", parts));
+            add(out, t.sockets(), Map.of("count", String.valueOf(sockets.size()),
+                    "list", String.join(" · ", parts)));
         }
         // 这件东西本身是宝石时，写清类型与互斥组 —— 镶之前要能一眼看出能不能进某个孔
         if (content != null && content.gem() != null) {
             var gem = content.gem();
-            out.add("宝石 " + gem.type() + " · T" + gem.tier()
-                    + (gem.exclusiveGroup().isEmpty() ? "" : " · 组 " + gem.exclusiveGroup()));
+            add(out, t.gem(), Map.of("type", gem.type(), "tier", String.valueOf(gem.tier()),
+                    "group", gem.exclusiveGroup().isEmpty() ? "" : " · 组 " + gem.exclusiveGroup()));
         }
         // 套装（M3 §5.4）：只写「属于哪套 / 当前几件 / 哪几档生效」。
         // 数值不在这里重复 —— 生效档的属性已经进了玩家属性面板（SetBonus 下发），
@@ -154,17 +171,58 @@ public final class ContentTooltip {
             int total = set == null ? 0 : set.pieces().size();
             List<SetSpec.Bonus> active = holder instanceof net.minecraft.world.entity.player.Player p
                     ? SetBonus.activeOf(p, content.setId()) : List.of();
-            out.add("套装 " + name + " " + worn + "/" + total
-                    + (active.isEmpty() ? "" : " · 生效 " + active.size() + " 档")
-                    + (set == null ? "（定义缺失）" : ""));
+            add(out, t.set(), Map.of("name", name, "worn", String.valueOf(worn),
+                    "total", String.valueOf(total),
+                    "active", active.isEmpty() ? "" : " · 生效 " + active.size() + " 档",
+                    "missing", set == null ? "（定义缺失）" : ""));
         }
         // 武器动作（D15）：只报「组件确实挂上了」，不报能不能挥 —— 后者要客户端。
         // 这一行是 R7-1 的服务端证据：生成数据包只给定义，物品还得有这个引用才生效。
         var preset = ItemFactory.weaponPresetOf(stack);
         if (preset != null) {
-            out.add("动作 " + preset);
+            add(out, t.action(), Map.of("preset", preset.toString()));
         }
+        // 世界内 / 面板读取走同一条 lines()
         return out;
+    }
+
+    /** 模板渲染一行；模板 null / 空串 = 该行不显示（schema 语义）。 */
+    private static void add(List<String> out, String template, Map<String, String> values) {
+        if (template == null || template.isEmpty()) {
+            return;
+        }
+        // warnings 传 null：tooltip 每帧渲染，缺值告警在 reload 期由 TooltipSpec.validate 报
+        String line = com.redtale.project.core.config.TooltipSpec.render(template, values, null);
+        if (!line.isEmpty()) {
+            out.add(line);
+        }
+    }
+
+    /**
+     * 护甲 / 饰品的属性行（{@code show_armor_stats}）：按**物品自身**的装备槽取 modifier，一条一行。
+     *
+     * <p>槽位取自 {@link net.minecraft.world.item.ArmorItem#getEquipmentSlot()}，不读
+     * {@code contentItems()} —— 后者是服务端配置，客户端（真机 tooltip 的唯一渲染方）恒空，
+     * 用它判槽 ⇒ 真机一行属性也不显示（R219 实测）。
+     */
+    private static void statLines(List<String> out, ItemStack stack,
+                                  com.redtale.project.core.config.TooltipSpec.Form t) {
+        if (!t.showArmorStats() || t.stat() == null || t.stat().isEmpty()) {
+            return;
+        }
+        if (!(stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor)) {
+            return;
+        }
+        EquipmentSlot slot = armor.getEquipmentSlot();
+        stack.forEachModifier(slot, (holder, modifier) -> {
+            var key = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(holder.value());
+            String id = key == null ? "?" : key.toString();
+            var spec = com.redtale.project.core.attr.AttributeSpecs.resolve(id);
+            add(out, t.stat(), Map.of(
+                    "name", spec == null ? id : spec.zh(),
+                    "value", spec == null ? String.valueOf(modifier.amount())
+                            : StatFormat.signed(spec, modifier.amount())));
+        });
     }
 
     /**

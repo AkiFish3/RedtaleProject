@@ -108,3 +108,18 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - 服务端证据（`latest.log`）：行 266 deop / 269 op / 275 发 `demo_boots` / 278 换主手 / 289 清包 / 292 发 `demo_longsword` / 295 换主手 / 299 打开面板（2 个孔位）。
 - **S7 复核结论**：形态 + 门禁 + 真编译 + 截图/日志三方通过 → VERIFIED（R218）；**本轮未重跑真机**，S8 07:25 停服留痕缺失已挂账（PLAN §13.217 R218-d）。
 - 未验半边：多孔位物品的槽 1 点击、已镶嵌（宝石）态渲染（`demo_longsword` 两孔皆空）；`socket` 只读展示，镶嵌写入下一张卡。
+
+## R219（2026-12-28 05:2x~05:3x）tooltip 文案模板（T-0204，C143 / Q-025）
+
+- 环境：测试服 `D:/minecraft/Redtale/04_Server/server-test` 25567/25577（jar md5 `2fa498174b73b6f220910dee0c7ebcaf`）+ 真机客户端 `D:/minecraft/client/rt-test`（1280x720，guiScale 3，玩家 `AkiTest`，创造模式）；驱动 `_tmp_r219_e2e.py`（RCON give/op/deop + `PostMessage` T/WM_CHAR/Enter/E/F2 + 悬停创造背包 hotbar 槽 0 `(410,515)`）。
+- 截图（`docs/art/ui/`，7 张）：
+  - `tooltip-armor.png`（正常态·护甲）：`demo_chestplate` → 原版 `When on Body: +20 Armor …` 之后出现本模组属性行 `护甲 +20` / `护甲韧性 +4.55` / `最大生命 +6.2`，再接 `词条 2：sturdy · vital`。
+  - `tooltip-weapon.png`（正常态·武器回归）：`demo_longsword` → `≈ 12.721 /次（physical_damage +26.2%）` / `攻速 11.338 tick · 1.764 次/秒` / `词条 3：sharp · of_the_hunt · runed` / `技能 1：redtale_project:gale_slash` / `动作 bettercombat:claymore`（**无 `孔位` / `套装` 两行 → T-0205**）。
+  - `tooltip-armor-reload.png`（热重载生效）：live `tooltip.json5` 改 `stat: "{name} = {value}"` + `/redtale reload` → 真机变 `护甲韧性 = +4.55` / `最大生命 = +6.2` / `护甲 = +20`。
+  - `tooltip-weapon-reload.png`（热重载生效）：同时改 `damage: "伤害 {value}{percent} [R219]"` → `伤害 12.721 (physical_damage +26.2%) [R219]`。
+  - `tooltip-weapon-emptysockets.png`（空串隐藏行）：`sockets: ""` + reload → 武器 `孔位` 行不显示（该行在真机本就不出，见 T-0205）。
+  - `tooltip-weapon-badplaceholder.png`（未知占位符）：`damage: "伤害 {valuex}{percent}"` → 服务端 `WARN 配置告警：tooltip.json5：formats.damage 含未知占位符 {valuex}（原样显示）`（latest.log 05:34:42）并计入 reload 回执 `1 条告警`。
+  - `tooltip-noop-reload.png`（**失败态**）：`deop AkiTest` 后 `/redtale reload` → 原版红字 `Unknown or incomplete command, see below for error` + `redtale reload<--[HERE]`。
+- 真机首证（已修）：① 第一版客户端 `content == null` ⇒ 护甲属性行零输出；② 客户端无服务端配置 ⇒ 不接 `TooltipSync` 时热重载改文案真机不变。
+- 收尾：live `tooltip.json5` 还原 + reload；客户端 WM_CLOSE、RCON `stop` rc=0、25567/25577 无 LISTEN。
+- 未验半边：`孔位` / `套装` / `宝石` 三行真机不显示（T-0205）；`show_armor_stats: false` 关闭态未截图。

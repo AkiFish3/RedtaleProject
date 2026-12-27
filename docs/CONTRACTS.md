@@ -2577,3 +2577,11 @@ public Map<String, Long> ConfigStore.mtimes();      // 相对路径 → mtime(ms
 - **parse 口径（七条）**：① `configs` 为 null / 无 `PATH` 匹配 → 返回 `DEFAULT` 且零告警；命中的文件 `source = PATH`（未命中为 `""`）。② 根非对象 → 告警 1 条 + 回默认。③ 顶层只认 `show_armor_stats` / `formats`，其它键告警后忽略。④ `show_armor_stats` 缺省 true，非布尔告警后回落 true。⑤ `formats` 非对象 → 告警且全用默认；键不在 11 个模板名内 → 告警忽略；值非字符串 → 告警并保留默认；**空串合法 = 隐藏该行**；缺键用默认。⑥ 告警文案进传入的 `warnings` 列表，本类不自己打印。⑦ 同一次 parse 里同类告警可多条（按配置项计，不做全局去重）。
 - **render 口径**：`template` 为 null → `""`；单趟替换 `{key}`（值内再出现占位符**不**二次展开）；缺键原样保留且**每个 key 只告警一次**；`values == null` 当空表；`warnings` 可为 null（当作不收集）。
 - **边界**：不并入 `DisplaySpec`（DPS/属性拆解归后者），不改 `ContentTooltip` 现有行序，不做颜色/换行，不写默认文件（`ConfigStore.DEFAULT_FILES` **不含** `tooltip.json5`，缺文件即全默认，属预期）。
+
+### 4.168 tooltip 模板服务端→客户端同步 `core/net/TooltipSync`（T-0204，R219）
+
+- **归属**：`com.redtale.project.core.net.TooltipSync`（final，纯静态）+ 内嵌 `record Payload(String source, boolean showArmorStats, …13 字段同 TooltipSpec.Form)`。
+- **通道**：`ResourceLocation redtale_project:tooltip_form`，`RegisterPayloadHandlersEvent.registrar("1").playToClient(TYPE, CODEC, (p, ctx) -> ctx.enqueueWork(() -> client = p.toForm()))`；`RedtaleProject` 注册 `TooltipSync::register`（mod bus）与 `TooltipSync::onLogin`（`PlayerLoggedInEvent`）。
+- **推送时机**：登录一次 + `RedtaleCore.reload` 末尾 `TooltipSync.broadcast(srv)`（`active = true` 之后）；不推送数值、不推送结算规则。
+- **读取**：`TooltipSync.form()` —— 客户端已收到 payload 时返回 `client`，否则回落 `RedtaleCore.get().tooltip()`（服务端命令面即此路）；`ContentTooltip.lines` 改读 `TooltipSync.form()`。
+- **边界**：客户端没有服务端 `config/redtale_project/`，`contentItems()` 在客户端恒空——依赖 `ItemContent` 的行（孔位/套装/宝石）另走 T-0205 `ContentSync`；护甲属性行判据为 `ItemStack#getItem() instanceof ArmorItem`（不读 content）。

@@ -35,6 +35,9 @@ public final class RedtaleProject {
         modBus.addListener(com.redtale.project.mobs.RedtaleEntities::onAttributes);
         // 属性注册完还要挂到实体上，否则 /attribute 与 getAttribute() 都看不到它们
         modBus.addListener(RedtaleProject::onEntityAttributes);
+        // C143 / R219：tooltip 文案模板的服务端 → 客户端通道（真机渲染在客户端）
+        modBus.addListener(com.redtale.project.core.net.TooltipSync::register);
+        NeoForge.EVENT_BUS.addListener(com.redtale.project.core.net.TooltipSync::onLogin);
         NeoForge.EVENT_BUS.register(new GameHooks());
     }
 

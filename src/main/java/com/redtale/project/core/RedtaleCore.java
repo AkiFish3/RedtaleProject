@@ -89,6 +89,8 @@ public final class RedtaleCore {
      * 只被 tooltip 读：DPS 行 / 属性明细行开不开。**不参与结算**（D20「显示与结算同一个 settle」）。
      */
     private volatile DisplaySpec.Settings display = DisplaySpec.DEFAULT;
+    /** tooltip 文案模板（C143 / Q-025，{@code tooltip.json5}）。只被 tooltip 读，不参与结算。 */
+    private volatile com.redtale.project.core.config.TooltipSpec.Form tooltip = com.redtale.project.core.config.TooltipSpec.DEFAULT;
     /** 最近一次 reload 的非致命告警（配置写歪了但被默认值兜住）。 */
     private volatile List<String> configWarnings = List.of();
     /** 最近一次成功 reload 时的配置快照；只用于跨 reload 变更摘要，不参与结算。 */
@@ -201,6 +203,11 @@ public final class RedtaleCore {
         return display;
     }
 
+    /** tooltip 文案模板（C143 / Q-025）。缺文件时是 {@code TooltipSpec.DEFAULT}；热更新走 reload。 */
+    public com.redtale.project.core.config.TooltipSpec.Form tooltip() {
+        return tooltip;
+    }
+
     /** 最近一次 reload 的非致命告警。 */
     public List<String> configWarnings() {
         return configWarnings;
@@ -250,6 +257,10 @@ public final class RedtaleCore {
             critRules = com.redtale.project.core.damage.CritRules.parse(find(all, "crit.json5"), warnings);
             // 显示口径（D20 / Q-023 默认 A）：纯开关，解析完就冻着，tooltip 每帧读这份快照
             display = DisplaySpec.parse(all, warnings);
+            // tooltip 文案模板（C143）：纯解析，与 display 同批；缺文件即全默认
+            tooltip = com.redtale.project.core.config.TooltipSpec.parse(all, warnings);
+            // 占位符写歪了在 reload 期报一次（渲染每帧跑，热路径不告警）
+            com.redtale.project.core.config.TooltipSpec.validate(tooltip, warnings);
             contentItems = com.redtale.project.items.ItemContentRegistry.load(all, warnings);
             // 词条（D22）：定义与池都走同一份配置列表，解析失败只告警不中断（R1-a）
             affixDefs = com.redtale.project.items.AffixPools.parseDefs(all, warnings);
@@ -323,6 +334,9 @@ public final class RedtaleCore {
             ScriptEngine.Outcome outcome = engine.load(ConfigStore.ofDirectory(all, "scripts"));
             config.writeReadme(registries);
             active = true;
+            // C143 / R219：文案模板换代后推给在线客户端 ——
+            // 不然「改文件 + reload 即刻生效」在真机上不成立（客户端没有服务器 config/）
+            com.redtale.project.core.net.TooltipSync.broadcast(srv);
 
             String tail = warnings.isEmpty() ? "" : "，" + warnings.size() + " 条告警";
             if (outcome.clean()) {

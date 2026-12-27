@@ -81,3 +81,9 @@ public final class TooltipSpec {
 ## 7. 接线（下一张，S7）
 
 `RedtaleCore` 读 `TooltipSpec.parse`；`ContentTooltip.lines` 用模板渲染；`/redtale reload` 生效。
+
+## 8. 客户端同步（R219 / T-0204 落地）
+
+- tooltip 在**客户端**渲染（`ItemTooltipHook`），而模板来自服务端配置 ⇒ 必须有服务端→客户端通道，否则客户端永远用 `DEFAULT`（改文件 + reload 真机不变）。
+- `core/net/TooltipSync.java`：单向 payload `redtale_project:tooltip_form`（13 个字段 = `Form` 全量），登录时推一次 + 每次 `RedtaleCore.reload` 末尾广播；客户端存 `volatile Form client`，`ContentTooltip` 读 `TooltipSync.form()`（client 优先，缺省回落本地）。
+- 同理，客户端没有 `config/redtale_project/` ⇒ `contentItems()` 在客户端恒空；凡依赖 `ItemContent` 的 tooltip 行（`孔位` / `套装` / `宝石`）需要内容视图同步（T-0205）。护甲属性行不依赖 content：判据是 `ItemStack#getItem() instanceof ArmorItem` 的装备槽。
