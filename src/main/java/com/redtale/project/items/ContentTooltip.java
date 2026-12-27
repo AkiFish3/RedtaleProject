@@ -143,11 +143,15 @@ public final class ContentTooltip {
         // 孔位与宝石（M3）：孔序按定义布局逐孔写，空孔写「空」。
         // 数值已经在上面那两行里（宝石走 ATTRIBUTE_MODIFIERS，与内容数值同一个面板），
         // 这里再写一遍数值就是两份真相（D20 同口径）。
-        if (content != null && content.sockets().count() > 0) {
-            List<String> sockets = Socketer.aligned(data.sockets(), content.sockets().count());
+        // 孔位 / 套装 / 宝石三行的定义面在客户端没有（没有服务端 config/），走 ContentSync 同步来的视图；
+        // 服务端命令面 / 未收到 payload 时由 ContentSync.view 回落本地配置（T-0205）。
+        com.redtale.project.core.net.ContentSync.Row view =
+                com.redtale.project.core.net.ContentSync.view(data.contentId());
+        if (view != null && !view.socketTypes().isEmpty()) {
+            List<String> sockets = Socketer.aligned(data.sockets(), view.socketTypes().size());
             List<String> parts = new ArrayList<>(sockets.size());
             for (int i = 0; i < sockets.size(); i++) {
-                String type = content.sockets().types().get(i);
+                String type = view.socketTypes().get(i);
                 String gem = sockets.get(i);
                 parts.add("[" + type + "] " + (gem == null || gem.isEmpty() ? "空" : gem));
             }
@@ -155,26 +159,29 @@ public final class ContentTooltip {
                     "list", String.join(" · ", parts)));
         }
         // 这件东西本身是宝石时，写清类型与互斥组 —— 镶之前要能一眼看出能不能进某个孔
-        if (content != null && content.gem() != null) {
-            var gem = content.gem();
-            add(out, t.gem(), Map.of("type", gem.type(), "tier", String.valueOf(gem.tier()),
-                    "group", gem.exclusiveGroup().isEmpty() ? "" : " · 组 " + gem.exclusiveGroup()));
+        if (view != null && view.gemType() != null && !view.gemType().isEmpty()) {
+            add(out, t.gem(), Map.of("type", view.gemType(), "tier", String.valueOf(view.gemTier()),
+                    "group", view.gemGroup().isEmpty() ? "" : " · 组 " + view.gemGroup()));
         }
         // 套装（M3 §5.4）：只写「属于哪套 / 当前几件 / 哪几档生效」。
         // 数值不在这里重复 —— 生效档的属性已经进了玩家属性面板（SetBonus 下发），
         // 写第二遍就是两份真相（D20 同口径）。
-        if (content != null && !content.setId().isEmpty()) {
-            SetSpec.Definition set = RedtaleCore.get().sets().get(content.setId());
+        if (view != null && view.setId() != null && !view.setId().isEmpty()) {
             int worn = holder instanceof net.minecraft.world.entity.player.Player p
-                    ? SetBonus.countOf(p, content.setId()) : 0;
-            String name = set == null ? content.setId() : set.name();
-            int total = set == null ? 0 : set.pieces().size();
-            List<SetSpec.Bonus> active = holder instanceof net.minecraft.world.entity.player.Player p
-                    ? SetBonus.activeOf(p, content.setId()) : List.of();
+                    ? SetBonus.countOf(p, view.setId()) : 0;
+            String name = view.setName().isEmpty() ? view.setId() : view.setName();
+            int total = view.setPieces();
+            // 生效档数：用同步来的各档 count 对当前件数，不读客户端没有的 sets 定义（R220 真机首证）
+            int activeCount = 0;
+            for (int c : view.setBonusCounts()) {
+                if (c <= worn) {
+                    activeCount++;
+                }
+            }
             add(out, t.set(), Map.of("name", name, "worn", String.valueOf(worn),
                     "total", String.valueOf(total),
-                    "active", active.isEmpty() ? "" : " · 生效 " + active.size() + " 档",
-                    "missing", set == null ? "（定义缺失）" : ""));
+                    "active", activeCount == 0 ? "" : " · 生效 " + activeCount + " 档",
+                    "missing", view.setName().isEmpty() ? "（定义缺失）" : ""));
         }
         // 武器动作（D15）：只报「组件确实挂上了」，不报能不能挥 —— 后者要客户端。
         // 这一行是 R7-1 的服务端证据：生成数据包只给定义，物品还得有这个引用才生效。

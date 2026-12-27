@@ -38,6 +38,9 @@ public final class RedtaleProject {
         // C143 / R219：tooltip 文案模板的服务端 → 客户端通道（真机渲染在客户端）
         modBus.addListener(com.redtale.project.core.net.TooltipSync::register);
         NeoForge.EVENT_BUS.addListener(com.redtale.project.core.net.TooltipSync::onLogin);
+        // T-0205：内容视图（孔位 / 套装 / 宝石）同步 —— 与 tooltip 模板同一条路，客户端没有服务端 config/
+        modBus.addListener(com.redtale.project.core.net.ContentSync::register);
+        NeoForge.EVENT_BUS.addListener(com.redtale.project.core.net.ContentSync::onLogin);
         NeoForge.EVENT_BUS.register(new GameHooks());
     }
 

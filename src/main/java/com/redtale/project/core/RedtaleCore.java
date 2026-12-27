@@ -337,6 +337,7 @@ public final class RedtaleCore {
             // C143 / R219：文案模板换代后推给在线客户端 ——
             // 不然「改文件 + reload 即刻生效」在真机上不成立（客户端没有服务器 config/）
             com.redtale.project.core.net.TooltipSync.broadcast(srv);
+            com.redtale.project.core.net.ContentSync.broadcast(srv);
 
             String tail = warnings.isEmpty() ? "" : "，" + warnings.size() + " 条告警";
             if (outcome.clean()) {

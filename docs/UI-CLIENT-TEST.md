@@ -123,3 +123,15 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - 真机首证（已修）：① 第一版客户端 `content == null` ⇒ 护甲属性行零输出；② 客户端无服务端配置 ⇒ 不接 `TooltipSync` 时热重载改文案真机不变。
 - 收尾：live `tooltip.json5` 还原 + reload；客户端 WM_CLOSE、RCON `stop` rc=0、25567/25577 无 LISTEN。
 - 未验半边：`孔位` / `套装` / `宝石` 三行真机不显示（T-0205）；`show_armor_stats: false` 关闭态未截图。
+
+## R220（2026-12-28 07:2x~07:5x）tooltip 内容视图同步（T-0205，C143 续）
+
+- **环境**：测试服 `D:/minecraft/Redtale/04_Server/server-test` 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b`，旧 bak_r219b）+ 真机客户端 `D:/minecraft/client/rt-test`（1280x720，guiScale 3，玩家 AkiTest），F2 自动化 `_tmp_r220_e2e.py`。
+- **截图（`docs/art/ui/`，4 张）**：
+  - `tooltip-content-weapon-sockets.png`（正常态·武器）：`demo_longsword` 悬停 → `孔位 2：[offensive] 空 · [any] 空` / `套装 炽锻 1/2 · 生效 1 档`（R219 时这三行一行不出）。
+  - `tooltip-content-armor-set.png`（正常态·护甲）：`demo_chestplate` → 属性行照旧 + `套装 炽锻 1/2 · 生效 1 档`（无 `（定义缺失）` 误报）。
+  - `tooltip-content-gem-row.png`（正常态·宝石）：`gem_ruby` → `宝石 offensive · T1 · 组 ruby`。
+  - `tooltip-content-weapon-set-reload.png`（热重载）：live `sets/emberforged.json5` 改名 `炽锻 → 炽锻R220` + `/redtale reload` → 真机 tooltip 即时变 `套装 炽锻R220 1/2 · 生效 1 档`。
+- **首证缺陷（已修，第二轮复测）**：第一版真机套装行显示 `（定义缺失）` 且无 `生效 N 档` —— 客户端 `RedtaleCore.get().sets()` 恒空；修法 = 缺失判据改同步来的 `setName` 为空、生效档数用同步来的各档件数对 worn 计数。
+- **收尾**：live sets 文件还原 + reload；RCON `stop` rc=0、25567/25577 无 LISTEN；客户端 WM_CLOSE。
+
