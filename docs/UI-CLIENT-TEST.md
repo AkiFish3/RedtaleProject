@@ -92,3 +92,19 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - 服务端证据（`latest.log`）：行 386 打开（`13 个节点`）、行 388/392/396/400 四次点亮（剩余 25/24/22/19）；`TreeService` 同秒行 387/391/395/399 `技能树：AkiTest 点 …（已点 N 个，modifier M 条）`。
 - 收尾：客户端 WM_CLOSE、RCON `stop` rc=0、25567/25577 释放。
 - 未验半边：右键/Shift 点击（`ChestMenuBase` 只放行 `PICKUP+button0`）；`mage_arcane` 树未逐一点（同一套槽映射）。
+
+## R218（2026-12-27 07:2x 真机 / 09:4x S7 复核）孔位面板 `/redtale socket`（T-0203）
+
+- 环境：测试服 `D:/minecraft/Redtale/04_Server/server-test`（jar md5 `46f70d89…`，`bak_r217` 旧 jar 在 mods 目录）+ 真机客户端 `D:/minecraft/client/rt-test`（1280x720，guiScale 3，玩家 `AkiTest`）。
+- 截图（`docs/art/ui/socket-panel*.png`，7 张）：
+  - `socket-panel-noop.png`（**失败态**）：`deop AkiTest` 后 `/redtale socket` → 原版红字 `Unknown or incomplete command, see below for error` + `redtale socket<--[HERE]`。
+  - `socket-panel-empty-hand.png`（**失败态**）：`op` + 清空背包后 `/redtale socket` → 红字 `[redtale] 主手没有物品`，不开窗。
+  - `socket-panel-no-sockets.png`（**失败态**）：主手 `demo_boots`（灰烬战靴，无 sockets 段）→ 红字 `[redtale] 主手物品没有孔位`，不开窗。
+  - `socket-panel-normal.png`（正常态）：主手 `demo_longsword`（示范长剑）→ 6 行箱子标题 `赤物语 · 孔位 · 示范长剑`，槽 0/1 铁粒（孔位）、槽 53 屏障 `关闭`；latest.log 行 299 `[socket] AkiTest 打开孔位面板 · demo_longsword · 2 个孔位`。
+  - `socket-panel-hover-slot0.png`：悬停槽 0 tooltip。
+  - `socket-panel-click-slot0.png`：点槽 0 → 聊天 `[socket] 孔位 1 · offensive · 空 · 可镶嵌`（面板未关）。
+  - `socket-panel-closed.png`：点槽 53 → 面板关闭回世界。
+- 控制台/RCON 失败态：`redtale socket` → `[redtale] socket 需要玩家上下文`（return 0，不开窗）。
+- 服务端证据（`latest.log`）：行 266 deop / 269 op / 275 发 `demo_boots` / 278 换主手 / 289 清包 / 292 发 `demo_longsword` / 295 换主手 / 299 打开面板（2 个孔位）。
+- **S7 复核结论**：形态 + 门禁 + 真编译 + 截图/日志三方通过 → VERIFIED（R218）；**本轮未重跑真机**，S8 07:25 停服留痕缺失已挂账（PLAN §13.217 R218-d）。
+- 未验半边：多孔位物品的槽 1 点击、已镶嵌（宝石）态渲染（`demo_longsword` 两孔皆空）；`socket` 只读展示，镶嵌写入下一张卡。

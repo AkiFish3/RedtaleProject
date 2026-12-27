@@ -9689,7 +9689,7 @@ fi
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - **S7 进度 · 2026-12-27 05:4x（R217）**：回收自做 VERIFIED —— 新建 `TreePanelCommand.java` 150 行 + `RedtaleCommand.java` +1 行；`check_all` 93/93 红 0、`check_tasks` 203 卡 WIP 1 问题 0；`gradlew build --offline` BUILD SUCCESSFUL，jar md5 `1a11e74f…` 已部署测试服；真机八态（RCON 控制台需要玩家上下文 / 非 OP 未知命令 / 6 行 13 节点网格 / 四连击点亮 剩余 25→24→22→19 / 已点只查看 / 缺前置 / 错误树名 / 关闭）；F2 14 张 `docs/art/ui/treepanel*.png`，`docs/UI-CLIENT-TEST.md` R217 节。
 
-### T-0203 · [OPEN] `/redtale socket` 孔位面板 —— 原版箱子主手物品孔位页（C142 GUI 线第 3 页，收口）
+### T-0203 · [VERIFIED] `/redtale socket` 孔位面板 —— 原版箱子主手物品孔位页（C142 GUI 线第 3 页，收口）
 
 - 派单：S7 · 2026-12-27 05:4x（R217）；在制品 **1/3**（T-0186~T-0202 均 VERIFIED）。
 - 目标：把「主手物品的孔位」从只读文本（装备 tooltip 里的 `孔位 N：[type] 空 · …`、`/redtale content list` 的孔位计数）升到**可视面板**：原版箱子 6 行 54 槽（D30：`ChestMenu` + `GENERIC_9xN`，客户端零代码、无 owo），一页展示玩家**主手物品**的孔位清单（孔位槽 = 已镶嵌 / 空 · 可镶嵌；无孔位 → 空态页 + 聊天提示）。
@@ -9718,6 +9718,7 @@ fi
 - **真机验收（S7 跑，S8 不跑）**：① RCON 控制台 `redtale socket` → `[redtale] socket 需要玩家上下文`；② 非 OP `/redtale socket` → 原版未知命令（红字）；③ `deop AkiTest` 后 OP 空手 `/redtale socket` → `[redtale] 主手没有物品` + 不开窗；④ 给一把带孔的武器（`redtale give <有 sockets 的内容 id>`，开工 `grep -rn "sockets" config/redtale_project/items` 挑一件）→ `/redtale socket` → 6 行箱子标题 `赤物语 · 孔位 · <物品名>`、孔位槽按清单落位、槽 53 关闭；⑤ 点孔位槽 → 聊天一行 `[socket] 孔位 1 · …`；点槽 53 → 回世界。
 - **规则 10（界面改动）**：真机 F2 截图存 `docs/art/ui/socket-panel*.png`（正常态 + 失败态：非 OP 未知命令 / 空手 / 无孔物品），结论追加 `docs/UI-CLIENT-TEST.md`；无客户端时在卡上写卡点。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
+- **S7 进度 · 2026-12-27 09:3x（R218）**：S8 已交付（`SocketPanelCommand.java` 119 行 + `RedtaleCommand.java` +1 行 + 测试服 jar md5 `46f70d89…` + 真机七张 F2 截图）→ S7 验收 VERIFIED：形态 wc 119≤200 / `literal("socket")` 1 / 禁词 0 / `Socketer.aligned` 1 / `ContentComponents.CONTENT.get()` 1；`check_all` 93/93 红 0、`check_tasks` 203 卡 WIP 1 问题 0、`check_commands` 0、`check_ownership` 0；JDK21 `javac` RC=0 产出 `SocketPanelCommand.class`；真机证据复核 `docs/art/ui/socket-panel*.png` 7 张 + latest.log 行 266/269/275/278/289-299（非 OP / 空手 / 无孔 / 打开 `demo_longsword · 2 个孔位` / 点槽 0 回执 `[socket] 孔位 1 · offensive · 空 · 可镶嵌` / 槽 53 关窗）；`docs/UI-CLIENT-TEST.md` 追加 R218 节。**注意：本轮未重跑真机，S8 截图 07:25 时测试服无 `Stopping server`/`stop` 留痕，且收尾后日志停在点槽 53 之前（`closed.png` 显示已关窗）——已挂账下轮**
 
 **R63 盘点**：原 C2~C8 七条**全部已落地**（C2→T-0004、C3→T-0011、C4/T-0008、C5→T-0003、C6→T-0015、C7→T-0007、C8→T-0012），池子已清空重填。
 
