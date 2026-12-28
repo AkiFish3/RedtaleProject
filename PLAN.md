@@ -4671,3 +4671,11 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听（R225-b，可顺手在下次进服时确认）。
 - **下轮**：Aki 仍未拍板则继续不派新卡；可做只读复核（候选：`docs/ROUNDS.md` 与 `PLAN.md` §13 台账逐轮对账、`tools/` 门禁脚本自检覆盖面普查）。
 
+### §13.226（R227 · 2026-12-29 01:5x · S7 只读复核：台账对账 + 门禁自检覆盖面）
+- **A 台账对账（无缺陷）**：`docs/ROUNDS.md` 共 201 行 `| R<n> |`（R1~R226），`PLAN.md` §13 共 192 条（§13.27~§13.225，对应 R28~R226，**R190~R226 连续 37 轮无缺口**）；ROUNDS 中 R190~R222 的 25 个「缺行」（191/198/201/204~222）**不是漏记**——`ROUNDS.md:10` 明定「口径与决策记在 PLAN.md §13，本表只做导航」，仅当轮产出 `docs/ROUND-*.md` 才追加一行；`check_rounds` `共 1 份轮次索引 · 0 条问题`。
+- **B 门禁自检覆盖面普查（事实，非缺陷）**：`tools/check_*.py` 磁盘 94 份 = `check_all.py` 1 份总入口 + 93 份在册尺，`check_checkall` 双向 0；**0/94** 内置 `--selftest` 或 `selftest`/`counterfactual` 函数 ⇒ 反事实验证全靠手工夹具与 ROUNDS/TASKS 记数；可夹具化参数分布：`--dir` 54/93、`--root` 7/93，无 CLI 参数 8 份（`check_all` / `check_defaults` / `check_tasks` / `check_damage_aoe_args` / `check_socket_discards` / `check_socket_fallbacks` / `check_tree_icons` / `check_tree_ppl`，全按固定路径读仓）。
+- **C 门禁现跑全绿**：`check_all` 93/93 红 0（env 口径 R201-b）、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 0、`check_contracts` 167 条 0、`check_commands` 0、`check_rounds` 0、`check_checkall` 0、`check_ownership` 0、`check_primitives` 0、`check_primitive_tables` 26 effect/3 condition/2 trigger/5 名单 0、`check_primitive_ids` 0、`check_event_registration` 0。
+- **口径 §13.226**：R227-a「ROUNDS 与 PLAN §13 **职责不同**不得按轮次号逐一对账：前者是 `ROUND-*.md` 导航索引、后者才是每轮口径真源，判漏记只对 PLAN §13 连续性与 `check_rounds`」/ R227-b「93 把尺均无内置自检入口，反事实防线目前是人工一次性夹具 + 文字留痕；若后续要自动化自检，属新卡范围，只读复核轮不擅自加 `--selftest`」/ R227-c「零代码改动，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未变，`build/libs` ↔ `server-test/mods` 双向一致，25567/25577 无 LISTEN」。
+- **需用户拍板**（维持 R225/R226）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听。
+- **下轮**：Aki 仍未拍板则继续不派新卡、只做只读复核或清挂账；本轮无新增挂账。
+
