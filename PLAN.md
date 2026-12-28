@@ -4636,3 +4636,19 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留。
 - **下轮**：Aki 仍未拍板则继续不派新卡；可清剩余挂账（`fx` 粒子/音效客户端观感）。
 
+
+## R225 · 2026-12-28 21:19~21:3x · S7 清挂账：fx 粒子/音效客户端观感（F2 + 像素计数实证）+ R207-c 高频 DoT 无敌帧观察实证（真机 5+1 态，零代码改动）
+
+- **起点**：`git log` 最新 `cbc1f3f`（R224）；在制品 0/3（T-0186~T-0205 全 VERIFIED）；池里唯一候选 C145 仍等 Aki 拍板 ⇒ 不派新卡；清 R224 遗留挂账「`fx` 粒子/音效客户端观感」+ R207-c 观察项。
+- **真机（测试服 25567/25577 + 客户端 `D:/minecraft/client/rt-test`，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换；驱动 `_tmp_r225_e2e.py`；探针 `skills/r225_fx_probe|fx_badparticle|fx_dust|fx_none|dot_fast`，运行期留盘不入库）=**
+  - A `fx` 爆发（`minecraft:flame ×64 + minecraft:entity.blaze.shoot`，count 顶格 64）→ latest.log 行 283 / 284 两条 `[script] fx · AkiTest · 粒子 minecraft:flame ×64 · 音效 minecraft:entity.blaze.shoot`；F2 2 张 `docs/art/ui/r225-fx-flame.png` / `r225-fx-flame2.png`——**客户端可见性像素实证**：`r225-fx-flame2.png` 逐像素扫描（火焰色 R>170 · G>60 · B<90 · R−B>90）**6384 px**，bbox (932,566)-(1023,719) 右下角施法者体位特写；`r225-fx-flame.png` 同法 0 px（首拍时机偏晚粒子已衰减，仅留档）。
+  - B 坏粒子 id（`minecraft:not_a_particle`）→ 行 285 WARN `fx 找不到粒子类型：minecraft:not_a_particle`，行 286 `粒子 — ×0 · 音效 minecraft:entity.blaze.shoot`（音效照播，粒子跳过）。
+  - C 带参粒子（`minecraft:dust` 需颜色参数）→ 行 287 WARN `fx 的粒子类型 minecraft:dust 需要额外参数（v1 不支持），已忽略粒子`，行 288 音效照播。
+  - D 既无粒子也无音效（`args: {}`）→ 行 289 WARN `fx 至少需要 args.particle 或 args.sound 之一，已跳过`。
+  - E R207-c 实证：`r225_dot_fast`（`amount 2 · interval_ticks 5 · duration_ticks 50`）打 `{NoAI:1b}` 牛 → 行 305 起 **10 跳（5t=0.25s/跳）严格交替** `已结算` ×5 / `被原版拦下（无敌帧/免疫/创造）` ×5，牛血 10→8→6→4→2→0 死亡；与 R207 首测「14:19 仅 1/5 落地」的机制解释一致——**间隔 <10t 的跳伤确实被原版无敌帧拦下且逐跳留痕**，非代码缺陷；20t 间隔四次复现 5/5 落地不变。
+- **口径 §13.224**：R225-a「`fx` 粒子客户端可见性以 F2 截图 + 像素计数（火焰色阈值扫描 ≥1000 px）为准，count 顶格 64 时肉眼可见特写；粒子无效/带参/空参三条失败态各自 WARN 且不互拖音效」/ R225-b「`fx` 音效半边只能证服务端已解析注册表并调用 `playSound`（日志行 `音效 <id>`），客户端可闻性无截图手段，留 Aki 试听确认（不阻塞）」/ R225-c「R207-c 观察项关闭：`damage_over_time` interval<10t 被原版无敌帧拦下是**预期行为**，逐跳 `（被原版拦下…）` 留痕，不改代码；14:19 一次性 1/5 异常维持『未复现』记账」/ R225-d「真机 fx 判读禁视觉印象：像素证据走火焰色阈值扫描，与 2026-11-11 像素判读铁律同源」。
+- **门禁**：`check_all` 93/93 红 0（env 口径 R201-b）、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 0 问题、`check_contracts` 167 条 0 问题、`check_commands` 0 问题。**零代码改动**，jar md5 未变。
+- **收尾**：RCON `stop`（21:27:59 `Stopping the server`，行 320）+ 客户端 `WM_CLOSE` + `25567/25577` 无 LISTEN（仅 TIME_WAIT）+ 无 java 残留（tasklist 0 匹配）。
+- **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ `fx` 音效客户端试听（R225-b，可顺手在下次进服时确认）。
+- **下轮**：Aki 仍未拍板则继续不派新卡；剩余挂账已清空，只做只读复核或等拍板。
+

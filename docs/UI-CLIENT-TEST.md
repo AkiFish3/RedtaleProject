@@ -177,3 +177,11 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - **截图（`docs/art/ui/r224-beam-hit.png`，1 张）**：pitch 10 时 beam 命中，聊天栏可见 `[script] beam · AkiTest → Cow · 距离 2.59 · 伤害 3.00 · 已结算`。
 - **失败态**：pitch 0 的 `beam 未命中` 与 `damage_over_time 没有可用目标` 两条为失败态，证据在 `logs/latest.log` 行 275 / 331（同轮 A/D 对照），未单独截图（聊天栏已被下一条指令覆盖）。
 - **结论**：R223-b 的 null 是眼高几何（眼 112.62 vs 牛顶 112.4），不是代码缺陷；玩家瞄准必须带俯角 `pitch ≥ 10`。收尾 RCON `stop` + 客户端 WM_CLOSE + 25567/25577 无 LISTEN。
+
+
+## R225（2026-12-28 21:2x）fx 粒子/音效客户端观感补验（零代码改动）
+
+- **环境**：测试服 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换）+ 真机客户端 `D:/minecraft/client/rt-test`；驱动 `_tmp_r225_e2e.py`；探针 `skills/r225_fx_probe`（flame ×64 + blaze.shoot）/ `r225_fx_badparticle` / `r225_fx_dust` / `r225_fx_none` / `r225_dot_fast`。
+- **截图（`docs/art/ui/r225-fx-flame.png`、`r225-fx-flame2.png`、`r225-dot-fast.png`，3 张）**：`flame2` 逐像素扫描（R>170 · G>60 · B<90 · R−B>90）**6384 px** bbox (932,566)-(1023,719)，施法者体位火焰粒子特写可见；`flame` 首拍 0 px（时机偏晚，留档）。聊天栏回执 `[redtale] 释放 redtale_project:r225_fx_probe：跑了 1 条 effect`。
+- **失败态**：坏粒子 id / dust 带参 / 空参三条 WARN（latest.log 行 285 / 287 / 289），均未单独截图（聊天栏已被后续指令覆盖，日志留证）；`r225-dot-fast.png` 为高频 DoT 十跳后收尾帧。
+- **结论**：`fx` 粒子客户端可见性实证通过；音效半边以服务端 `playSound` 日志（行 283/284/286/288 `音效 …`）为机器可验上限，客户端可闻性留 Aki 试听。收尾 RCON `stop`（行 320）+ 客户端 WM_CLOSE + 25567/25577 无 LISTEN。
