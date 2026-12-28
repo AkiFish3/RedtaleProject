@@ -4594,3 +4594,29 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **证据**：`redtale socket list` = `demo_longsword 孔位 2 · 已镶 1` / `[0] offensive → gem_ruby` / `[1] any → 空`；latest.log 行 258 加入 / 271、276、291、292 打开面板 / 303 `Stopping server`；收尾 extract 取回宝石 + clear、客户端 WM_CLOSE、RCON stop、25567/25577 无 LISTEN。
 - **口径 §13.221**：R222-a「`/redtale socket` 面板对已镶嵌孔显示绿宝石 + `已镶嵌 · <宝石名>`，点击回执同文案（`SocketPanelCommand.gemName` 读 `ItemContent.name()`）」/ R222-b「`ChestMenuBase` 右键不产生回执也不关窗（只放行 `ClickType.PICKUP` + `button==0`）」/ R222-c「补验不改代码：WIP 0/3 时不派新卡（C145 等 Aki 拍板），优先清上一轮挂账的未验半边」。
 - **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ T-0205 卡面 `Row` 7 字段 vs 实际 9 字段偏差已按实现记账。
+
+
+## R223 · 2026-12-28 17:19~17:4x · S7 补验玩家施法者路径（原语 11 条 / 真机 F2 12 张，零代码改动）
+
+- **起点**：`git log` 最新 `9c2d55c`（R222）；在制品 0/3（T-0186~T-0205 全 VERIFIED）；池里唯一候选 C145 仍等 Aki 拍板 ⇒ 不派新卡；清 R216~R222 挂账「原语玩家施法者路径未验（此前只验过生物施法者 ash_caster）」。
+- **真机（测试服 25567/25577，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换；客户端 `D:/minecraft/client/rt-test` 同 jar）**：`redtale skill cast "redtale_project:r223_<k>_probe"` 走 PlayerCast 路径（`SkillEngine.cast(ServerPlayer)`），探针 12 份落 `skills/r223_*`（真机生成，不提交）。
+- **结果 11/12 通过（F2 12 张 `docs/art/ui/r223-*.png`，驱动 `_tmp_r223_e2e.py` / `_tmp_r223b_e2e.py`）**：
+  - `teleport`（开阔，LOS=true）→ 17:33:18 `[script] teleport · AkiTest → (2.5, 111.0, 10.5) · 距离 8.16`，`Pos` 2.5,111,2.5 → 2.5,111,10.5。
+  - `teleport`（z=6 两格石墙，LOS=true）→ 17:33:23 WARN `teleport 落点不可站立（2, 112, 5），未传送`，`Pos` 不动。
+  - `teleport`（`require_line_of_sight:false`）→ 17:33:27 穿墙落 (2.5, 111.0, 10.5)。
+  - `leap` → 17:33:30 `[script] leap · AkiTest · 上抛 0.50 · 前冲 0.30 · 速度 (0.000, 0.500, 0.300)`，`Pos` z 2.5 → 4.09 → 落定 4.19（y 111 未动）。
+  - `aura` → 17:33:46 `[script] aura · AkiTest 开始：半径 4.00 · 每 20t 结算 2.00 · 持续 60t` + 3 条 `AkiTest → Cow · 伤害 2.00 · 已结算`，牛血 10 → 4。
+  - `summon` → 17:33:49 `[script] summon · AkiTest · 召唤 minecraft:cow ×2 · 位置 (2.5, 111.0, 2.5) · 存活 80t`，`execute if entity @e[type=minecraft:cow]` → `Test passed, count: 2`。
+  - `trap` → 17:33:52 布置 `位置 (2.5, 111.0, 2.5) · 触发半径 1.50 · 持续 200t`；牛入场 17:33:55 `[script] trap · AkiTest 触发 · 目标 Cow`。
+  - `fx` → 17:34:04 `[script] fx · AkiTest · 粒子 minecraft:flame ×8 · 音效 minecraft:entity.blaze.shoot`。
+  - `shield` → 17:34:07 `[script] shield · AkiTest +100t×1（8.0）`。
+  - `weaken` → 17:36:57 `[script] weaken · AkiTest 属性 minecraft:generic.movement_speed -0.05（ADD_VALUE）100t`（R223-b 二次：首次探针写 `minecraft:movement_speed` 报 WARN `weaken 找不到属性`，1.21.1 键名是 `minecraft:generic.movement_speed`，探针改后过）。
+  - `cleanse` → 17:34:16 `[script] cleanse · AkiTest 未清除（1 条 HARMFUL 活动效果，max_count=1）`，随后 `data get entity AkiTest active_effects` → `Found no elements matching active_effects`（毒被清）；R223-b 未重测。
+  - `beam`（牛 3 格正前，`range:12`）→ 17:33:38 `[script] beam · AkiTest · 未命中（射程 12.00）`，牛血 10→10（**与生物施法者路径不同**：玩家 `SkillEngine.aimedTarget` 索敌射程 `AIM_RANGE=8` 只认 `ProjectileUtil.getEntityHitResult`，牛在 3 格内正常），登记为本轮未验半边。
+  - `damage_over_time`（瞄准牛 2.5 格）→ 17:36:51 WARN `damage_over_time 没有可用目标（需要 target 上下文：技能释放 / 命中实体），已跳过`，牛血 10→10（**同 beam：`ctx.target()` 来自 `SkillEngine.aimedTarget(player)`，真机玩家瞄准未命中 ⇒ null**，登记为本轮未验半边）。
+- **口径 §13.222**：R223-a、真机玩家施法者路径与生物施法者路径共用 `DamageEffect.caster(ctx)`（`ctx.hasPlayer()` 优先 `ctx.player()`），11 条已过；R223-b、`beam` / `damage_over_time` 的「玩家瞄准目标」分支要求目标穿过视线射线 `AIM_RANGE=8` 且命中 `ProjectileUtil.getEntityHitResult`，本轮牛 3 格正前仍 null（原因未定：推测 `NoAI` 牛命中盒或视线点射到方块/腿脚），需下轮用「拉近 + 抬高 + 关 NoAI」重试或读代码确认。
+- **门禁**：`check_tasks` 205 卡 · 在制品 0 · 问题 0；`check_docs` 208 份 0 问题；`check_contracts` 167 条 0 问题；`check_all` 93/93 红 0（env 口径 R201-b）。**零代码改动**，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未变。
+- **收尾**：测试服 RCON `stop`（`Stopping the server`，exit 0）+ 客户端 `WM_CLOSE` + `25567/25577` 无 LISTEN + 无 java 残留（tasklist 无匹配）；测试服探针 `skills/r223_*` 留盘（12+1 份），`redtale_project-0.1.0.jar` 未换。
+- **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ `beam` / `damage_over_time` 玩家瞄准分支是否继续追（本轮真机 null，原因未定）。
+- **下轮**：Aki 仍未拍板则继续不派新卡（只读复核）；可先查 `beam`/`damage_over_time` 的 `aimedTarget` 为何真机 null（不改代码，先读 `SkillEngine.aimedTarget` 与 `ProjectileUtil.getEntityHitResult` 语义 / 真机改试）。
+

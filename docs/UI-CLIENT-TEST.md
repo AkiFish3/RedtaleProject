@@ -161,3 +161,11 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - **服务端证据**：`redtale socket list` → `demo_longsword 孔位 2 · 已镶 1` / `[0] offensive → gem_ruby` / `[1] any → 空`；latest.log 行 258 加入 / 271、276、291、292 打开面板 / 303 `Stopping server`。
 - **收尾**：`redtale socket extract 0` 取回宝石 + `clear AkiTest`；客户端 WM_CLOSE；RCON `stop` rc=0；25567/25577 无 LISTEN。
 - **结论**：T-0203 未验半边（多孔位槽 1 点击、已镶嵌态渲染）清零。
+
+
+## R223（2026-12-28 17:3x）玩家施法者路径补验（原语 11 条，零代码改动）
+
+- **环境**：测试服 `D:/minecraft/Redtale/04_Server/server-test` 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b`，未换）+ 真机客户端 `D:/minecraft/client/rt-test`；驱动 `_tmp_r223_e2e.py`（R223 主轮）/ `_tmp_r223b_e2e.py`（dot + weaken 二次）。
+- **截图（`docs/art/ui/r223-*.png`，12 张）**：`r223-tp.png`（开阔传送落 (2.5,111,10.5)）/ `r223-tp-wall.png`（石墙未传送 WARN）/ `r223-leap.png`（前冲 z 2.5→4.09）/ `r223-beam.png`（未命中）/ `r223-aura.png`（牛血 10→4）/ `r223-summon.png`（cow ×2）/ `r223-trap.png`（布置）/ `r223-dot.png`（WARN 无目标）/ `r223-fx.png` / `r223-shield.png` / `r223-weaken.png` / `r223-cleanse.png`。
+- **失败态**：`r223-tp-wall.png`（落点三检拦下）、`r223-beam.png`（射程内未命中）、`r223-dot.png`（无 target 上下文）三张为失败态留证。
+- **结论**：11/12 通过；`beam` / `damage_over_time` 玩家瞄准分支真机 null（原因未定，见 PLAN §13.222 R223-b）；收尾 RCON `stop` + 客户端 WM_CLOSE + 25567/25577 无 LISTEN。
