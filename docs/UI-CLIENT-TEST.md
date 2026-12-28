@@ -146,3 +146,18 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - **收尾**：live 配置 `cmp` 字节一致；客户端 WM_CLOSE；RCON `stop`（latest.log 行 316 `Stopping server`）、25567/25577 无 LISTEN。
 - **结论**：T-0204 的 `show_armor_stats:false` 未验半边清零；C143 三段（T-0185/T-0204/T-0205）验收证据齐全。
 
+## R222（2026-12-28 11:2x）孔位面板补验：多孔位槽 1 点击 + 已镶嵌态 + 右键忽略（T-0203 遗留半边，零代码改动）
+
+- **环境**：测试服 `D:/minecraft/Redtale/04_Server/server-test` 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b`，未换 jar）+ 真机客户端 `D:/minecraft/client/rt-test`（1280x720，guiScale 3，玩家 AkiTest），驱动 `_tmp_r222_e2e.py` / `_tmp_r222b.py`；收尾已 RCON `stop`（latest.log 行 303 `Stopping server`）、25567/25577 无 LISTEN、客户端 WM_CLOSE。
+- **截图（`docs/art/ui/socket-r222-*.png`，9 张）**：
+  - `socket-r222-multi-empty.png`（正常态·空孔多孔位）：`demo_longsword` 两孔皆空 → 槽 0/1 均为铁粒，槽 53 屏障，标题 `赤物语 · 孔位 · 示范长剑`；latest.log 行 271 打开 `demo_longsword · 2 个孔位`。
+  - `socket-r222-slot1-click.png`：点槽 1 → 聊天 `[socket] 孔位 2 · any · 空 · 可镶嵌`（面板不关）。
+  - `socket-r222-slot0-click.png`：点槽 0 → 聊天 `[socket] 孔位 1 · offensive · 空 · 可镶嵌`。
+  - `socket-r222-rightclick.png`（失败态·右键忽略）：右键槽 0 → 无新回执、面板不关（`ChestMenuBase.clicked` 只放行 PICKUP+button0）；服务端日志无新增。
+  - `socket-r222-gemmed.png`（已镶嵌态）：`/redtale socket insert 0 gem_ruby` 后重开 → 槽 0 绿宝石（已镶嵌）、槽 1 铁粒（空）；latest.log 行 276 打开面板。
+  - `socket-r222-gemmed-click0.png` / `socket-r222-gemmed-click1.png`：点槽 0 / 槽 1 回执（截图中聊天被面板遮挡，全文见下两张）。
+  - `socket-r222-chat-gemmed.png`：点槽 0 后关面板 → 聊天 `[socket] 孔位 1 · offensive · 已镶嵌 · 赤红宝石`。
+  - `socket-r222-chat-slot1.png`：点槽 1 后关面板 → 聊天 `[socket] 孔位 2 · any · 空 · 可镶嵌`（与上一行同屏）。
+- **服务端证据**：`redtale socket list` → `demo_longsword 孔位 2 · 已镶 1` / `[0] offensive → gem_ruby` / `[1] any → 空`；latest.log 行 258 加入 / 271、276、291、292 打开面板 / 303 `Stopping server`。
+- **收尾**：`redtale socket extract 0` 取回宝石 + `clear AkiTest`；客户端 WM_CLOSE；RCON `stop` rc=0；25567/25577 无 LISTEN。
+- **结论**：T-0203 未验半边（多孔位槽 1 点击、已镶嵌态渲染）清零。

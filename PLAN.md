@@ -4587,3 +4587,10 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **证据**：latest.log 行 283 WARN、行 316 `Stopping server`；收尾 live `tooltip.json5` 字节还原（cmp OK）+ reload；客户端 WM_CLOSE；RCON stop，25567/25577 无 LISTEN。
 - **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ T-0205 卡面 `Row` 7 字段 vs 实际 9 字段偏差已按实现记账。
 
+## R222 · 2026-12-28 11:19~11:3x · S7 补验 T-0203 遗留半边：孔位面板多孔位槽 1 点击 + 已镶嵌态 + 右键忽略（真机 F2 9 张，零代码改动）
+
+- **起点**：`git log` 最新 `6c46ebb`（R221）；在制品 0/3（T-0186~T-0205 全 VERIFIED）；池里唯一候选 C145 等 Aki 拍板 ⇒ 不派新卡，清 R218 挂账「多孔位槽 1 点击与已镶嵌态未测」。
+- **真机四态（F2 9 张 `docs/art/ui/socket-r222-*.png`，驱动 `_tmp_r222_e2e.py` / `_tmp_r222b.py`，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未变）**：① 空孔多孔位：`demo_longsword` → 槽 0/1 铁粒；点槽 1 → 聊天 `[socket] 孔位 2 · any · 空 · 可镶嵌`；② 右键槽 0 → 无新回执、面板不关（`ChestMenuBase` 只放行 PICKUP+button0）；③ `redtale socket insert 0 gem_ruby` → 重开面板槽 0 绿宝石 / 槽 1 铁粒，点槽 0 → `[socket] 孔位 1 · offensive · 已镶嵌 · 赤红宝石`（关面板后聊天全文 `socket-r222-chat-gemmed.png`）；④ 点槽 1 回执 `[socket] 孔位 2 · any · 空 · 可镶嵌`（`socket-r222-chat-slot1.png`）。
+- **证据**：`redtale socket list` = `demo_longsword 孔位 2 · 已镶 1` / `[0] offensive → gem_ruby` / `[1] any → 空`；latest.log 行 258 加入 / 271、276、291、292 打开面板 / 303 `Stopping server`；收尾 extract 取回宝石 + clear、客户端 WM_CLOSE、RCON stop、25567/25577 无 LISTEN。
+- **口径 §13.221**：R222-a「`/redtale socket` 面板对已镶嵌孔显示绿宝石 + `已镶嵌 · <宝石名>`，点击回执同文案（`SocketPanelCommand.gemName` 读 `ItemContent.name()`）」/ R222-b「`ChestMenuBase` 右键不产生回执也不关窗（只放行 `ClickType.PICKUP` + `button==0`）」/ R222-c「补验不改代码：WIP 0/3 时不派新卡（C145 等 Aki 拍板），优先清上一轮挂账的未验半边」。
+- **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ T-0205 卡面 `Row` 7 字段 vs 实际 9 字段偏差已按实现记账。

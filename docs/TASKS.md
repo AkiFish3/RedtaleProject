@@ -9719,6 +9719,7 @@ fi
 - **规则 10（界面改动）**：真机 F2 截图存 `docs/art/ui/socket-panel*.png`（正常态 + 失败态：非 OP 未知命令 / 空手 / 无孔物品），结论追加 `docs/UI-CLIENT-TEST.md`；无客户端时在卡上写卡点。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - **S7 进度 · 2026-12-27 09:3x（R218）**：S8 已交付（`SocketPanelCommand.java` 119 行 + `RedtaleCommand.java` +1 行 + 测试服 jar md5 `46f70d89…` + 真机七张 F2 截图）→ S7 验收 VERIFIED：形态 wc 119≤200 / `literal("socket")` 1 / 禁词 0 / `Socketer.aligned` 1 / `ContentComponents.CONTENT.get()` 1；`check_all` 93/93 红 0、`check_tasks` 203 卡 WIP 1 问题 0、`check_commands` 0、`check_ownership` 0；JDK21 `javac` RC=0 产出 `SocketPanelCommand.class`；真机证据复核 `docs/art/ui/socket-panel*.png` 7 张 + latest.log 行 266/269/275/278/289-299（非 OP / 空手 / 无孔 / 打开 `demo_longsword · 2 个孔位` / 点槽 0 回执 `[socket] 孔位 1 · offensive · 空 · 可镶嵌` / 槽 53 关窗）；`docs/UI-CLIENT-TEST.md` 追加 R218 节。**注意：本轮未重跑真机，S8 截图 07:25 时测试服无 `Stopping server`/`stop` 留痕，且收尾后日志停在点槽 53 之前（`closed.png` 显示已关窗）——已挂账下轮**
+- **S7 进度 · 2026-12-28 11:2x（R222）补验**：多孔位槽 1 点击（`[socket] 孔位 2 · any · 空 · 可镶嵌`）+ 已镶嵌态（`socket insert 0 gem_ruby` → 槽 0 绿宝石 / 点击回执 `[socket] 孔位 1 · offensive · 已镶嵌 · 赤红宝石`）+ 右键忽略（无回执、面板不关）；F2 9 张 `docs/art/ui/socket-r222-*.png`，`docs/UI-CLIENT-TEST.md` R222 节；零代码改动（jar md5 `d66dd1e8…` 未变）。
 
 ### T-0204 · [VERIFIED] tooltip 文案模板接线（C143 / Q-025）—— TooltipSpec 校验 + ContentTooltip 模板化 + 护甲属性行 + 客户端同步
 
