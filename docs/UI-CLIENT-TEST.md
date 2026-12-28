@@ -5,6 +5,8 @@
 
 ## 1. 启动与接线（一次完整巡检）
 
+> 路径口径（2026-12-29 R229 补）：下表中的 `E:/server-test`、`E:/client/rt-test` 为 srv 机原路径；dev 机（本机无 `E:` 盘）分别对应 `D:/minecraft/Redtale/04_Server/server-test`、`D:/minecraft/client/rt-test`，R216 起各节已用 dev 路径。测试服端口 `25567/25577`，客户端启动 `python scripts/launch.py 127.0.0.1:25567`。
+
 | 步 | 命令 / 动作 | 备注 |
 |---|---|---|
 | 1 | 测试服 `E:/server-test`：`java -Xms2G -Xmx4G ... @libraries/net/neoforged/neoforge/21.1.257/win_args.txt nogui > console-r<NNN>-ui.log 2>&1`（后台） | 看重定向日志的 `Done (`；4 条 RecipeManager ERROR 是他模噪声 |
