@@ -169,3 +169,11 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - **截图（`docs/art/ui/r223-*.png`，12 张）**：`r223-tp.png`（开阔传送落 (2.5,111,10.5)）/ `r223-tp-wall.png`（石墙未传送 WARN）/ `r223-leap.png`（前冲 z 2.5→4.09）/ `r223-beam.png`（未命中）/ `r223-aura.png`（牛血 10→4）/ `r223-summon.png`（cow ×2）/ `r223-trap.png`（布置）/ `r223-dot.png`（WARN 无目标）/ `r223-fx.png` / `r223-shield.png` / `r223-weaken.png` / `r223-cleanse.png`。
 - **失败态**：`r223-tp-wall.png`（落点三检拦下）、`r223-beam.png`（射程内未命中）、`r223-dot.png`（无 target 上下文）三张为失败态留证。
 - **结论**：11/12 通过；`beam` / `damage_over_time` 玩家瞄准分支真机 null（原因未定，见 PLAN §13.222 R223-b）；收尾 RCON `stop` + 客户端 WM_CLOSE + 25567/25577 无 LISTEN。
+
+
+## R224（2026-12-28 19:2x）玩家瞄准分支补验（beam / damage_over_time，零代码改动）
+
+- **环境**：测试服 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换）+ 真机客户端 `D:/minecraft/client/rt-test`；驱动 `_tmp_r224_e2e.py`。
+- **截图（`docs/art/ui/r224-beam-hit.png`，1 张）**：pitch 10 时 beam 命中，聊天栏可见 `[script] beam · AkiTest → Cow · 距离 2.59 · 伤害 3.00 · 已结算`。
+- **失败态**：pitch 0 的 `beam 未命中` 与 `damage_over_time 没有可用目标` 两条为失败态，证据在 `logs/latest.log` 行 275 / 331（同轮 A/D 对照），未单独截图（聊天栏已被下一条指令覆盖）。
+- **结论**：R223-b 的 null 是眼高几何（眼 112.62 vs 牛顶 112.4），不是代码缺陷；玩家瞄准必须带俯角 `pitch ≥ 10`。收尾 RCON `stop` + 客户端 WM_CLOSE + 25567/25577 无 LISTEN。

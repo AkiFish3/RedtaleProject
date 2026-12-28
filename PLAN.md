@@ -4620,3 +4620,19 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ `beam` / `damage_over_time` 玩家瞄准分支是否继续追（本轮真机 null，原因未定）。
 - **下轮**：Aki 仍未拍板则继续不派新卡（只读复核）；可先查 `beam`/`damage_over_time` 的 `aimedTarget` 为何真机 null（不改代码，先读 `SkillEngine.aimedTarget` 与 `ProjectileUtil.getEntityHitResult` 语义 / 真机改试）。
 
+
+## R224 · 2026-12-28 19:19~19:3x · S7 查清并补验 R223-b：beam / damage_over_time 玩家瞄准真机 null 根因=眼高差（pitch 0 射线掠过牛顶），非代码缺陷（四态对照 2 命中 2 未命中，零代码改动）
+
+- **起点**：`git log` 最新 `9178f30`（R223）；在制品 0/3（T-0186~T-0205 全 VERIFIED）；池里唯一候选 C145 仍等 Aki 拍板 ⇒ 不派新卡；清 R223-b 挂账「玩家 `aimedTarget` 真机 null 原因未定」。
+- **根因（读码 + 几何，不是代码 bug）**：`SkillEngine.aimedTarget`（`SkillEngine.java:230`，`eye + getLookAngle()*AIM_RANGE(8)`）、`BeamEffect.run`（`BeamEffect.java:60` 同法）、`damage_over_time` 的 `ctx.target()` 全部以**眼高**为射线起点。AkiTest 站 `y=111` ⇒ 眼高 `112.62`；牛同层 hitbox 顶 `111 + 1.4 = 112.4` ⇒ R223 的 `tp … 0 0`（pitch 0 水平）射线从牛顶**上方 0.22 格**掠过，`ProjectileUtil.getEntityHitResult` 自然返回 null。与 R210 生物施法者踩过的坑同源（`ash_caster` 眼高 1.62 vs 牛眼 1.3，需 `tp` 到 `y=110.25` 对齐），**不改码**。
+- **真机四态（测试服 25567/25577 + 客户端 `D:/minecraft/client/rt-test`，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换；驱动 `_tmp_r224_e2e.py`；AkiTest 定 (2.5,111,2.5)、牛 `(2.5,111,5.5) {NoAI:1b}` 3 格正前，`data get Rotation` 逐态复核）=**
+  - A 对照 pitch 0（`Rotation [0.0f, 0.0f]`）→ 19:27:38 `[script] beam · AkiTest · 未命中（射程 12.00）`，牛血 `10.0f`（复现 R223）。
+  - B pitch 10（`Rotation [0.0f, 10.0f]`）→ 19:27:42 `[script] beam · AkiTest → Cow · 距离 2.59 · 伤害 3.00 · 已结算`，牛血 `10.0f → 7.0f`。
+  - C pitch 15（`Rotation [0.0f, 15.0f]`）→ 19:27:48 `damage_over_time · Cow 开始：每 10t 结算 2.0，持续 60t`，5 跳 `8.00 → 6.00 → 4.00 → 2.00 → 0.00` 牛死亡（其后 `data get` = `No entity was found`）。
+  - D 对照 pitch 0 → 19:27:55 WARN `damage_over_time 没有可用目标（需要 target 上下文：技能释放 / 命中实体），已跳过`，牛血仍 `10.0f`。
+- **口径 §13.223**：R224-a「`aimedTarget` / `beam` / `damage_over_time` 的玩家索敌都以**眼高**为射线起点，同层 3 格、pitch 0 会从 1.4 高生物头顶掠过 ⇒ 未命中是**预期几何**，不是缺陷，不为此改判据（放宽判据会让'明明没瞄准也打中'）」/ R224-b「真机验证玩家瞄准必须带俯角：`tp <player> x y z <yaw> <pitch>` 给 `pitch ≥ 10`，或把目标抬一层/拉近到 1 格内；`data get entity <p> Rotation` 每态复核」/ R224-c「R223 登记的 2 条未验半边（beam / damage_over_time 玩家瞄准分支）本轮关闭；R223 已过 11 条不变，合 13 条全过」/ R224-d「本轮零代码改动，jar md5 未变，测试服探针复用 `skills/r223_*`」。
+- **门禁**：`check_all` 93/93 红 0（env 口径 R201-b）、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 0 问题、`check_contracts` 167 条 0 问题、`check_commands` 0 问题。
+- **收尾**：RCON `stop`（19:27:59 `Stopping the server`，exit 0）+ 客户端 `WM_CLOSE`（19:27:57 `AkiTest lost connection`）+ `25567/25577` 无 LISTEN + 无 java 残留。
+- **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留。
+- **下轮**：Aki 仍未拍板则继续不派新卡；可清剩余挂账（`fx` 粒子/音效客户端观感）。
+
