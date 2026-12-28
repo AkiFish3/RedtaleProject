@@ -67,7 +67,7 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
   - `stats-panel-hover.png`：悬停槽 0 → tooltip `攻击伤害 / 当前 12（1 层）` + 原版属性描述；证明 `ItemLore` 生效、`AttributeBreakdown.num` 与 `entries().size()` 口径一致。
   - `stats-panel-click.png`：点槽 0 → 聊天回执 `[stats] 攻击伤害 = 12`（面板未关）。
   - `stats-panel-closed.png`：点槽 26 → `sp.closeContainer()` 面板关闭，回到世界。
-  - `stats-panel-spell.png`：`/redtale stats spell` → 标题 `赤物语 · 属性 · 法术与资源`，槽 0~17 紫水晶碎片 18 条（`stats-panel-spell-click.png` 为点槽 0 回执）。
+  - `stats-panel-spell.png`：`/redtale stats spell` → 标题 `赤物语 · 属性 · 法术与资源`，槽 0~17 紫水晶碎片 18 条（本轮未单独截 spell 组点槽回执；点槽回执证据为 `stats-panel-click.png` 的 MELEE 组 `[stats] 攻击伤害 = 12`，R228 证据核查纠错）。
 - 控制台/RCON 失败态：`redtale stats`、`redtale stats spell` → `[redtale] stats 需要玩家上下文`（return 0，无开窗、无 NPE）。
 - 五组条数（服务端 latest.log 行 265/268/269/270/271，`[stats] AkiTest 打开属性面板 · …`）：MELEE 12 / SPELL 18 / GATHER 10 / GENERAL 6 / DEFENSE 18，与卡面现值一致；`reserved()` 16 条均未上车。
 - 收尾：客户端 WM_CLOSE 退出、RCON `stop` rc=0、25567/25577 端口释放。

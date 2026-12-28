@@ -4679,3 +4679,12 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **需用户拍板**（维持 R225/R226）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听。
 - **下轮**：Aki 仍未拍板则继续不派新卡、只做只读复核或清挂账；本轮无新增挂账。
 
+### §13.227（R228 · 2026-12-29 03:5x · S7 证据面只读复核：F2 截图引用完整性 + 门禁路径尺覆盖面）
+- **A 截图资产完整性**：`docs/art/ui/` 共 **86 张 PNG**，全部 PNG 魔数 `89 50 4E 47 0D 0A 1A 0A` 合法、单张 **103,121~651,206 B**、坏签名/空文件 **0**；`docs/UI-CLIENT-TEST.md` 共 11 个 R 节、73 个 `.png` token。
+- **B 唯一真缺陷（证据文档纠错）**：`docs/UI-CLIENT-TEST.md:70` 曾写「`stats-panel-spell-click.png` 为点槽 0 回执」，但该文件**从未存在**（R216 实测与 PLAN §13.215 / TASKS T-0201 进度行均只记 6 张 `stats-panel*.png`，点槽回执实为 MELEE 组 `stats-panel-click.png`）。已将第 70 行改为「本轮未单独截 spell 组点槽回执；点槽回执证据为 `stats-panel-click.png` 的 MELEE 组 `[stats] 攻击伤害 = 12`」，不伪造截图。
+- **C 门禁覆盖面缺口（事实，登记候选不改尺）**：`tools/check_docs.py` 的 `PATH` 正则只认 `(md|py|java|json5|json)`，**不含 `.png`** ⇒ 738 条路径引用 0 问题也检不出悬空截图引用（上述 B 即漏网实例）；全量文本扫描中 TASKS/PLAN 另有 12 处 `.png` 裸名/缩写/预期名与磁盘名不一致（如 `tree-panel.png` vs 实际 `treepanel.png`、`socket-panel.png` vs `socket-panel-normal.png`），属历史派单预期名与简称，非生效证据断言，本轮不改写历史台账。候选新卡：给 `check_docs` 或新尺补「规则 10 截图具体非通配引用存在性」校验（需 Aki 拍板后再派）。
+- **口径 §13.227**：R228-a「规则 10 证据文档里**未实际截取的图不许写成已存在的截图文件名**；R216 spell 组点槽回执不存在，按 MELEE 组回执如实标注」/ R228-b「`check_docs` 738 路径引用 0 问题**不覆盖 `.png`**，判截图证据完整性必须单独扫描 `docs/art/ui/` 与文档具体文件名」/ R228-c「零代码改动，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未变，`build/libs` ↔ `server-test/mods` 双向一致，`gradle.properties` 的 `neoforge_libraries` 仍指本地 libraries」。
+- **门禁**：`check_all` 93/93 红 0（env 口径 R201-b）、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 0、`check_contracts` 167 条 0、`check_commands` 0；25567/25577 无 LISTEN。
+- **需用户拍板**（维持 R225/R226/R227）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听。
+- **下轮**：Aki 仍未拍板则继续不派新卡、只做只读复核；候选：上述 `.png` 引用尺（新卡）或只读复核其他证据面。
+
