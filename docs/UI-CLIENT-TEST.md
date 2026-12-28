@@ -185,3 +185,15 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - **截图（`docs/art/ui/r225-fx-flame.png`、`r225-fx-flame2.png`、`r225-dot-fast.png`，3 张）**：`flame2` 逐像素扫描（R>170 · G>60 · B<90 · R−B>90）**6384 px** bbox (932,566)-(1023,719)，施法者体位火焰粒子特写可见；`flame` 首拍 0 px（时机偏晚，留档）。聊天栏回执 `[redtale] 释放 redtale_project:r225_fx_probe：跑了 1 条 effect`。
 - **失败态**：坏粒子 id / dust 带参 / 空参三条 WARN（latest.log 行 285 / 287 / 289），均未单独截图（聊天栏已被后续指令覆盖，日志留证）；`r225-dot-fast.png` 为高频 DoT 十跳后收尾帧。
 - **结论**：`fx` 粒子客户端可见性实证通过；音效半边以服务端 `playSound` 日志（行 283/284/286/288 `音效 …`）为机器可验上限，客户端可闻性留 Aki 试听。收尾 RCON `stop`（行 320）+ 客户端 WM_CLOSE + 25567/25577 无 LISTEN。
+
+
+## R226（2026-12-29 01:2x）非 OP 只读命令面复核（零代码改动）
+
+- **环境**：测试服 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换）+ 真机客户端 `D:/minecraft/client/rt-test`；驱动 `_tmp_r226c_e2e.py`。
+- **首轮假象（留档，已推翻）**：01:23 那一跑以为「非 OP 下 `/redtale status`、`/redtale content list` 可执行」——**错**。`ops.json` 开局就带 `AkiTest` level 4（ops 跨重启持久化），「没跑 op」不等于非 OP；两张 `r226-readonly-*.png` 实为 OP 态输出。
+- **真非 OP 三态（`deop AkiTest` → `ops.json` 回读只剩 `['akitest']`）**：
+  - `/redtale status` → 原版红字 `Unknown or incomplete command, see below for error` + `redtale status<--[HERE]`（`docs/art/ui/r226-noop-status.png`）；
+  - `/redtale content list` → 同红字 `redtale content list<--[HERE]`（`r226-noop-content-list.png`）；
+  - `/redtale reload` → 同红字 `redtale reload<--[HERE]`（`r226-noop-reload.png`）。
+- **结论**：`/redtale` 全树 OP-only 成立（根 `requires(hasPermission(2))`，`RedtaleCommand.java:49`），与 R216/R217 一致；首轮「权限粒度不一致」作废。
+- **收尾**：`op AkiTest` 还原 → `ops.json` 回读 `['akitest','AkiTest']`（与开局一致）；RCON `stop` + 客户端 WM_CLOSE + 25567/25577 无 LISTEN + 无 java 残留。

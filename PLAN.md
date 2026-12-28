@@ -4652,3 +4652,22 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ `fx` 音效客户端试听（R225-b，可顺手在下次进服时确认）。
 - **下轮**：Aki 仍未拍板则继续不派新卡；剩余挂账已清空，只做只读复核或等拍板。
 
+
+## R226 · 2026-12-29 01:19~01:4x · S7 只读复核：真机链路可达性（真非 OP 状态）+ 服务端日志 WARN/ERROR 面（零代码改动）
+
+- **起点**：`git log` 最新 `1152093`（R225）；在制品 0/3（T-0186~T-0205 全 VERIFIED）；C145 仍等 Aki 拍板 ⇒ 不派新卡；R225 已宣「剩余挂账已清空」⇒ 本轮做**只读复核**，不 cast、不改配置、不改代码。
+- **真机（测试服 25567/25577 + 客户端 `D:/minecraft/client/rt-test`，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换；驱动 `_tmp_r226_e2e.py` → `_tmp_r226b_e2e.py` → `_tmp_r226c_e2e.py`）=**
+  - A 服务端冷启：`Done (1.403s)` / `Starting Minecraft server on *:25567` / `RCON running on 0.0.0.0:25577` + `配置重载完成：2 条脚本，160 个文件，18 件装备内容，71 条技能（91 条 effect，原语 25 种），7 张掉落表，8 只怪物，5 条刷怪规则，2 棵技能树（29 节点 / 61 点上限），2 个专业`。
+  - B **首轮假象（已被第二轮推翻，留档）**：01:23 那一跑以为「非 OP 下 `/redtale status`、`/redtale content list` 可执行」⇒ 据此曾写成「命令树权限粒度不一致」——**错**。根因：`D:/minecraft/Redtale/04_Server/server-test/ops.json` 开局就带 `AkiTest`（level 4），**「本轮刻意不 `op`」≠ 非 OP**（ops 跨重启持久化，R216-c 同源）。首轮两张 F2（`r226-readonly-status.png` / `r226-readonly-content-list.png`）实为 **OP 态**下的正常输出。
+  - C **真非 OP 三态**（`_tmp_r226c_e2e.py`：先 `deop AkiTest` → `ops.json` 回读 `['akitest']` 只剩另一条 → 进服后聊天栏打三条）：
+    - `/redtale status` → 原版红字 `Unknown or incomplete command, see below for error` + `redtale status<--[HERE]`（F2 `r226-noop-status.png`）；
+    - `/redtale content list` → 同红字 `redtale content list<--[HERE]`（F2 `r226-noop-content-list.png`）；
+    - `/redtale reload` → 同红字 `redtale reload<--[HERE]`（F2 `r226-noop-reload.png`）。
+  - D 收尾前 `op AkiTest` 还原（`ops.json` 回读 `['akitest','AkiTest']`，与开局一致）。
+  - E 服务端日志面：进服→命令→收尾全程 `ERROR/Exception/WARN` **0 行**（脚本断言 `server log tail err/warn: 0`）。
+  - F 收尾：RCON `stop` → `Stopping the server`、JVM 自行退出、`25567/25577` 无 LISTEN、`tasklist` 无 java 残留；客户端 WM_CLOSE。
+- **口径 §13.225**：R226-a「**判非 OP 必须回读 `ops.json` 看玩家名在不在里面**，不能靠『本轮没跑 op』——ops 列表跨重启持久化（R216-c），上一轮的 `op AkiTest` 会留在文件里」/ R226-b「`/redtale` 全树 OP-only 复核成立：非 OP 下 `status` / `content list` / `reload` 三条全部原版红字 `Unknown or incomplete command`（与 R216/R217 一致），**R226 首轮的『权限粒度不一致』作废**」/ R226-c「只读复核轮不改任何文件、不 cast 探针；只跑：起服 → deop → 进服 → 只读命令 + F2 → op 还原 → RCON stop」/ R226-d「测试服冷启就绪判据：**端口 25577 可连**（比读 `latest.log` 可靠，旧 `latest.log` 尾巴会骗：`Done (` 可能是上一轮的）」/ R226-e「`deop`/`op` 是 RCON 即时生效、`ops.json` 同秒落盘；还原后必须回读 `ops.json` 确认回到开局集合」。
+- **门禁**：`check_all` 93/93 红 0（env 口径 R201-b）、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 0 问题、`check_contracts` 167 条 0 问题、`check_commands` 0 问题。**零代码改动**，jar md5 未变（`build/libs` 与 `server-test/mods` 双向一致）。
+- **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听（R225-b，可顺手在下次进服时确认）。
+- **下轮**：Aki 仍未拍板则继续不派新卡；可做只读复核（候选：`docs/ROUNDS.md` 与 `PLAN.md` §13 台账逐轮对账、`tools/` 门禁脚本自检覆盖面普查）。
+
