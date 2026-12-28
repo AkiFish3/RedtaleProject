@@ -9730,6 +9730,7 @@ fi
 - 真机六态（F2 7 张 `docs/art/ui/tooltip-*.png`，`docs/UI-CLIENT-TEST.md` R219 节）：护甲属性行（护甲 +20 / 护甲韧性 +4.55 / 最大生命 +6.2）；武器回归；热重载 damage→`伤害 12.721 (physical_damage +26.2%) [R219]`、stat→`护甲 = +20`；`sockets:""` 隐藏行；未知占位符 `{valuex}` 服务端 WARN + 客户端原样显示；非 OP `/redtale reload` → 原版红字未知命令。
 - 进度：（S8 每轮在这里追加一行：日期 · 做到哪 · 卡在哪）
 - **S7 进度 · 2026-12-28 05:4x（R219）**：VERIFIED（含两处补丁）。证据图 `tooltip-armor.png` / `tooltip-armor-reload.png` / `tooltip-weapon.png` / `tooltip-weapon-reload.png` / `tooltip-weapon-emptysockets.png` / `tooltip-weapon-badplaceholder.png` / `tooltip-noop-reload.png`；latest.log `配置告警：tooltip.json5：formats.damage 含未知占位符 {valuex}（原样显示）`；测试服 RCON stop rc=0、25567/25577 无 LISTEN。
+- **S7 进度 · 2026-12-28 09:2x（R221）补验**：`show_armor_stats: false` 关闭态（`tooltip-armorstats-armor-off.png`，属性 3 行隐藏、词条/套装行仍显）+ 武器回归（`weapon-off-regression.png`）+ 非布尔失败态（`armor-badvalue.png`，latest.log 行 283 WARN 回缺省 true）+ 还原态（`armor-on.png`）；R219 未验半边清零。
 - **未验半边 → T-0205**：真机 tooltip 的 `孔位` / `套装` / `宝石` 三行仍不显示（gate 在 `content != null`，客户端 content 恒空；`/redtale tooltip` 服务端文本有这三行）。
 
 ### T-0205 · [VERIFIED] 客户端内容视图同步 —— tooltip 补 孔位 / 套装 / 宝石 三行（C143 续）

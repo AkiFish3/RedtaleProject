@@ -4579,3 +4579,11 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **C143 收口**：`TooltipSpec`（T-0185）→ 接线（T-0204）→ 内容视图同步（T-0205）三段全 VERIFIED；tooltip 的 伤害/攻速/属性/词条/技能/孔位/宝石/套装/动作 九类行真机全部可见且可热改。
 - **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ T-0205 卡面写的 `Row` 7 字段与实际 9 字段（补 `setId` / `setBonusCounts`）的偏差已按实现记账，若后续要收窄请点名。
 
+## R221 · 2026-12-28 09:19~09:2x · S7 补验 T-0204 遗留半边：`show_armor_stats:false` 关闭态 + 非布尔告警态 + 还原态（真机 F2 4 张，零代码改动）
+
+- **起点**：`git log` 最新 `3c337d2`（R220）；在制品 0/3（T-0186~T-0205 全 VERIFIED）；池里唯一候选 C145 等 Aki 拍板 ⇒ 不派新卡，清 R219 挂账「`show_armor_stats: false` 关闭态未截图」。
+- **真机四态（F2 4 张 `docs/art/ui/tooltip-armorstats-*.png`，驱动 `_tmp_r221_e2e.py`，jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未变）**：① `armor-off.png`：live `tooltip.json5` 改 `show_armor_stats: false` + `/redtale reload` → `demo_chestplate` tooltip 只剩 `词条 2：sturdy · vital` / `套装 炽锻 1/2 · 生效 1 档`（护甲韧性/护甲/最大生命 3 行不出）；② `weapon-off-regression.png`：同开关下 `demo_longsword` 全部行照旧（伤害/攻速/词条/技能/孔位/套装/动作）→ 开关只影响护甲/饰品；③ `armor-badvalue.png`（失败态）：`show_armor_stats: "yes"` → latest.log 行 283 WARN `配置告警：tooltip.json5：show_armor_stats 不是布尔值（已用 true）`，真机属性行回来（回缺省 true）；④ `armor-on.png`：还原原文 + reload → 3 行属性行即时回来（`护甲韧性 +4.55` / `护甲 +20` / `最大生命 +6.2`）。
+- **口径 §13.220**：R221-a「`show_armor_stats` 是纯客户端渲染开关（走 `TooltipSync.form()` 同步，`ContentTooltip.statLines` 首行 gate），改 live 配置 + `/redtale reload` 即时生效，无需重启/换 jar」/ R221-b「关闭态只关 `stat` 模板逐条属性行；原版 `When on Body` 行、`词条`/`套装` 等其余行与武器全部行不受影响」/ R221-c「非布尔值按缺省 true 处理并在 reload 日志留 WARN」/ R221-d「补验不改代码：WIP 0/3 时不派新卡（C145 等 Aki 拍板），优先清上一轮挂账的未验半边」。
+- **证据**：latest.log 行 283 WARN、行 316 `Stopping server`；收尾 live `tooltip.json5` 字节还原（cmp OK）+ reload；客户端 WM_CLOSE；RCON stop，25567/25577 无 LISTEN。
+- **需用户拍板**：① C145（条件 3 条 / 触发器 2 条预制线）是否开（R215 起挂账，池里已无别的候选）；② 面板/命令低权限入口是否现在做（现状 `/redtale` OP-only）；③ `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；④ T-0205 卡面 `Row` 7 字段 vs 实际 9 字段偏差已按实现记账。
+

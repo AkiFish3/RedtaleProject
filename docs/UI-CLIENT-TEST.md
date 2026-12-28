@@ -135,3 +135,14 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
 - **首证缺陷（已修，第二轮复测）**：第一版真机套装行显示 `（定义缺失）` 且无 `生效 N 档` —— 客户端 `RedtaleCore.get().sets()` 恒空；修法 = 缺失判据改同步来的 `setName` 为空、生效档数用同步来的各档件数对 worn 计数。
 - **收尾**：live sets 文件还原 + reload；RCON `stop` rc=0、25567/25577 无 LISTEN；客户端 WM_CLOSE。
 
+## R221（2026-12-28 09:2x）tooltip `show_armor_stats: false` 关闭态补验（T-0204 遗留半边，零代码改动）
+
+- **环境**：测试服 `D:/minecraft/Redtale/04_Server/server-test` 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b`，未换 jar）+ 真机客户端 `D:/minecraft/client/rt-test`（1280x720，guiScale 3，玩家 AkiTest），驱动 `_tmp_r221_e2e.py`；live `tooltip.json5` 每次改动前存原文、finally 字节还原 + reload。
+- **截图（`docs/art/ui/`，4 张）**：
+  - `tooltip-armorstats-armor-off.png`（关闭态）：live `show_armor_stats: false` + `/redtale reload` → `demo_chestplate` 只剩原版 `When on Body` + `词条 2：sturdy · vital` + `套装 炽锻 1/2 · 生效 1 档`，本模组 3 行属性（护甲韧性/护甲/最大生命）不显示。
+  - `tooltip-armorstats-weapon-off-regression.png`（回归）：同开关下 `demo_longsword` 全部行照旧（伤害/攻速/词条/技能/孔位/套装/动作）→ 开关不影响武器。
+  - `tooltip-armorstats-armor-badvalue.png`（失败态）：`show_armor_stats: "yes"` + reload → 服务端 latest.log 行 283 `WARN 配置告警：tooltip.json5：show_armor_stats 不是布尔值（已用 true）`，真机属性行出现（回缺省 true）。
+  - `tooltip-armorstats-armor-on.png`（还原态）：原文还原 + reload → `护甲韧性 +4.55` / `护甲 +20` / `最大生命 +6.2` 即时回来。
+- **收尾**：live 配置 `cmp` 字节一致；客户端 WM_CLOSE；RCON `stop`（latest.log 行 316 `Stopping server`）、25567/25577 无 LISTEN。
+- **结论**：T-0204 的 `show_armor_stats:false` 未验半边清零；C143 三段（T-0185/T-0204/T-0205）验收证据齐全。
+
