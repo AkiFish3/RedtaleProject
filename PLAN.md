@@ -4756,3 +4756,13 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
 - **需用户拍板**（维持 R225~R234）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派；⑤ R235-D reload 事务性加固是否立卡。
 - **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
+
+### §13.235（R236 · 2026-12-30 00:5x · S7 只读复核：脚本热重载「部分成功」失败语义与三处口径矛盾）
+- **A 结论**：`ScriptEngine.load`（`ScriptEngine.java:44-81`）实际是**部分成功**语义（单条脚本错只丢弃该条、其余照常生效），但 `ScriptEngine.java:21` 类级 javadoc 仍写「任一条配置有错，整体不生效，旧脚本集继续跑」⇒ 与 `:46` 方法 javadoc、`RedtaleCore.java:227-232` 及 `:367-374` 运行期日志三处矛盾；属**过期注释**，非代码缺陷。另外坐实 R235-D 的具体后果：脚本错返回 `ReloadResult(false)` 时前 18 项解析 + 5 份数据包写出 + `PackEnabler` + `ProgressService.applyAll` + `TooltipSync`/`ContentSync` 广播均已提交（`RedtaleCore.java:250/300/302/313/332/334-339`），但 `lastConfigMtimes = snapshot`(:357) 与 `UpgradeSweep.schedule`(`RedtaleCommand.java:535`) 只在 `outcome.clean()` 分支执行 ⇒ 下次干净 reload 会重复报「配置变更」差分，且 D33 ④ 全量刷新被跳过。
+- **B 口径证据**：
+  - `ScriptEngine.java:21`「任一条配置有错，整体不生效」⊘ 已过期 → 现行口径以 `:46`「**部分成功**策略：单条脚本有错只丢弃它，其余照常生效，错误一次性全报」+ `RedtaleCore.java:227-232`（语法错整体回滚 / 单条脚本语义错只跳过该条）+ `:367-374` `LOG.error("脚本配置有 {} 处错误，已跳过（仍生效 {} 条）")` 为准；`RedtaleCore.java:381` 语法错分支「当前仍在用上一份配置」成立（因 `config.loadAll()` :250 在任何赋值前抛 `ConfigException`）。
+  - `lastConfigMtimes` 仅两处：声明 `:97` 与赋值 `:357`（`if (outcome.clean())` 内），`ConfigDiff.between`(:353) 只在成功分支打印；`ReloadResult(false)` 脚本错分支(:373) 不推进快照、不排程 `UpgradeSweep`。
+- **C 口径 §13.236**：R236-a「判 reload 失败语义必须区分三层：文件语法错 = 整体回滚、单条脚本语义错 = 其余照常提交、装配期异常 = 半生效；类注释与运行期矛盾时以 `Outcome`/`ReloadResult` 分支为准」/ R236-b「`ReloadResult(false)` 不等于『什么都没生效』：快照差分与 D33 ④ 刷新均绑在 `ok()==true`，需与已提交面分开核对」/ R236-c「只读复核轮零代码、零配置、零 jar 更换、未启停服」。
+- **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
+- **需用户拍板**（维持 R235 五项）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派；⑤ R235-D reload 事务性加固是否立卡（本轮补证：`lastConfigMtimes` 快照不推进 + `UpgradeSweep` 不排程）。
+- **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
