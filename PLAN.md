@@ -4721,3 +4721,12 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **门禁**：`check_all` 93/93 红 0（env 口径 R201-b）、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 0、`check_contracts` 167 条 0、`check_rounds` 0；live 根补跑 `check_scripts` 2 文件 0 问题、`check_items` 34 文件 0 问题；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b`，25565/25567/25575/25576/25577 无 LISTEN。
 - **需用户拍板**（维持 R225~R231）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
 - **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
+
+### §13.232（R233 · 2026-12-29 13:5x · S7 只读复核：测试服 live 探针/备份残留对发货口径的隔离性）
+- **A 集合与解析（清白）**：live `skills/` **71** 份 = `defaults/skills/` **12** 份 + `r207_*`~`r225_*` 探针 **59** 份（R232 计数按文件 ID 逐份复核闭合）；用仓库 `tools/check_progress.py:clean_json5` 解析 **71/71 成功、0 解析失败**；探针 ID 全部带 `redtale_project:r\d{3}_` 前缀，与 12 份默认技能 ID **交集 0**（无遮蔽/覆盖风险）。
+- **B 原语与引用闭合**：59 份探针共 **119** 处 `type:` 命名、涉及 **14** 种原语（1 condition `always` 59 处 + 13 effect：fx 12 / summon 8 / aura 6 / trap 6 / beam 5 / leap 4 / teleport 4 / cleanse 3 / damage_over_time 3 / shield 3 / weaken 3 / ignite 2 / message 1），按 `check_scripts.py` 的 `EFFECTS`(26) ∪ `CONDITIONS`(3) = **29** 条原语核，**未知原语 0**；`src/main/resources/redtale/defaults` 全目录 grep 探针 ID 前缀 **0 命中** ⇒ 发货内容不依赖测试服探针。
+- **C `.bak` 隔离**：15 份 `.bak*` 分布 `mobs` 6 / `items` 5 / `.` 1 / `affix_pools` 1 / `scripts` 1 / `skill_trees` 1（`*.json5.rNNN.bak`）；`ConfigStore.java:226-229` 与 `:267-270` 两处 `Files.walk` 均 `endsWith(".json5")` 且跳过 `_` 开头 ⇒ `.bak` **不进加载器、不进 `ConfigDiff`**。
+- **口径 §13.232**：R233-a「判测试服 live 残留是否污染发货，不能只看份数，要做四层闭合：JSON5 逐份解析 / 探针 ID 与默认 ID 交集 / 探针原语 ∈ `EFFECTS∪CONDITIONS` / 发货 defaults 对探针 ID 的反向引用」/ R233-b「`.bak` 残留由 `ConfigStore.java:229/270` 的 `endsWith(".json5")` 天然隔离，不计入 reload 技能数、不算缺陷」/ R233-c「59 份探针与 15 份 `.bak` 属测试服运行期留盘，不入库、不清场；R232 的 6 份 live 语义漂移仍按只读记账，零代码改动、零 jar 更换、未启停任何服」。
+- **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
+- **需用户拍板**（维持 R225~R232）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
+- **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
