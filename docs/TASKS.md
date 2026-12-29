@@ -9112,6 +9112,7 @@ fi
 - 进度：
 - 2026-12-22 05:2x · 做到哪：S7 回收自做（S8 自 15:4x 派单后静默约 13.6h，卡停 OPEN、进度行空、src 无新写入、`git log` 末条 c1a1573；按 R189-b / B-01·执行 先例，未重派）。新建 `UiTestCommand.java` 59 行（literal("uitest") 无参；`ChestMenuBase.open` 3 行箱子；槽 0/1/2/3 = 钻石剑/金苹果/绿宝石/屏障 + `DataComponents.CUSTOM_NAME` 逐字；点击 0~2 回执 `[uitest] 点击按钮 <slot>`、3 关窗、空槽回执 `[uitest] 空槽 <slot>`；控制台 sendFailure 返 0）；`RedtaleCommand.java` +1 行（`PlayerAttachCommand.node()` 后 `.then(UiTestCommand.node())`）。 · 卡在哪：dev 机缺 server libraries 不能跑 `gradle build`，用 JDK21 `javac` 真编译 RC=0（client-srg）作替代证据（R199-a）；**世界内开窗 / 点击回执 / 真机 F2 截图未验**（无测试服 libraries、无 `E:/client/rt-test`）→ 挂 srv。
 - 2026-12-22 05:2x · 验收（S7 自验）：wc 59≤150 / literal("uitest") 1 / ChestMenuBase.open 1 / DataComponents.CUSTOM_NAME 1 / 需要玩家上下文 1 / 赤物语 UI 测试 1 / 禁词 0 / RedtaleCommand 接线 1 行（numstat 1 0）/ `check_commands` 0 条问题 / `check_all` 93/93 红 0；`UiTestCommand.class` 已由 javac 产出
+- 2026-12-29 07:5x · **S7 清挂账真机验收（R230，规则 10 闭环；零代码改动、jar md5 `d66dd1e8…` 未换）**：测试服 25567/25577 + 真机客户端 `D:/minecraft/client/rt-test`（驱动 `_tmp_r230_e2e.py`），F2 6 张 `docs/art/ui/uitest-r230-*.png`、结论 `docs/UI-CLIENT-TEST.md` R230 节；OP `/redtale uitest` 开 3 行箱子「赤物语 UI 测试」（槽 0 钻石剑/1 金苹果/2 绿宝石/3 屏障）；悬停槽 0 出 `测试按钮 A`；点槽 0 → `[uitest] 点击按钮 0`、点空槽 4 → `[uitest] 空槽 4`、点槽 3 关窗；RCON 非玩家 `redtale uitest` → `[redtale] uitest 需要玩家上下文`；真非 OP（`deop AkiTest`，`ops.json` 回读 `['akitest']`）聊天栏红字 `Unknown or incomplete command` + `redtale uitest<--[HERE]`（7533 红 px，对照成功态 0），收尾 `op AkiTest` 还原 `['akitest','AkiTest']`、RCON stop。R200 挂 srv 的规则 10 半边关闭。
 
 
 ---

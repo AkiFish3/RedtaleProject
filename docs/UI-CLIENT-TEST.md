@@ -199,3 +199,19 @@ def move(x, y):                         # 鼠标（客户端坐标）走 WM_MOUS
   - `/redtale reload` → 同红字 `redtale reload<--[HERE]`（`r226-noop-reload.png`）。
 - **结论**：`/redtale` 全树 OP-only 成立（根 `requires(hasPermission(2))`，`RedtaleCommand.java:49`），与 R216/R217 一致；首轮「权限粒度不一致」作废。
 - **收尾**：`op AkiTest` 还原 → `ops.json` 回读 `['akitest','AkiTest']`（与开局一致）；RCON `stop` + 客户端 WM_CLOSE + 25567/25577 无 LISTEN + 无 java 残留。
+
+## R230（2026-12-29 07:5x）`/redtale uitest` 演示面板补验（T-0187 挂账，规则 10 闭环；零代码改动）
+
+- **环境**：测试服 25567/25577（jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未换，三方 build/libs↔server-test/mods↔client/rt-test/mods 一致）+ 真机客户端 `D:/minecraft/client/rt-test`（1280x720 / guiScale 3 / `AkiTest`）；驱动 `_tmp_r230_e2e.py`；3 行箱子槽中心 = `(424+54*col, 189+54*row)`（与 R216 同）。
+- **背景**：T-0187 于 R200 以 javac 替代证据验 VERIFIED，卡面明写「给下一轮 S7 真机 F2 截图验收铺路」，但 R216~R229 未落真机 F2 证据 ⇒ 本轮清挂账。
+- **成功态 F2（`docs/art/ui/`）**：
+  - `uitest-r230-open.png`：`/redtale uitest` 开 3 行箱子，标题 `赤物语 UI 测试`，槽 0 钻石剑 / 1 金苹果 / 2 绿宝石 / 3 屏障，槽 4~26 空。
+  - `uitest-r230-hover.png`：悬停槽 0 → `测试按钮 A` tooltip。
+  - `uitest-r230-click0.png`：点槽 0 → 聊天 `[uitest] 点击按钮 0`（面板不关）。
+  - `uitest-r230-emptyslot4.png`：点空槽 4 → 聊天 `[uitest] 空槽 4`。
+  - `uitest-r230-closed.png`：点槽 3 → `sp.closeContainer()` 关窗回世界。
+- **失败态（规则 10 必覆盖）**：
+  - `uitest-r230-noop.png`：`deop AkiTest` 后（`ops.json` 回读 `['akitest']`）聊天栏打 `/redtale uitest` → 原版红字 `Unknown or incomplete command, see below for error` + `redtale uitest<--[HERE]`；逐像素扫描（R>150 · G<100 · B<100 · R−G>80 · R−B>80，聊天栏 y≥480）**7533 px**，bbox `(9,549)-(812,602)`；五张成功态/关窗态红字均 **0 px**。
+  - 控制台/RCON 非玩家源：`redtale uitest` → `[redtale] uitest 需要玩家上下文`（07:58:01，无开窗、无 NPE），与卡面 `sendFailure` 返 0 一致。
+- **结论**：T-0187 的 `ChestMenuBase.open` 接线、四按钮 `DataComponents.CUSTOM_NAME`、点击/空槽/关窗回调、根级 OP-only 权限在真机全通；`UiTestCommand` 不发服务端 LOG（回执仅 `sendSystemMessage`），故 `latest.log` 无 `[uitest]` 行属预期，非缺陷。
+- **收尾**：`op AkiTest` 还原 `ops.json` = `['akitest','AkiTest']`（与开局一致）；RCON `stop`（latest.log:274）+ 客户端 WM_CLOSE + 25567/25577 无 LISTEN + 无 java 残留。

@@ -4696,3 +4696,11 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **口径 §13.228**：R229-a「规则 10 失败态截图须逐像素验证红字存在，不能只看文件存在；同会话聊天红字残留会使「失败态 vs 正常态」像素差法失效，须配 latest.log 佐证」/ R229-b「`docs/UI-CLIENT-TEST.md` §1 为跨机规程，必须显式写出 srv/dev 路径映射，禁止只留 `E:/` 旧路径」/ R229-c「零代码改动、零 jar 更换；`_round.py check` 因本轮 05:55 新起计为 CONTINUE(2.4 分)，按 R227/R228 只读复核轮先例直接收尾」。
 - **需用户拍板**（维持 R225~R228）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听。
 - **下轮**：Aki 未拍板则继续不派新卡；可选候选：R228 登记的 `.png` 引用尺新卡（须先获拍板）或其他证据面只读复核。
+
+### §13.229（R230 · 2026-12-29 07:5x · S7 清挂账：T-0187 `/redtale uitest` 规则 10 真机 F2 闭环 + UI 证据因果覆盖普查）
+- **A 证据因果覆盖普查（只读发现）**：`docs/art/ui/` 86 张 PNG 中 71 张逐名命中 `docs/UI-CLIENT-TEST.md`，15 张为 R191/R192 简称（13）＋ R226 首轮 OP 态留档（2），非孤儿；14 张 UI 相关 `[VERIFIED]` 卡中，**T-0187 `/redtale uitest` 无 F2 证据节**（R200 挂 srv，卡面明写「给下一轮 S7 真机 F2 截图验收铺路」，R216~R229 漏做），T-0184 底座由 T-0185/T-0201~T-0205 间接覆盖，其余工具卡与规则 10 无关 ⇒ 唯一真缺口 = T-0187，本轮关闭。
+- **B 真机 F2 六态（测试服 25567/25577 + 客户端 `D:/minecraft/client/rt-test`，jar md5 `d66dd1e8…` 未换，驱动 `_tmp_r230_e2e.py`）**：`uitest-r230-open.png` 3 行箱子「赤物语 UI 测试」四按钮；`hover` 出 `测试按钮 A`；`click0` → `[uitest] 点击按钮 0`；`emptyslot4` → `[uitest] 空槽 4`；`closed` 点槽 3 关窗；`noop` 真非 OP（`deop AkiTest`，`ops.json` 回读 `['akitest']`）红字 `Unknown or incomplete command` + `redtale uitest<--[HERE]`，逐像素 **7533 px** vs 成功态 **0 px**；RCON 非玩家源 `redtale uitest` → `[redtale] uitest 需要玩家上下文`（07:58:01）。收尾 `op AkiTest` 还原 `['akitest','AkiTest']`、RCON stop（latest.log:274）、25567/25577 无 LISTEN。
+- **C 文档与卡板**：`docs/UI-CLIENT-TEST.md` 追加 R230 节；`docs/TASKS.md` T-0187 追加进度行（状态仍 `[VERIFIED]`，不重派）；`docs/ROUNDS.md` R230 行。零源码改动、零 jar 更换。
+- **口径 §13.229**：R230-a「规则 10 验收须做**卡↔截图因果对齐**，不能只查 PNG 合法性与引用命中——T-0187 即挂 srv 后跨 30 轮被漏的真缺口」/ R230-b「3 行箱子 GUI 在 1280x720 guiScale 3 下槽中心 = `(424+54*col, 189+54*row)`，与 6 行箱 `(424+54*col, 106+54*row)` 差 83 px」/ R230-c「`sendSystemMessage` 回执只落客户端聊天、不进服务端 `latest.log`，判据必须看 F2 而非 grep 日志」。
+- **需用户拍板**（维持 R225~R229）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
+- **下轮**：Aki 未拍板则继续不派新卡（只读复核或清剩余挂账）。
