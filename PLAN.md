@@ -4730,3 +4730,16 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
 - **需用户拍板**（维持 R225~R232）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
 - **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
+
+### §13.233（R234 · 2026-12-29 15:5x · S7 只读复核：R232 六份 live 语义漂移的运行期行为分级）
+- **A 结论（修正 R232-C 口径）**：R232 报的 **6 份「语义漂移」按运行期行为只有 4 份有差异**，其中**真实玩法/脚本差异 2 份、语言生成面 2 份、行为完全等价 2 份**；无需改代码或改 live 配置。
+- **B 逐份证据**：
+  - `damage.json5` 缺 `category_attributes` ⇒ **0 差异**：`MultiplierRules.java:313` 先 `new ArrayList<>(DEFAULT.categories)`，`:314` 仅 `catEl != null` 才解析/告警；`DEFAULT.categories`（`:74-75`）与默认文件 `:36-39` 两条（`skill_magical→magical_damage`、`skill_physical→physical_damage`）逐字一致。
+  - `drops/ember_guard.json5` 写 `redtale_project:gem_ruby` vs 默认裸名 `gem_ruby` ⇒ **0 差异**：`MobDrops.java:88-91` 显式剥 `redtale_project:` 前缀后查 `contentItems()`，两条命中同一 `ItemContent`、走同一 `ItemFactory.build`（该文件 live 仅少了两写法说明注释）。
+  - `items/demo_robe.json5` 缺 `set_id: "emberforged"`（及 `rev: 1`）⇒ **真实玩法差异**：`SetBonus.java:106` 空 `set_id` 直接跳过 ⇒ 穿 demo_robe 对 `emberforged` 件数贡献由 1 变 0；注意 `sets/emberforged.json5` 注释虽写「demo_robe 故意不在 pieces」，但 `SetBonus.countsOf` 按 `set_id` 而非 `pieces` 计件，故发货默认下 demo_robe 实际会参与套装加成（默认配置自身的注释与计件口径不一致，仅记录不改动）。
+  - `enchantments/soul_reap.json5`、`super_sharpness.json5` 各缺 `description_en` ⇒ **语言生成面差异**：`tools/gen_enchant_lang.py:153-157` 回落 `description`（中文），en_us 拿中文名；`EnchantmentGenerator.java:140-144` 只把 `description` 改写成 translate key，运行期数值/触发零差异。
+  - `scripts/enchants_soul_reap.json5` 多 `damage_over_time { amount: 2, duration_ticks: 100, interval_ticks: 20 }` ⇒ **真实脚本差异**：`DamageOverTimeEffect.java:25,62-67` 每 20t 结算 2 点白值、持续 100t（5 跳共 10 点）；发货默认只有 `console_log`+`heal`，live `soul_reap` 附带 5 秒 DoT（R207 探针留盘）。
+- **口径 §13.233**：R234-a「判 default↔live 漂移不能只做文本 diff，必须追到 Java 消费点分「行为等价 / 语言生成 / 玩法脚本」三级，否则会把注释差、缺省回填误报成语义漂移（本轮 6→2 真实差异）」/ R234-b「`MultiplierRules` 的 `category_attributes` 缺省=默认两条，`MobDrops.stackOf` 剥本命名空间前缀，二者属幂等缺省/归一化口径」/ R234-c「R232 的 6 份漂移维持只读记账，本轮零代码、零配置、零 jar 更换、未启停服」。
+- **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
+- **需用户拍板**（维持 R225~R233）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
+- **下轮**：Aki 未拍板则不派新卡、只做只读复核或清剩余挂账。
