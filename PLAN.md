@@ -4775,3 +4775,11 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
 - **需用户拍板**（维持 R235 五项）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派；⑤ R235-D reload 事务性加固是否立卡（本轮给出影响面量化 + 不建议立行为卡的依据）。
 - **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
+
+### §13.237（R238 · 2026-12-30 03:5x · S7 只读复核：两条 S→C payload 通道编解码对称性与服务端副作用）
+- **A 面（编解码/接线）**：`TooltipSync.Payload`（`redtale_project:tooltip_form`）13 字段写 13 读顺序一致（1 boolean + 12 Utf）；`ContentSync.Payload`（`redtale_project:content_view`）12 次写 12 次读顺序一致（VarInt/Utf/Utf/VarInt/Utf/Utf/VarInt/VarInt/VarInt/Utf/VarInt/Utf，列表元素逐项同序）；两条均 `event.registrar("1").playToClient`、`modBus::register` + `NeoForge.EVENT_BUS::onLogin`、均在 `RedtaleCore.java:339-340` reload 末尾 `broadcast(srv)`。
+- **B 面（唯一不对称/登记风险，不改码）**：`ContentSync.java:171` 在 `broadcast()` 内写 `client = index(payload.rows())`，而 `TooltipSync.broadcast()` 不碰 `client`（仅 `:92` 客户端 handler 赋值）。专用服上该赋值污染**服务端 JVM** 的 `client` 字段，使 `ContentSync.view()` 在服务端命令面（`ContentTooltip.java:148-149` ← `RedtaleCommand.java:1382,1622`）由「现查本地配置」变成「上次 broadcast 时的冻结快照」，与 `TooltipSync.form()` 的活配置口径不对称；常规流程每次 reload 末尾都 broadcast，两者值相等 ⇒ 真机无可见差异，属潜在陈旧态。另 `ContentSync` 解码器只钳列表**预分配容量**（4096/64/32），循环仍按报称 `n/sc/bc` 全量读，与 `TooltipSync` 定长 13 字段相比属低危健壮性差异。
+- **口径 §13.238**：R238-a「判 C/S 同步通道不能只看真机显隐，要做编解码字段序 + 注册面 + 广播触发 + 服务端静态字段副作用四项静态对账」/ R238-b「`client` 语义只属于客户端 handler；`broadcast()` 写 `client` 会把服务端 view 从活配置降为快照，虽在现行 reload 时序下值一致，仍登记为风险不立卡」/ R238-c「只读复核轮零代码、零配置、零 jar 更换、未启停服」。
+- **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 未变，25565/25567/25575/25576/25577 无 LISTEN。
+- **需用户拍板**（维持 R235 五项不变，本轮新增第 6 项可选）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派；⑤ R235-D reload 事务性加固是否立卡；⑥ `ContentSync.java:171` 是否删 `client = …`（及 3 处注释/文档口径同步）。
+- **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
