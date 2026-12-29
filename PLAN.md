@@ -4704,3 +4704,11 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **口径 §13.229**：R230-a「规则 10 验收须做**卡↔截图因果对齐**，不能只查 PNG 合法性与引用命中——T-0187 即挂 srv 后跨 30 轮被漏的真缺口」/ R230-b「3 行箱子 GUI 在 1280x720 guiScale 3 下槽中心 = `(424+54*col, 189+54*row)`，与 6 行箱 `(424+54*col, 106+54*row)` 差 83 px」/ R230-c「`sendSystemMessage` 回执只落客户端聊天、不进服务端 `latest.log`，判据必须看 F2 而非 grep 日志」。
 - **需用户拍板**（维持 R225~R229）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
 - **下轮**：Aki 未拍板则继续不派新卡（只读复核或清剩余挂账）。
+
+### §13.230（R231 · 2026-12-29 10:0x · S7 只读复核：命令面静态对账 ↔ Q-027 权限口径）
+- **A 命令树静态全量对账（无缺陷）**：`core/command/` 共 **36** 个 `*Command.java`（含根 `RedtaleCommand`），其中 **30** 个定义 `node()`（22 短签名 + 8 全限定签名，本轮初查只按短签名匹配产生 8 条假「幽灵接线」，已按全限定签名复核推翻），`RedtaleCommand.java:126~160` 挂载 **30** 条 `.then(XxxCommand.node())`、无漏挂无幽灵；`RedtaleCommand` 内联 `Commands.literal` **38** 处 / 27 个不同字串，全部 36 文件合计 **127** 个 literal token；`check_commands -v` → `命令类 35 个 · 挂载引用 35 个 · 0 条问题`。
+- **B 单根与 OP-only 静态成立**：全 `src/main/java` 仅 **1** 处 `dispatcher.register(`（`RedtaleCommand.java:48`，`Commands.literal("redtale")`），紧邻第 49 行 `.requires(src -> src.hasPermission(2))`；`core/command/` 全目录仅此 1 处 `.requires(`（另一处 `TreeCommand.java:117` 是技能树文案的 `node.requires().size()`，非命令权限）⇒ 与 Q-027 / `docs/CONTRACTS.md` 4.165（:2559、:2564）「`/redtale` 唯一根、OP-only、不新开玩家低权限命令根」静态一致；R226 真机 `deop` 后三态红字为运行期佐证。
+- **C 门禁与产物**：`check_all` 93/93 红 0（env 口径 R201-b）、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，`git fetch origin main` 后 HEAD=`e57245b`=origin/main（srv 侧无新提交）；25565/25567/25575/25576/25577 无 LISTEN。
+- **口径 §13.230**：R231-a「静态扫 `node()` 定义必须同时认短签名 `LiteralArgumentBuilder<CommandSourceStack>` 与全限定 `com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack>`，否则 8 条全限定定义被误判为幽灵接线（本轮已自纠，非仓库缺陷）」/ R231-b「判 Q-027 单根 OP-only：`dispatcher.register(` 全源码恰 1 处 + 紧邻 `.requires(hasPermission(2))` + `check_commands` 双向 0 + R226 真非 OP 红字，四证齐全才算闭环」/ R231-c「零代码改动、零 jar 更换、未启停任何服」。
+- **需用户拍板**（维持 R225~R230）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
+- **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
