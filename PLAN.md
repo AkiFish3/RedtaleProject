@@ -4743,3 +4743,16 @@ S8 上线。机制 = **S7 派单 / S8 写码 / S7 验收**，卡板是唯一接�
 - **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
 - **需用户拍板**（维持 R225~R233）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派。
 - **下轮**：Aki 未拍板则不派新卡、只做只读复核或清剩余挂账。
+
+### §13.234（R235 · 2026-12-29 17:5x · S7 只读复核：默认配置→reload 装配顺序与失败回滚语义）
+- **A 结论**：发货 97 份默认配置的 15 个子目录 + 7 份根目录文件在 `RedtaleCore.reload`（`RedtaleCore.java:247-334` 共 19 个解析/载入调用）中**全部有 Java 消费点（0 死配置）**，3 条显式装配顺序契约全部成立；唯一风险是「失败回滚语义不统一」——只有 `config.loadAll()` 的 `ConfigException` 能整体回滚，脚本错误与装配期异常均为半生效。
+- **B 覆盖证据**：
+  - 目录 15/15：`items`→`ItemContentRegistry.java:36`（`ofDirectory(all,"items")`）、`affixes`/`affix_pools`→`AffixPools.java:43-44`、`sets`→`SetSpec.java:31`、`enchantments`→`EnchantmentGenerator.java:31` + `EnchantableTags.java:43` + `EnchantObtainTags.java:37`、`skills`→`SkillSpec.java:31`、`mobs`→`MobSpec.java:53`、`spawn_rules`→`SpawnRuleSpec.java:22`、`drops`→`DropSpec.java:20`、`levels`/`jobs`→`ProgressSpec.java:16-17`、`professions`→`ProfessionSpec.java:15`、`skill_trees`→`SkillTreeSpec.java:35`、`scripts`→`RedtaleCore.java:334`。
+  - 根文件 7/7：`attack_speed.json5`(:255)、`damage.json5`(:256)、`crit.json5`(:257)、`display.json5`→`DisplaySpec.PATH:10`(:259)、`tooltip.json5`→`TooltipSpec.PATH:12`(:261)、`spawn.json5`(:281)、`progression.json5`(:294)。
+  - `weapon_attributes/` 3 处常量（`WeaponAttributesGenerator.java:42/44`、`ValidateCommand.java:37`）发货默认 0 份，属生成侧数据包目录（非配置输入），非缺口。
+- **C 顺序契约 3/3**：`mobs`(:274)→`SpawnRegistry.load(all,mobs,…)`(:277)；`progress`(:290)→`ProfessionRegistry.load(all,progress,…)`(:293)；`progress`(:290)+`skills`(:271)→`SkillTreeRegistry.load(all,progress,skills,…)`(:297)；5 个数据包生成器 + `PackEnabler`(:299-315) 均晚于各自数据源。
+- **D 风险（登记不改码）**：`reload()` 全程直接改写 `RedtaleCore` 字段，`catch (ConfigStore.ConfigException)`(:378-382) 因 `loadAll()`(:250) 在任何赋值前抛错而可整体回滚；但 `ScriptEngine.load` 排在最后(:334) 且内部 `nextById` 逐条安装（坏脚本跳过，`ScriptEngine.java:50-74`），返回 `ReloadResult(false)`(:369) 时前 18 个解析结果、5 份数据包写出与 `TooltipSync`/`ContentSync` 广播(:338-339) 均已提交；`catch (Exception)`(:386) 同样无快照回滚。`RedtaleCore.java:229` 的「整个 reload 不生效」仅覆盖 JSON5 语法错，脚本错属设计上的部分生效，装配期异常属潜在半生效面 → 候选加固卡，未拍板前不动。
+- **口径 §13.235**：R235-a「判发货配置有无死文件要按目录/文件名追到 Java 消费点，`weapon_attributes/` 这类生成侧目录不算配置缺口」/ R235-b「reload 顺序契约以显式依赖参（`load(all, mobs)` 等）为硬证据，别只看注释」/ R235-c「只读复核轮零代码、零配置、零 jar 更换、未启停服」。
+- **门禁**：`check_all` 93/93 红 0、`check_tasks` 205 卡 · 在制品 0 · 问题 0、`check_docs` 208 份 738 引用 0、`check_contracts` 167 条 0、`check_rounds` 0；三方 jar md5 `d66dd1e887e6bbddeb618059a29a884b` 一致，25565/25567/25575/25576/25577 无 LISTEN。
+- **需用户拍板**（维持 R225~R234）：① C145（条件 3 条 / 触发器 2 条预制线）是否开；② `D:/minecraft/client/rt-test/options.txt` 自动化配置是否保留；③ `fx` 音效客户端试听；④ R228 登记 `.png` 引用尺新卡是否派；⑤ R235-D reload 事务性加固是否立卡。
+- **下轮**：Aki 未拍板则继续不派新卡、只做只读复核或清剩余挂账。
